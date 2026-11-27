@@ -48,9 +48,9 @@ revision, and the model, not its output, is the source. The pictures on this pag
 | Outside | 114 × 93 × 34 mm over the nuts; the body alone is 114 × 74 mm |
 | Inside | 100 × 60 × 27 mm |
 | Walls and floor | 3 mm, solid pillars in the four corners |
-| Board | on four standoffs with heat-set inserts, and on four supports under the connectors |
+| Board | screwed straight into four printed standoffs, and on four supports under the connectors |
 | Parts | Base, lid, gasket, three cable entries (nut, washer and insert each) |
-| Hardware | 4 screws M3 × 10 for the lid, 4 screws M3 × 6 for the board, 8 heat-set inserts M3 (4.6 mm outside, 5.7 mm long), all stainless or brass |
+| Hardware | 4 screws M3 × 10 for the lid, 4 heat-set inserts M3 for them (4.6 mm outside, 5.7 mm long), 4 screws M3 × 6 for the board, all stainless or brass |
 | Material | ASA for base, lid, nuts and washers (PETG as fallback); TPU 95A for gasket and inserts |
 
 Why it has this shape:
@@ -184,6 +184,27 @@ part ever moves to the bottom side, the check finds it.
 
 The blocks carry pressure from above. The force of pushing an RJ45 plug in is along the board and
 goes into the four screws, as before.
+
+### Screws into the plastic
+
+![Section through a standoff: M3 × 6 through the board into the core hole](images/valve-node-enclosure-standoff.png)
+
+The board is screwed down once and stays (owner, 2026-11-27). Its four M3 × 6 screws therefore go
+straight into the printed standoffs and cut their own thread; until then each standoff took a
+heat-set insert. The lid keeps its inserts: it is opened to service the box, and a thread cut into
+plastic wears each time a screw comes out and goes back in.
+
+| | Value | Why |
+|---|---|---|
+| Core hole | 2.7 mm (`STANDOFF_HOLE_D`), 6.5 mm deep from the top of the standoff | An upright printed hole comes out about 0.2 mm small. The screw's core is 2.39 mm, its outside 3.0 mm, so it cuts most of the thread's depth |
+| Thread in the standoff | 4.4 mm | 6 mm screw less the 1.6 mm board. The hole goes 2.1 mm deeper for the chips; its bottom leaves 1.5 mm of floor |
+| Lead-in | 3.2 mm, 0.6 mm deep | As wide as the board's hole, so that the screw starts straight |
+| Standoff | 8 mm | Five perimeters of 0.45 mm make it solid around the hole, so it does not split |
+
+Screw it in by hand with a screwdriver, not with a drill: it gets firm once the head is on the
+board, and turning on strips the printed thread. If the screw goes in too hard, drill the hole
+to 2.8 mm. If a thread is ever stripped, a heat-set insert of 4.6 mm still goes into the
+standoff after drilling it out to 4.0 mm.
 
 ## Board outline
 

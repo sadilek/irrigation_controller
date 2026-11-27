@@ -101,8 +101,16 @@ SCREW_GAP = 1.0  # between groove and insert hole
 INSERT_HOLE_D = 4.0  # hole for an M3 heat-set insert (4.6 mm outer diameter, 5.7 mm long)
 INSERT_HOLE_DEPTH = 7.5
 SCREW_CLEAR_D = 3.4
+# Board screws: M3 x 6 straight into the printed standoffs, without inserts. The board is screwed
+# down once, so the screw cuts its own thread into the plastic (owner, 2026-11-27). Through the
+# 1.6 mm board that leaves 4.4 mm of thread in the standoff; the hole goes 2.1 mm deeper for the
+# chips. At 8 mm the standoff is solid around the hole with five perimeters of 0.45 mm.
 STANDOFF_D = 8.0
+STANDOFF_HOLE_D = 2.7  # core hole for M3: prints about 0.2 mm smaller, the thread's core is 2.39 mm
 STANDOFF_HOLE_DEPTH = 6.5
+STANDOFF_LEAD_D = 3.2  # lead-in at the top, as wide as the board's hole, so that the screw starts straight
+STANDOFF_LEAD_DEPTH = 0.6
+BOARD_SCREW_L = 6.0
 
 # --- Cable entry --------------------------------------------------------------------------------
 # Measured along the entry's axis from the inside face of the wall, outwards ("s").
@@ -297,7 +305,8 @@ for x, y in screw_points():
 for x, y in HOLES:
     base = base + Pos(x, y, z_floor) * Cylinder(STANDOFF_D / 2, STANDOFF, align=ZMIN)
 for x, y in HOLES:
-    base = base - Pos(x, y, -STANDOFF_HOLE_DEPTH) * Cylinder(INSERT_HOLE_D / 2, STANDOFF_HOLE_DEPTH + 1, align=ZMIN)
+    base = base - Pos(x, y, -STANDOFF_HOLE_DEPTH) * Cylinder(STANDOFF_HOLE_D / 2, STANDOFF_HOLE_DEPTH + 1, align=ZMIN)
+    base = base - Pos(x, y, -STANDOFF_LEAD_DEPTH) * Cylinder(STANDOFF_LEAD_D / 2, STANDOFF_LEAD_DEPTH + 1, align=ZMIN)
 
 # --- Lid ----------------------------------------------------------------------------------------
 lid_z = RIM_Z - args.lid_drop
@@ -574,4 +583,10 @@ if not args.no_views and not args.lid_drop:
     # The entry wall from outside and a little below: the flat underside of each boss, the flat
     # roof of each bore.
     render([(base, BODY)], V / "entries-front.png", view=(0, -1, -0.25), up=(0, 0, 1), size=(1600, 800))
-    print(f"enclosure: 10 views -> build/{HERE.name}/views/")
+    # Section through a board standoff with its screw: M3 x 6 through the board into the core hole.
+    hx, hy = HOLES[0]
+    SCREW = (175, 178, 184)
+    screw = Pos(hx, hy, T) * Cylinder(2.75, 3.0, align=ZMIN) + Pos(hx, hy, T - BOARD_SCREW_L) * Cylinder(1.5, BOARD_SCREW_L, align=ZMIN)
+    near = Pos(hx + 9, hy, (z_bottom + T + 3) / 2) * Box(18, 22, T + 3 - z_bottom + 1)
+    render(cut([(base, BODY), (screw, SCREW)] + board_items, near), V / "standoff.png", view=(-1, -0.25, 0.15), up=(0, 0, 1), size=(1200, 1000))
+    print(f"enclosure: 11 views -> build/{HERE.name}/views/")

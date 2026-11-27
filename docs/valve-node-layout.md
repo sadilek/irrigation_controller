@@ -295,7 +295,7 @@ quantity. The sum counts the fee for the UPDI header; if JLCPCB charges it for t
 terminal block as well, add $6.14. JLCPCB rounds cheap parts up to a minimum quantity; a few dollars.
 
 Not in the sum, bought elsewhere: RJ45
-plugs for solid wire, eight M3 heat-set inserts and eight screws per enclosure, filament, a UPDI
+plugs for solid wire, four M3 heat-set inserts (for the lid) and eight screws per enclosure, filament, a UPDI
 programmer with a 3-pin Dupont lead.
 
 ### Who solders the through-hole parts
