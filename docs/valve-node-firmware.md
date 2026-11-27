@@ -5,9 +5,10 @@ untested. The circuit it runs on is in [`valve-node-spec.md`](valve-node-spec.md
 "Behaviour (input for the firmware)" fixed the timeouts and the one-valve rule, and this page is
 the firmware specification announced there.
 
-Status: written and tested on the computer against a simulated bus. No board exists yet, so
-nothing here has run on an ATtiny1616. [Not tested yet](#not-tested-yet) lists what the first board
-has to show.
+Status: written and tested on the computer against a simulated bus. The first board was
+programmed on 2026-11-27: fuses, clock, timer and the two LED patterns without a controller work
+on the chip. [Tests on hardware](#tests-on-hardware) lists what the first board has shown and what
+it still has to show.
 
 Sources are in [`firmware/valve-node/`](../firmware/valve-node/):
 
@@ -173,8 +174,22 @@ simulator and test bench need only the computer's C++ compiler and Python.
 | `make firmware-upload PORT=<device>` | Fuses and firmware over UPDI |
 | `make selftest` | Among the other cases: builds the simulator with a 10 min bus-loss timeout and expects the bus test to fail |
 
-Programming: a USB serial adapter at 5 V with a resistor between its TX and RX (the
-"SerialUPDI" wiring that avrdude's `serialupdi` programmer expects), RX to the UPDI pin of the programming header, plus 5 V and ground.
+Programming: a USB serial adapter at 5 V (CH340 or similar) wired as the "SerialUPDI" adapter
+that avrdude's `serialupdi` programmer expects:
+
+| Adapter | Programming header J3 |
+|---|---|
+| RX | UPDI (pin 1, left), directly |
+| TX | UPDI, through a Schottky diode 1N5819: cathode (the ring) on TX, anode on UPDI |
+| 5 V | 5 V (pin 2, middle) |
+| GND | GND (pin 3, right) |
+
+The diode lets TX pull the UPDI line low and never drives it high, so it does not fight the chip
+when the chip answers. A resistor between TX and RX (470 Ω to 1 kΩ) instead of the diode works
+only on an adapter without an LED on RX: the LED and its resistor load the RX line, and with them
+the first board could not be programmed (CLAUDE.md, "Lessons learned"). The first board was
+programmed this way on 2026-11-27.
+
 The node is programmed once per board, with the bus unplugged or powered from the adapter alone.
 
 ### Simulator
@@ -207,24 +222,24 @@ The bus test also runs against a board: `firmware/valve-node/bustest.py --port <
 with a USB RS485 adapter. The five checks that need the simulator's fast clock or its injected
 faults are skipped then. It opens and closes the valves of the node under test.
 
-## Not tested yet
+## Tests on hardware
 
-For the bring-up of the first board, in this order:
+For the bring-up of the first board, in this order. The first board was programmed on
+2026-11-27.
 
-| Point | Why it is open |
-|---|---|
-| Clock and timer: the LED blinks at 1 Hz without a controller | `src/main.cpp` has never run; this is its first sign of life |
-| The serial port in RS-485 mode: direction switching, no echo of the node's own answer, baud rate within tolerance | Runs only on the chip |
-| Fuses: watchdog period and lock, brown-out level, oscillator | Written by the programmer; read them back once |
-| A watchdog reset closes the valves and shows as 8 in register 12 | The firmware reads the reset flags first thing and clears them |
-| Address switch polarity and order: switch 1 is the lowest bit, "on" is 1 | Follows from the schematic, not tried |
-| Monitor levels: the pin goes low at each peak with the valve closed and stays high with the valve open | Depends on the optocoupler's current transfer and the internal pull-up (see [`valve-node-schematic.md`](valve-node-schematic.md), deviation 3). If the low pulse is too short for the main loop to catch, the pin gets a pin-change interrupt |
-| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) |
-| LED patterns | Seen only as register logic so far |
+| Point | Why it was open | Result |
+|---|---|---|
+| Clock and timer: the LED blinks at 1 Hz without a controller | `src/main.cpp` had never run; this is its first sign of life | Verified on the first board, 2026-11-27 |
+| The serial port in RS-485 mode: direction switching, no echo of the node's own answer, baud rate within tolerance | Runs only on the chip | Open |
+| Fuses: watchdog period and lock, brown-out level, oscillator | Written by the programmer; read them back once | Fuse bytes read back as written, 2026-11-27. The watchdog's behaviour is the next row |
+| A watchdog reset closes the valves and shows as 8 in register 12 | The firmware reads the reset flags first thing and clears them | Open |
+| Address switch polarity and order: switch 1 is the lowest bit, "on" is 1 | Follows from the schematic, not tried | Open |
+| Monitor levels: the pin goes low at each peak with the valve closed and stays high with the valve open | Depends on the optocoupler's current transfer and the internal pull-up (see [`valve-node-schematic.md`](valve-node-schematic.md), deviation 3). If the low pulse is too short for the main loop to catch, the pin gets a pin-change interrupt | Open |
+| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) | Open |
+| LED patterns | Seen only as register logic so far | Fast blinking (5 Hz, switch at 0) and slow blinking (1 Hz) verified, 2026-11-27. The two patterns with a controller are open |
 
 ## Open points
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| A UPDI adapter: USB serial adapter at 5 V and a resistor | Programming | Owner, before the boards arrive |
 | The new registers are not read by the existing controller | Monitor and closing reason in Home Assistant | With the new controller's ESPHome configuration |

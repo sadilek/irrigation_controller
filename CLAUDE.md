@@ -34,7 +34,8 @@ equivalents and fixed the placement file ([`docs/valve-node-layout.md`](docs/val
 day: it fits. The owner ordered five assembled boards from JLCPCB on 2026-11-16. The whole chain runs for
 both boards (`make all BOARD=valve-node`, about two minutes). The valve node's firmware is written
 and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-node-firmware.md));
-it has not run on a chip. No board has arrived yet.
+the boards arrived, and the first one was programmed on 2026-11-27 with fuses and LED patterns
+verified on the chip; the bus test against a board is next.
 
 ## Rules that are not negotiable
 
@@ -223,6 +224,12 @@ first.
   and a hole on its side a flat roof between 45° flanks (`teardrop` in
   `boards/valve-node/enclosure.py`). A part pressed on from above (a connector, a button) needs
   something under the board, not only the screws in its corners.
+- **A SerialUPDI adapter needs a diode when its RX has an LED.** With a CH340 adapter whose RX LED
+  loads the RX line, a resistor between TX and RX failed: 2.2 kΩ gave no echo at all, 470 Ω gave
+  the echo, but the ATtiny1616's reply never arrived. A Schottky diode 1N5819 (cathode on TX, RX
+  directly on UPDI) worked: the first board was programmed on 2026-11-27, fuses read back,
+  slow and fast blinking seen. The wiring is in `docs/valve-node-firmware.md`, "Build, test,
+  program".
 - **No PlatformIO or Arduino core for AVR firmware.** PlatformIO's AVR compiler (GCC 7.3 from
   2022) and its avrdude are Intel binaries and do not run on Apple silicon without Rosetta;
   megaTinyCore ships the same compiler. The firmware is built with Homebrew's native avr-gcc 14
