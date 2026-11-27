@@ -6,9 +6,11 @@ untested. The circuit it runs on is in [`valve-node-spec.md`](valve-node-spec.md
 the firmware specification announced there.
 
 Status: written and tested on the computer against a simulated bus. The first board was
-programmed on 2026-11-27: fuses, clock, timer and the two LED patterns without a controller work
-on the chip. [Tests on hardware](#tests-on-hardware) lists what the first board has shown and what
-it still has to show.
+programmed on 2026-11-27: fuses, clock, timer, the serial port in RS-485 mode, the address switch
+and the two LED patterns without a controller work on the chip, and the bus test passes against it
+except for the monitor, which needs 24 VAC.
+[What only the hardware can show](#what-only-the-hardware-can-show) lists what the first board has
+shown and what it still has to show.
 
 Sources are in [`firmware/valve-node/`](../firmware/valve-node/):
 
@@ -220,22 +222,24 @@ pins, serial port, timer, watchdog and fuses.
 
 The bus test also runs against a board: `firmware/valve-node/bustest.py --port <device> --address <n>`
 with a USB RS485 adapter. The five checks that need the simulator's fast clock or its injected
-faults are skipped then. It opens and closes the valves of the node under test.
+faults are skipped then. It opens and closes the valves of the node under test. Before plugging a
+self-crimped cable into the node, check its pin order against the
+[pinout](valve-node-spec.md#bus-rj45): the first plug was crimped mirrored.
 
-## Tests on hardware
+## What only the hardware can show
 
 For the bring-up of the first board, in this order. The first board was programmed on
 2026-11-27.
 
 | Point | Why it was open | Result |
 |---|---|---|
-| Clock and timer: the LED blinks at 1 Hz without a controller | `src/main.cpp` had never run; this is its first sign of life | Verified on the first board, 2026-11-27 |
-| The serial port in RS-485 mode: direction switching, no echo of the node's own answer, baud rate within tolerance | Runs only on the chip | Open |
+| Clock and timer: the LED blinks at 1 Hz without a controller | `src/main.cpp` had never run; this is its first sign of life | Verified on the first board, 2026-11-27. The bus test confirms the clock through the baud rate and the answer delay |
+| The serial port in RS-485 mode: direction switching, no echo of the node's own answer, baud rate within tolerance | Runs only on the chip | Verified, 2026-11-27: the bus test against the board passed 10 of its 11 checks for a board, including the answer delay; the five simulator-only checks were skipped. The one that failed is the monitor check, as expected without 24 VAC (row "Monitor levels") |
 | Fuses: watchdog period and lock, brown-out level, oscillator | Written by the programmer; read them back once | Fuse bytes read back as written, 2026-11-27. The watchdog's behaviour is the next row |
 | A watchdog reset closes the valves and shows as 8 in register 12 | The firmware reads the reset flags first thing and clears them | Open |
-| Address switch polarity and order: switch 1 is the lowest bit, "on" is 1 | Follows from the schematic, not tried | Open |
+| Address switch polarity and order: switch 1 is the lowest bit, "on" is 1 | Follows from the schematic, not tried | Verified, 2026-11-27: switch 1 is the lowest bit, "on" is 1 |
 | Monitor levels: the pin goes low at each peak with the valve closed and stays high with the valve open | Depends on the optocoupler's current transfer and the internal pull-up (see [`valve-node-schematic.md`](valve-node-schematic.md), deviation 3). If the low pulse is too short for the main loop to catch, the pin gets a pin-change interrupt | Open |
-| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) | Open |
+| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) | First half done, 2026-11-27, with a USB RS485 adapter (row "The serial port"). Behind the existing controller: open |
 | LED patterns | Seen only as register logic so far | Fast blinking (5 Hz, switch at 0) and slow blinking (1 Hz) verified, 2026-11-27. The two patterns with a controller are open |
 
 ## Open points

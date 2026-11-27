@@ -540,6 +540,10 @@ The bus cable is crimped with RJ45 plugs in the standard T568B order. With the c
 | 7 | brown/white | RS485 B |
 | 8 | brown | RS485 A |
 
+Looking into a jack with its clip slot on top, pin 1 is on the right. The first plug for the
+valve node was crimped mirrored because of that; check the colour order against this table before
+crimping, and test each cable.
+
 Jack: Amphenol RJHSE-5080, rated 1.5 A and 125 V AC per contact, tested with 1000 V AC between
 contacts, 20 mΩ contact resistance, −55 to 85 °C, 750 mating cycles (Amphenol RJHSE series
 datasheet, p. 1). The largest current is 0.37 A on the 24 VAC pair.

@@ -34,8 +34,9 @@ equivalents and fixed the placement file ([`docs/valve-node-layout.md`](docs/val
 day: it fits. The owner ordered five assembled boards from JLCPCB on 2026-11-16. The whole chain runs for
 both boards (`make all BOARD=valve-node`, about two minutes). The valve node's firmware is written
 and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-node-firmware.md));
-the boards arrived, and the first one was programmed on 2026-11-27 with fuses and LED patterns
-verified on the chip; the bus test against a board is next.
+the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the serial port in RS-485
+mode and the address switch are verified, and the bus test passes except for the monitor, which
+needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next.
 
 ## Rules that are not negotiable
 
