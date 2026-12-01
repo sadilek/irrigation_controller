@@ -45,7 +45,7 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 | | |
 |---|---|
-| Outside | 114 × 93 × 34 mm over the nuts; the body alone is 114 × 74 mm |
+| Outside | 114 × 92 × 34 mm over the tightened nuts (96 mm hand-tight on new inserts); the body alone is 114 × 74 mm |
 | Inside | 100 × 60 × 27 mm |
 | Walls and floor | 3 mm, solid pillars in the four corners |
 | Board | screwed straight into four printed standoffs, and on four supports under the connectors |
@@ -55,10 +55,10 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 Why it has this shape:
 
-- **All three cables enter through one wall.** A cable entry with its nut is 23 mm long. With
+- **All three cables enter through one wall.** A cable entry with its tightened nut is 21.5 mm long. With
   entries on two opposite walls the first version was 190 mm long; with all of them on one wall
   the box is as wide as three nuts side by side (114 mm) and as deep as the board plus one entry
-  (93 mm).
+  (92 mm).
 - **Each bus cable runs straight into its jack.** The cable is stiff and its aluminium strands
   break when bent ([`existing-system.md`](existing-system.md#cable)). The jacks sit on one edge
   of the board, each opposite its entry: the plug is pushed through the entry and into the jack
@@ -115,15 +115,30 @@ insert, a stiff washer and a nut. Only the insert and its washer differ.
 | `blank` | None | No | An entry that is not used: the second bus entry of the last node on the cable |
 
 How it seals. The seat is a cone that narrows towards the inside by 9° per side. The insert has
-the same cone and stands 1.5 mm out of the boss when the nut is hand-tight. Tightening the nut
-pushes it in until the washer meets the tip of the boss; the cone squeezes the insert by 0.24 mm
-on its radius, onto the cable and against the seat. Every hole is 0.2 mm smaller than the cable.
-As with the lid, the stop is a hard face and not a feeling.
+the same cone and stands 4 mm out of the boss when the nut is hand-tight. Tightening the nut
+pushes it in until the washer meets the tip of the boss; the cone squeezes the insert by 0.64 mm
+on its radius, onto the cable and against the seat. As with the lid, the stop is a hard face and
+not a feeling. The insert is 14 mm long, 20.5 mm across at its large end.
+
+The holes differ by kind. The bus insert's hole is 0.2 mm smaller than the cable: the slit insert
+is put around the cable and closes on it. The valve inserts' holes are closed and the wires are
+pushed through them, so each is 0.4 mm larger than the wire (3.2 mm for 2.8 mm); a small hole in
+TPU prints about that much smaller, and the squeeze of the cone closes what is left.
+
+Both were different until 2026-12-01, and the first printed inserts showed it (owner). The insert
+stood 1.5 mm out in the model. Printed, it stood about 1 mm out when put in loosely and could be
+pushed in further by hand, past the tip of the boss: the nut then stopped on the boss and squeezed
+the insert hardly at all. At 9° a tenth of a millimetre on the radius is 0.6 mm along the axis, so
+a printed cone sits deeper or shallower by about a millimetre; a squeeze of 1.5 mm left no margin
+for that. The squeeze is now 4 mm (the next value at which nut and boss thread stay in phase). The
+valve holes were 0.2 mm smaller than the wire, like the bus hole, and a wire went only about 1 mm
+into the insert. Only the inserts have to be printed again; base, nut and washer are unchanged,
+and the tightened nut stands where it did.
 
 The seat is not quite round: its top is a flat roof between two 45° flanks (the bore's shape in
 [Printing](#printing)), so that it prints without support. The insert has the same shape. Every
 side of that shape, roof and flanks included, is a tangent to the round seat, so the cone squeezes
-the insert by the same 0.24 mm all around. The insert goes in one way only, roof up; on the bus
+the insert by the same 0.64 mm all around. The insert goes in one way only, roof up; on the bus
 insert that is where the slit is.
 
 The bus insert is printed as a closed ring and slit with a knife afterwards: one straight cut from
@@ -281,7 +296,7 @@ support at both places, and it did not come off.
 | Populated board (STEP from the layout) against every part (`make collide BOARD=valve-node`) | no overlap |
 | The same with the lid lowered by 8 mm into the jacks (`make selftest`) | overlap reported, as it must be |
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
-| Insert against seat (by hand, from the STEP files) | no overlap at hand-tight; pushed in by 1.5 mm, 154 mm³ per insert are compressed |
+| Insert against seat (by hand, from the STEP files) | no overlap at hand-tight; pushed in by 4 mm, 479 mm³ of about 3,300 mm³ per insert are compressed (154 mm³ at the earlier 1.5 mm) |
 | Nut against boss thread | `enclosure.py` measures the distance between the two solids at hand-tight and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
 | The same with the coarse loft of the first print (`make selftest`, `--thread-steps 8`) | reported, as it must be |
 | Soft parts against stiff parts | Not checked: gasket and inserts are meant to be compressed |
@@ -299,7 +314,9 @@ The pictures on this page show the real board.
    water, paper towel inside), with the real cable in the entries. Print one base, one lid and the
    entry parts before the board is ordered: the same print is the test fit before the order.
    Whether a flat-roofed insert seals at its two edges as well as a round one is part of that
-   test.
+   test. The inserts of 2026-12-01 (4 mm squeeze, larger valve holes) are not printed yet: whether
+   the nut can still be turned to its stop by hand, and whether the wires slide through, is the
+   first thing to try with them.
 2. **One dimension is assumed:** the plug bore ([To measure](#to-measure)).
 3. **The nuts are 1 mm apart.** They turn, but fingers do not fit between them; each is gripped
    from above and below.
@@ -323,7 +340,7 @@ The owner, with a caliper, before the first print. Each value is one line at the
 | `BUS_CABLE_D` | 6.4 mm, measured (assumed 6.0 mm before) | Outer diameter of the bus cable |
 | `VALVE_WIRE_D` | 2.8 mm, measured (assumed 2.2 mm before) | Outer diameter of one valve wire with insulation |
 | `PLUG_BORE_D` | 15.5 mm, assumed | Diagonal of the crimped RJ45 plug including the pressed-down latch, plus 1 mm |
-| | 114 × 93 × 34 mm | Does the box fit into each valve box next to the valves? |
+| | 114 × 92 × 34 mm (96 mm with the nuts hand-tight) | Does the box fit into each valve box next to the valves? |
 
 ## Handed to the layout
 

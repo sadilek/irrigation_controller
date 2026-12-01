@@ -122,7 +122,12 @@ SEAT_START = BOSS_END - 11.5
 SEAT_SLOPE = 0.16  # radius per length: a cone of 9 degrees half angle
 SEAT_R_TIP = 9.6  # seat radius at the tip of the boss
 INSERT_START = BOSS_END - 10.0  # where the small end of the insert sits when the nut is hand-tight
-SQUEEZE = 1.5  # the insert stands this far out of the boss; tightening the nut pushes it in
+# The insert stands this far out of the boss; tightening the nut pushes it in. 1.5 mm until
+# 2026-12-01: printed, the insert went 0.5 mm deeper than modelled and could be pushed in flush by
+# hand, so the nut stopped on the boss with the insert barely squeezed (owner, first print).
+# SQUEEZE + WASHER_T - NUT_THREAD + (BOSS_END - NECK_END) has to be a whole number of pitches
+# (`nut`), which allows 1.5, 4.0 or 6.5 mm.
+SQUEEZE = 4.0
 WASHER_T = 2.0
 WASHER_D = 23.6
 NUT_D = 33.0
@@ -222,22 +227,27 @@ def entry_bore():
     return bore + seat
 
 
-# Hole patterns of the inserts: (diameter, [(u, v), ...], slit). A slit lets the insert go around a
-# cable that already carries a plug; wires with free ends are pushed through closed holes. The
+# Hole patterns of the inserts: (diameter, [(u, v), ...], slit, allowance). A slit lets the insert go
+# around a cable that already carries a plug; wires with free ends are pushed through closed holes.
+# The allowance is added to the diameter of the insert's holes. A slit insert closes around its
+# cable, so its hole is 0.2 mm smaller. A closed hole is threaded through, and a valve wire went
+# only about 1 mm into a closed hole 0.2 mm smaller than the wire (owner, first print, 2026-12-01):
+# it is now 0.4 mm larger, a small hole in TPU prints about that much smaller, and the cone
+# squeezes the insert onto the wires once the nut is tightened. The
 # insert's slit is cut with a knife after printing, from the middle of its roof into the hole: a
 # printed slit of a few tenths in TPU closes up or strings, and a cut leaves no gap. So the model
 # of the insert has none; the washer's slot, as wide as the cable, is printed.
 PATTERNS = {
-    "bus": (BUS_CABLE_D, [(0, 0)], True),
-    "valve-2": (VALVE_WIRE_D, [(-2.5, 0), (2.5, 0)], False),
-    "valve-4": (VALVE_WIRE_D, [(-2.5, -2.5), (2.5, -2.5), (-2.5, 2.5), (2.5, 2.5)], False),
-    "blank": (0, [], False),
+    "bus": (BUS_CABLE_D, [(0, 0)], True, -0.2),
+    "valve-2": (VALVE_WIRE_D, [(-2.5, 0), (2.5, 0)], False, 0.4),
+    "valve-4": (VALVE_WIRE_D, [(-2.5, -2.5), (2.5, -2.5), (-2.5, 2.5), (2.5, 2.5)], False, 0.4),
+    "blank": (0, [], False, 0),
 }
 
 
 def holes(pattern: str, squeeze: float, z_from: float, length: float, slot: bool):
-    """Cutter for a hole pattern. `squeeze` < 0 makes the holes smaller than the cable (insert), > 0 larger (washer)."""
-    d, points, slit = PATTERNS[pattern]
+    """Cutter for a hole pattern. `squeeze` < 0 makes the holes smaller than the cable, > 0 larger."""
+    d, points, slit, _ = PATTERNS[pattern]
     cutter = None
     for u, v in points:
         c = Pos(u, v, z_from - 1) * Cylinder((d + squeeze) / 2, length + 2, align=ZMIN)
@@ -251,7 +261,7 @@ def insert(pattern: str):
     """Soft cone that the nut pushes into the seat (hand-tight position)."""
     length = BOSS_END + SQUEEZE - INSERT_START
     body = teardrop_cone(INSERT_START, INSERT_START + length)
-    cutter = holes(pattern, -0.2, INSERT_START, length, slot=False)
+    cutter = holes(pattern, PATTERNS[pattern][3], INSERT_START, length, slot=False)
     return body - cutter if cutter is not None else body
 
 
@@ -265,8 +275,9 @@ def washer(pattern: str):
 
 def nut():
     """Hand-tight position. The skirt starts a whole number of pitches after the boss thread, so both threads are in phase."""
-    start = NECK_END + PITCH
-    assert abs(start + NUT_THREAD - (BOSS_END + SQUEEZE + WASHER_T)) < 1e-6, "nut does not close on the washer"
+    start = BOSS_END + SQUEEZE + WASHER_T - NUT_THREAD  # the end wall closes on the washer
+    turns = (start - NECK_END) / PITCH
+    assert start > NECK_END and abs(turns - round(turns)) < 1e-6, "nut thread out of phase with the boss thread"
     body = Pos(0, 0, start) * internal_thread(THREAD_D, NUT_THREAD, NUT_D)
     end_wall = Pos(0, 0, start + NUT_THREAD) * (Cylinder(NUT_D / 2, NUT_WALL, align=ZMIN) - Cylinder(PLUG_BORE_D / 2, NUT_WALL, align=ZMIN))
     body = body + end_wall
@@ -505,7 +516,9 @@ if not args.lid_drop:
 
 outer = base.bounding_box()
 with_nuts = (base + compound(nuts)).bounding_box()
-print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y:.0f} x {outer.size.Z + LID_T:.0f} mm over the nuts, "
+# The nuts are modelled hand-tight; tightened, they stand SQUEEZE closer to the wall.
+print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y - SQUEEZE:.0f} x {outer.size.Z + LID_T:.0f} mm over the tightened nuts "
+      f"({with_nuts.size.Y:.0f} mm hand-tight), "
       f"{outer.size.X:.0f} x {y1 - y0 + 2 * RIM:.0f} mm without them; inside {x1 - x0:.0f} x {y1 - y0:.0f} x {RIM_Z - z_floor:.0f} mm")
 
 # --- Views ----------------------------------------------------------------------------------------
