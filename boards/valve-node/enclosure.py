@@ -3,14 +3,15 @@
     uv run python boards/valve-node/enclosure.py [--no-views] [--lid-drop MM]
 
 Parts: base, lid, gasket, and three identical cable entries on one wall (two bus cables, the valve
-wires), each with a nut, a pressure washer and a soft insert that seals around the cable. What every dimension is for: docs/valve-node-enclosure.md.
+wires), each with a nut, stiff washers and a short soft insert shut in between them, which seals
+around the cable; and a test piece of wall with one entry. What every dimension is for: docs/valve-node-enclosure.md.
 
 Coordinates match the board STEP: origin at the board's top-left corner (as drawn in KiCad), x
 right, y up (the board spans y = -height .. 0), board bottom face at z = 0. Board size, mounting
 holes and connector positions come from mech.json, the same file the layout reads.
 
 Written to build/valve-node/:
-  enclosure/*.step   every part where it sits in the assembly, nuts hand-tight
+  enclosure/*.step   every part where it sits in the assembly, nuts where insert and washers just touch
   print/*.stl        one of each printed part, lying the way it is printed; `board-dummy` is the
                      board's outline with the connectors as blocks, for a test fit before boards exist
   envelope.step      the board as mech.json describes it, with connectors as blocks: stands in
@@ -118,20 +119,28 @@ ENTRY_Z = T + 7.0  # axis height: middle of the plug opening of the bus jack
 THREAD_D = 26.4
 NECK_END = WALL + 5.5  # plain neck, so the tightened nut stays clear of the rim
 BOSS_END = NECK_END + 11.0  # tip of the threaded part
-SEAT_START = BOSS_END - 11.5
-SEAT_SLOPE = 0.16  # radius per length: a cone of 9 degrees half angle
-SEAT_R_TIP = 9.6  # seat radius at the tip of the boss
-INSERT_START = BOSS_END - 10.0  # where the small end of the insert sits when the nut is hand-tight
-# The insert stands this far out of the boss; tightening the nut pushes it in. 1.5 mm until
-# 2026-12-01: printed, the insert went 0.5 mm deeper than modelled and could be pushed in flush by
-# hand, so the nut stopped on the boss with the insert barely squeezed (owner, first print).
-# SQUEEZE + WASHER_T - NUT_THREAD + (BOSS_END - NECK_END) has to be a whole number of pitches
-# (`nut`), which allows 1.5, 4.0 or 6.5 mm.
-SQUEEZE = 4.0
-WASHER_T = 2.0
-WASHER_D = 23.6
+# The seal is a stuffing box: a short soft insert shut in between stiff washers in a cylindrical
+# seat. The nut pushes the outer washers in like a piston; the inner ones rest on a shoulder
+# where the seat meets the plug bore. Until 2026-12-01 the seat was a cone of 9 degrees with a
+# 14 mm insert and no inner washers; the printed insert wedged in the cone and did not grip the
+# cable (owner, first print of the 4 mm inserts). Why: docs/valve-node-enclosure.md, "Cable entries".
+SEAT_R = 9.2  # radius of the seat, with the flat roof of `teardrop`; 2.8 mm of wall to the thread's root
+SEAT_PLAY = 0.2  # radial play of insert and washers in the seat: each goes in by hand
+WASHER_T = 3.0  # one slotted bus washer; a stack is two of them, or one closed disc of STACK_T
+STACK_T = 2 * WASHER_T  # the washers on either side of the insert
+INSERT_L = 7.0
+# The outer stack stands this far out of the boss when nut, washers and insert just touch. The nut
+# then has 2.5 mm to go before its thread runs onto the neck, where about 0.5 mm (CLOSE) shuts the
+# gaps around the cables: the rest is for print tolerances of the stack's length. There is no
+# hard stop; the nut is turned until it is firm. PROUD + (BOSS_END - NECK_END) - NUT_THREAD has to
+# be a whole number of pitches (`nut`), which allows 1.0, 3.5 or 6.0 mm.
+PROUD = 3.5
+CLOSE = 0.5  # estimated travel until the insert fills its play in the seat and the gaps around the wires
+S_OUTER = BOSS_END + PROUD - STACK_T  # where the outer stack begins, at the insert's outer end
+S_INSERT = S_OUTER - INSERT_L
+SEAT_START = S_INSERT - STACK_T  # the shoulder the inner stack rests on
 NUT_D = 33.0
-NUT_WALL = 3.0  # end wall
+NUT_WALL = 4.5  # end wall: it bends where the outer stack presses on it, inside the thread; 3.0 mm until 2026-12-01
 NUT_THREAD = 12.0
 # Printing. The base lies on its floor, so the entries print lying down.
 FLAT_R = 11.8  # the boss's underside is cut flat this far below the axis, 0.2 mm into the thread's core:
@@ -185,10 +194,6 @@ def entry_frame(x: float) -> Location:
     return Location(Plane(origin=(x, y0, ENTRY_Z), x_dir=(1, 0, 0), z_dir=(0, -1, 0)))
 
 
-def seat_r(s: float) -> float:
-    return SEAT_R_TIP - SEAT_SLOPE * (BOSS_END - s)
-
-
 def entry_boss():
     """What an entry adds to the wall (in the entry's frame), with a flat underside."""
     neck = Cylinder(THREAD_D / 2, NECK_END, align=ZMIN)
@@ -210,72 +215,88 @@ def teardrop(r: float, z: float):
     return sketch.sketch
 
 
-def teardrop_cone(s0: float, s1: float):
-    """The seat's shape between s0 and s1: the teardrop at radius seat_r(s), shrinking towards the inside."""
-    return loft([teardrop(seat_r(s0), s0), teardrop(seat_r(s1), s1)], ruled=True)
-
-
 def entry_bore():
-    """What an entry removes: a bore the plug passes through, widening into the seat.
+    """What an entry removes: a bore the plug passes through, widening into the seat at a shoulder.
 
     Both lie down when the base is printed, so both have the flat roof of `teardrop`. The seat is a
-    cone over that shape, and the insert has the same shape: the roof and the flanks squeeze it as
-    the round part does, and it goes in only one way, roof up.
+    cylinder over that shape, and insert and washers have the same shape with SEAT_PLAY less: they
+    close the seat all around, the roof included, and go in one way only, roof up.
     """
-    bore = extrude(teardrop(PLUG_BORE_D / 2, -1), amount=SEAT_START + 1.5 + 1)
-    seat = teardrop_cone(SEAT_START, BOSS_END + 0.5)
+    bore = extrude(teardrop(PLUG_BORE_D / 2, -1), amount=SEAT_START + 1 + 0.5)
+    seat = extrude(teardrop(SEAT_R, SEAT_START), amount=BOSS_END + 0.5 - SEAT_START)
     return bore + seat
 
 
-# Hole patterns of the inserts: (diameter, [(u, v), ...], slit, allowance). A slit lets the insert go
-# around a cable that already carries a plug; wires with free ends are pushed through closed holes.
-# The allowance is added to the diameter of the insert's holes. A slit insert closes around its
-# cable, so its hole is 0.2 mm smaller. A closed hole is threaded through, and a valve wire went
-# only about 1 mm into a closed hole 0.2 mm smaller than the wire (owner, first print, 2026-12-01):
-# it is now 0.4 mm larger, a small hole in TPU prints about that much smaller, and the cone
-# squeezes the insert onto the wires once the nut is tightened. The
+# Hole patterns: (diameter, [(u, v), ...], slit, allowance of the insert's holes). A slit lets the
+# insert go around a cable that already carries a plug; wires with free ends are pushed through
+# closed holes. The bus insert's hole has the cable's size: it is put around the cable, closes on
+# it, and the nut does the rest. A valve wire went only about 1 mm into a closed hole 0.2 mm
+# smaller than the wire (owner, first print, 2026-12-01), so a valve hole is 0.4 mm larger; a small
+# hole in TPU prints about that much smaller, and the shut-in insert closes what is left. The
 # insert's slit is cut with a knife after printing, from the middle of its roof into the hole: a
 # printed slit of a few tenths in TPU closes up or strings, and a cut leaves no gap. So the model
-# of the insert has none; the washer's slot, as wide as the cable, is printed.
+# of the insert has none.
 PATTERNS = {
-    "bus": (BUS_CABLE_D, [(0, 0)], True, -0.2),
+    "bus": (BUS_CABLE_D, [(0, 0)], True, 0.0),
     "valve-2": (VALVE_WIRE_D, [(-2.5, 0), (2.5, 0)], False, 0.4),
     "valve-4": (VALVE_WIRE_D, [(-2.5, -2.5), (2.5, -2.5), (-2.5, 2.5), (2.5, 2.5)], False, 0.4),
     "blank": (0, [], False, 0),
 }
+# The washers' holes are just larger than the cable, so that the shut-in TPU finds no gap to flow
+# out through. A bus washer is slotted from its hole to its rim, as wide as its hole, and pushed
+# onto the cable from the side; each stack is two of them with the slots on opposite sides, so
+# that behind each slot lies the other washer's solid half. Other patterns have one closed disc.
+WASHER_ALLOW = 0.3
+BUS_SLOTS = (-1, 1)  # slot of each washer in a stack, from the insert outwards: -1 through the floor, 1 through the roof
 
 
-def holes(pattern: str, squeeze: float, z_from: float, length: float, slot: bool):
-    """Cutter for a hole pattern. `squeeze` < 0 makes the holes smaller than the cable, > 0 larger."""
-    d, points, slit, _ = PATTERNS[pattern]
+def holes(pattern: str, squeeze: float, z_from: float, length: float, slot: int = 0):
+    """Cutter for a hole pattern. `squeeze` < 0 makes the holes smaller than the cable, > 0 larger.
+
+    `slot` 1 or -1 adds a slot from the hole up through the roof or down through the floor.
+    """
+    d, points, _, _ = PATTERNS[pattern]
     cutter = None
     for u, v in points:
         c = Pos(u, v, z_from - 1) * Cylinder((d + squeeze) / 2, length + 2, align=ZMIN)
         cutter = c if cutter is None else cutter + c
-    if slit and slot:
-        cutter = cutter + Pos(0, 10, z_from - 1) * Box(d + squeeze, 20, length + 2, align=ZMIN)
+    if slot:
+        cutter = cutter + Pos(0, slot * 10, z_from - 1) * Box(d + squeeze, 20, length + 2, align=ZMIN)
     return cutter
 
 
+def seat_fill(z: float, length: float):
+    """The seat's shape less SEAT_PLAY, from z to z + length: the outline of insert and washers."""
+    return extrude(teardrop(SEAT_R - SEAT_PLAY, z), amount=length)
+
+
 def insert(pattern: str):
-    """Soft cone that the nut pushes into the seat (hand-tight position)."""
-    length = BOSS_END + SQUEEZE - INSERT_START
-    body = teardrop_cone(INSERT_START, INSERT_START + length)
-    cutter = holes(pattern, PATTERNS[pattern][3], INSERT_START, length, slot=False)
+    """Soft insert between the two stacks, where it sits once nut, washers and insert just touch."""
+    body = seat_fill(S_INSERT, INSERT_L)
+    cutter = holes(pattern, PATTERNS[pattern][3], S_INSERT, INSERT_L)
     return body - cutter if cutter is not None else body
 
 
-def washer(pattern: str):
-    """Stiff disc between nut and insert: the nut's opening is as large as the plug, the insert needs support across it."""
-    z = BOSS_END + SQUEEZE
-    body = Pos(0, 0, z) * Cylinder(WASHER_D / 2, WASHER_T, align=ZMIN)
-    cutter = holes(pattern, 0.6, z, WASHER_T, slot=True)
+def washer(pattern: str, slot: int = 0, z: float = 0.0):
+    """Stiff washer from z: a slotted bus washer of WASHER_T, or a closed disc of STACK_T."""
+    t = WASHER_T if slot else STACK_T
+    cutter = holes(pattern, WASHER_ALLOW, z, t, slot)
+    body = seat_fill(z, t)
     return body - cutter if cutter is not None else body
+
+
+def stacks(pattern: str):
+    """The washers of one entry in place: the inner stack on the shoulder, the outer one on the insert."""
+    if not PATTERNS[pattern][2]:
+        return [washer(pattern, 0, SEAT_START), washer(pattern, 0, S_OUTER)]
+    inner = [washer(pattern, slot, S_INSERT - (k + 1) * WASHER_T) for k, slot in enumerate(BUS_SLOTS)]
+    outer = [washer(pattern, slot, S_OUTER + k * WASHER_T) for k, slot in enumerate(BUS_SLOTS)]
+    return inner + outer
 
 
 def nut():
-    """Hand-tight position. The skirt starts a whole number of pitches after the boss thread, so both threads are in phase."""
-    start = BOSS_END + SQUEEZE + WASHER_T - NUT_THREAD  # the end wall closes on the washer
+    """Where nut, washers and insert just touch. The skirt starts a whole number of pitches after the boss thread, so both threads are in phase."""
+    start = BOSS_END + PROUD - NUT_THREAD  # the end wall closes on the outer stack
     turns = (start - NECK_END) / PITCH
     assert start > NECK_END and abs(turns - round(turns)) < 1e-6, "nut thread out of phase with the boss thread"
     body = Pos(0, 0, start) * internal_thread(THREAD_D, NUT_THREAD, NUT_D)
@@ -340,9 +361,39 @@ thread_gap = entry_boss().distance_to(one_nut)
 if thread_gap < PLAY - 0.05:
     sys.exit(f"enclosure: nut thread comes within {thread_gap:.2f} mm of the boss thread, play is {PLAY} mm")
 print(f"enclosure: nut thread to boss thread {thread_gap:.2f} mm at the closest point (play {PLAY} mm)")
+# Travel of the nut from the modelled position: until its end wall meets the tip of the boss, or
+# its thread runs onto the plain neck, whichever comes first. It has to cover CLOSE with room for
+# a stack that prints a millimetre short.
+TRAVEL = min(PROUD, BOSS_END + PROUD - NUT_THREAD - NECK_END)
+if TRAVEL < CLOSE + 1.5:
+    sys.exit(f"enclosure: the nut has {TRAVEL:.1f} mm to go, {CLOSE + 1.5:.1f} mm needed")
+# Insert and washers sit in the seat with SEAT_PLAY all around; none may touch the base.
+for pattern in PATTERNS:
+    for part in [insert(pattern)] + stacks(pattern):
+        touch = part & (entry_boss() - entry_bore())
+        if touch is not None and touch.volume > 1e-3:
+            sys.exit(f"enclosure: a {pattern} part overlaps the boss by {touch.volume:.2f} mm3")
+print(f"enclosure: nut travel {TRAVEL:.1f} mm from touching, about {CLOSE} mm of it to close the gaps; insert and washers clear of the seat")
 nuts = [entry_frame(x) * one_nut for x, _ in ENTRIES]
-washers = [entry_frame(x) * washer(p) for x, p in ENTRIES]
+washers = [entry_frame(x) * w for x, p in ENTRIES for w in stacks(p)]
 inserts = [entry_frame(x) * insert(p) for x, p in ENTRIES]
+
+# Test piece: one entry on a piece of wall, to try insert, washers and nut without printing the
+# whole base. Boss, seat, shoulder and bore are those of the base, and it prints the same way: axis
+# lying, the boss's flat underside and the wall's lower edge on the bed (no support needed), a
+# foot on the inside to hold it by.
+TEST_HALF_W = NUT_D / 2 + 2
+TEST_TOP = 24.0  # wall height above the axis
+TEST_FOOT = 20.0
+
+
+def entry_test():
+    plate = Pos(0, (TEST_TOP - FLAT_R) / 2, 0) * Box(2 * TEST_HALF_W, TEST_TOP + FLAT_R, WALL, align=ZMIN)
+    foot = Pos(0, -FLAT_R + WALL / 2, -TEST_FOOT) * Box(2 * TEST_HALF_W, WALL, TEST_FOOT, align=ZMIN)
+    return plate + foot + entry_boss() - entry_bore()
+
+
+test_piece = entry_test()
 
 
 def compound(shapes):
@@ -506,8 +557,13 @@ PRINT = {
 # Stand-in for the board in a test fit: the outline with its holes and the connectors as blocks.
 PRINT["board-dummy"] = compound([board_plate.part] + [body for body, _ in blocks])
 for pattern in PATTERNS:
-    PRINT[f"insert-{pattern}-tpu"] = flip * insert(pattern)  # large end on the bed
-    PRINT[f"washer-{pattern}"] = washer(pattern)
+    PRINT[f"insert-{pattern}-tpu"] = insert(pattern)  # on one end, roof towards the back of the bed
+    if PATTERNS[pattern][2]:  # two of each per stack, four stacks: one entry needs two of each
+        PRINT[f"washer-{pattern}-slot-floor-4x"] = washer(pattern, -1)
+        PRINT[f"washer-{pattern}-slot-roof-4x"] = washer(pattern, 1)
+    else:  # one per stack, two per entry
+        PRINT[f"washer-{pattern}-2x"] = washer(pattern)
+PRINT["entry-test"] = entry_frame(0) * test_piece  # axis lying, the boss's flat on the bed
 if not args.lid_drop:
     for name, part in PRINT.items():
         bb = part.bounding_box()
@@ -516,9 +572,9 @@ if not args.lid_drop:
 
 outer = base.bounding_box()
 with_nuts = (base + compound(nuts)).bounding_box()
-# The nuts are modelled hand-tight; tightened, they stand SQUEEZE closer to the wall.
-print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y - SQUEEZE:.0f} x {outer.size.Z + LID_T:.0f} mm over the tightened nuts "
-      f"({with_nuts.size.Y:.0f} mm hand-tight), "
+# The nuts are modelled where everything just touches; tightened, they stand about CLOSE closer to the wall.
+print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y - CLOSE:.0f} x {outer.size.Z + LID_T:.0f} mm over the tightened nuts "
+      f"({with_nuts.size.Y:.0f} mm loose), "
       f"{outer.size.X:.0f} x {y1 - y0 + 2 * RIM:.0f} mm without them; inside {x1 - x0:.0f} x {y1 - y0:.0f} x {RIM_Z - z_floor:.0f} mm")
 
 # --- Views ----------------------------------------------------------------------------------------
@@ -579,15 +635,27 @@ if not args.no_views and not args.lid_drop:
     x_valve = CONNECTORS["J_VALVES"]["at"][0] + 2.54
     render(cut(everything, Pos(x_valve + 100, cy, 0) * Box(200, 400, 200)), V / "section-valve.png", view=(-1, 0, 0), size=(1600, 640))
 
-    # One bus entry taken apart, seen from outside. The washer is turned so that its slot shows.
+    # One bus entry taken apart along its axis, seen from outside, in the order the parts go in:
+    # inner washers, insert, outer washers, nut. Each part moves out by the same gap.
     frame = entry_frame(bus_x[0])
-    apart = [
-        (frame * Pos(0, 0, 12) * insert("bus"), SOFT), (frame * Pos(0, 0, 24) * Rot(0, 0, 150) * washer("bus"), WASHER),
-        (frame * Pos(0, 0, 46) * one_nut, NUT),
-        (frame * Pos(0, 0, -4) * Cylinder(BUS_CABLE_D / 2, 100, align=ZMIN), CABLE),
-    ]
+    wa = stacks("bus")
+    order = [(wa[1], WASHER), (wa[0], WASHER), (insert("bus"), SOFT), (wa[2], WASHER), (wa[3], WASHER), (one_nut, NUT)]
+    apart, end = [], BOSS_END
+    for part, colour in order:
+        bb = part.bounding_box()
+        shift = end + 5 - bb.min.Z
+        end = bb.max.Z + shift
+        apart.append((frame * Pos(0, 0, shift) * part, colour))
+    apart.append((frame * Pos(0, 0, -4) * Cylinder(BUS_CABLE_D / 2, 130, align=ZMIN), CABLE))
     keep = Pos(bus_x[0] - 3, y0, ENTRY_Z) * Box(40, 50, 80)
     render(cut([(base, BODY)], keep) + apart, V / "entry-parts.png", view=(-1.1, -1.0, 0.8), size=(1600, 1000))
+    # The test piece with a valve insert, washers and nut, cut through the axis.
+    tf = entry_frame(0)
+    half = Pos(50, 0, 0) * Box(100, 200, 200)
+    valve_wires = [Pos(u, v, -25) * Cylinder(VALVE_WIRE_D / 2, 70, align=ZMIN) for u, v in PATTERNS["valve-4"][1]]
+    test_items = [(test_piece, BODY), (one_nut, NUT), (insert("valve-4"), SOFT)] + [(w, WASHER) for w in stacks("valve-4")]
+    test_items += [(w, (200, 60, 50)) for w in valve_wires]
+    render(cut([(tf * shape, colour) for shape, colour in test_items], tf * half), V / "entry-test.png", view=(-1, -0.35, 0.5), size=(1600, 1000))
     # The programming plug on its header, lid off, with what stands around it.
     ux, uy = to_model("J_UPDI", 0, 2.54)
     render(cut([(base, BODY)] + board_items + updi_items, Pos(ux, uy, 0) * Box(36, 26, 80)), V / "updi.png", view=(-0.9, -1.2, 0.9), size=(1400, 1000))
@@ -602,4 +670,4 @@ if not args.no_views and not args.lid_drop:
     screw = Pos(hx, hy, T) * Cylinder(2.75, 3.0, align=ZMIN) + Pos(hx, hy, T - BOARD_SCREW_L) * Cylinder(1.5, BOARD_SCREW_L, align=ZMIN)
     near = Pos(hx + 9, hy, (z_bottom + T + 3) / 2) * Box(18, 22, T + 3 - z_bottom + 1)
     render(cut([(base, BODY), (screw, SCREW)] + board_items, near), V / "standoff.png", view=(-1, -0.25, 0.15), up=(0, 0, 1), size=(1200, 1000))
-    print(f"enclosure: 11 views -> build/{HERE.name}/views/")
+    print(f"enclosure: 12 views -> build/{HERE.name}/views/")

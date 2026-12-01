@@ -15,8 +15,11 @@ cable entries have a flat underside for the support to come off, the bores have 
 prints as a bridge ([Printing](#printing)), and the board rests on supports under the connectors
 it is pressed on ([Board supports](#board-supports)). The owner printed them and did the test fit
 with the 1:1 paper print of the board on 2026-11-16: it fits; the pockets under the RJ45 jacks
-were mirrored and are corrected ([Board supports](#board-supports)). The water bath test is still
-open. One dimension (the plug bore) is assumed until the owner
+were mirrored and are corrected ([Board supports](#board-supports)). The owner printed base,
+lid, nuts and washers in PETG, not in ASA. On 2026-12-01 the printed inserts did not grip the
+cable, however tight the nut: the conical seat gave way to a stuffing box, a short insert shut in
+between stiff washers in a cylindrical seat ([Cable entries](#cable-entries)). A test piece with
+one entry tries it before the base is printed again. The water bath test is still open. One dimension (the plug bore) is assumed until the owner
 has measured it ([To measure](#to-measure)); all three are parameters at the top of
 [`enclosure.py`](../boards/valve-node/enclosure.py), and one command rebuilds everything.
 
@@ -45,20 +48,20 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 | | |
 |---|---|
-| Outside | 114 × 92 × 34 mm over the tightened nuts (96 mm hand-tight on new inserts); the body alone is 114 × 74 mm |
+| Outside | 114 × 94 × 34 mm over the tightened nuts (95 mm with the nuts loose); the body alone is 114 × 74 mm |
 | Inside | 100 × 60 × 27 mm |
 | Walls and floor | 3 mm, solid pillars in the four corners |
 | Board | screwed straight into four printed standoffs, and on four supports under the connectors |
-| Parts | Base, lid, gasket, three cable entries (nut, washer and insert each) |
+| Parts | Base, lid, gasket, three cable entries (nut, insert, and washers on both sides of the insert each) |
 | Hardware | 4 screws M3 × 10 for the lid, 4 heat-set inserts M3 for them (4.6 mm outside, 5.7 mm long), 4 screws M3 × 6 for the board, all stainless or brass |
-| Material | ASA for base, lid, nuts and washers (PETG as fallback); TPU 95A for gasket and inserts |
+| Material | PETG for base, lid, nuts and washers, as printed (ASA was planned); TPU 95A for gasket and inserts |
 
 Why it has this shape:
 
-- **All three cables enter through one wall.** A cable entry with its tightened nut is 21.5 mm long. With
+- **All three cables enter through one wall.** A cable entry with its tightened nut stands 24 mm out of the wall. With
   entries on two opposite walls the first version was 190 mm long; with all of them on one wall
   the box is as wide as three nuts side by side (114 mm) and as deep as the board plus one entry
-  (92 mm).
+  (94 mm).
 - **Each bus cable runs straight into its jack.** The cable is stiff and its aluminium strands
   break when bent ([`existing-system.md`](existing-system.md#cable)). The jacks sit on one edge
   of the board, each opposite its entry: the plug is pushed through the entry and into the jack
@@ -104,52 +107,116 @@ presses 0.5 mm into the ring.
 
 ![One entry taken apart](images/valve-node-enclosure-entry-parts.png)
 
-All three entries are the same: a threaded boss on the wall with a conical seat inside, a soft
-insert, a stiff washer and a nut. Only the insert and its washer differ.
+All three entries are the same: a threaded boss on the wall with a cylindrical seat inside, two
+stacks of stiff washers, a short soft insert between them, and a nut. Only insert and washers
+differ.
 
-| Insert | Holes | Slit | Used for |
-|---|---|---|---|
-| `bus` | One, for the cable jacket | Yes, cut with a knife after printing | Each of the two bus cables |
-| `valve-2` | Two, one per wire | No | A box with one valve |
-| `valve-4` | Four | No | A box with two valves |
-| `blank` | None | No | An entry that is not used: the second bus entry of the last node on the cable |
+| Insert | Holes | Slit | Washers per stack | Used for |
+|---|---|---|---|---|
+| `bus` | One, the cable's size | Yes, cut with a knife after printing | Two slotted, slots on opposite sides | Each of the two bus cables |
+| `valve-2` | Two, one per wire | No | One closed disc | A box with one valve |
+| `valve-4` | Four | No | One closed disc | A box with two valves |
+| `blank` | None | No | One closed disc | An entry that is not used: the second bus entry of the last node on the cable |
 
-How it seals. The seat is a cone that narrows towards the inside by 9° per side. The insert has
-the same cone and stands 4 mm out of the boss when the nut is hand-tight. Tightening the nut
-pushes it in until the washer meets the tip of the boss; the cone squeezes the insert by 0.64 mm
-on its radius, onto the cable and against the seat. As with the lid, the stop is a hard face and
-not a feeling. The insert is 14 mm long, 20.5 mm across at its large end.
+![The test piece with a valve insert, cut through the axis](images/valve-node-enclosure-entry-test.png)
 
-The holes differ by kind. The bus insert's hole is 0.2 mm smaller than the cable: the slit insert
-is put around the cable and closes on it. The valve inserts' holes are closed and the wires are
-pushed through them, so each is 0.4 mm larger than the wire (3.2 mm for 2.8 mm); a small hole in
-TPU prints about that much smaller, and the squeeze of the cone closes what is left.
+### How it seals: a stuffing box
 
-Both were different until 2026-12-01, and the first printed inserts showed it (owner). The insert
-stood 1.5 mm out in the model. Printed, it stood about 1 mm out when put in loosely and could be
-pushed in further by hand, past the tip of the boss: the nut then stopped on the boss and squeezed
-the insert hardly at all. At 9° a tenth of a millimetre on the radius is 0.6 mm along the axis, so
-a printed cone sits deeper or shallower by about a millimetre; a squeeze of 1.5 mm left no margin
-for that. The squeeze is now 4 mm (the next value at which nut and boss thread stay in phase). The
-valve holes were 0.2 mm smaller than the wire, like the bus hole, and a wire went only about 1 mm
-into the insert. Only the inserts have to be printed again; base, nut and washer are unchanged,
-and the tightened nut stands where it did.
+From the inside outwards along the axis:
 
-The seat is not quite round: its top is a flat roof between two 45° flanks (the bore's shape in
-[Printing](#printing)), so that it prints without support. The insert has the same shape. Every
-side of that shape, roof and flanks included, is a tangent to the round seat, so the cone squeezes
-the insert by the same 0.64 mm all around. The insert goes in one way only, roof up; on the bus
-insert that is where the slit is.
+| Part | Length | What it does |
+|---|---|---|
+| Plug bore | 15.5 mm across (`PLUG_BORE_D`) | The RJ45 plug passes through it |
+| Shoulder | from 15.5 to 18.4 mm, a ring 1.45 mm wide | Carries the inner stack |
+| Inner stack | 6 mm | Closes the bore down to the cable |
+| Insert, TPU | 7 mm (`INSERT_L`) | The seal |
+| Outer stack | 6 mm, of which 3.5 mm stand out of the boss (`PROUD`) | The piston the nut presses in |
+| Nut | end wall 15.5 mm open, 4.5 mm thick | Pushes on the outer stack |
 
-The bus insert is printed as a closed ring and slit with a knife afterwards: one straight cut from
-the middle of the roof into the cable hole, along the whole insert. A printed slit of 0.4 mm in TPU
-closes up or strings (owner, 2026-11-16), and a cut leaves no gap to seal.
+The seat is a cylinder of 18.4 mm (`SEAT_R`) with the flat roof of the bore
+([Printing](#printing)), 15.5 mm deep from the tip of the boss to the shoulder. Insert and washers
+have the same shape with 0.2 mm less on every side (`SEAT_PLAY`), so each goes in by hand, roof
+up, and together they close the seat all around. The insert is shut in on every side: the seat's
+wall around it, a washer at each end, the cable through it. When the nut is turned, the outer
+stack moves into the seat, the insert first fills its play in the seat and the gaps around the
+wires, and then it can no longer give way. TPU barely changes its volume, so from there on the
+force of the nut becomes pressure inside the insert, and the insert presses with it on the cable
+like a liquid.
 
-Why a washer. The nut's opening has to be as large as the plug (15.5 mm), which leaves a ring of
-2 mm to press on a 20 mm insert; the soft material would bulge out through the opening. The
-washer closes the opening down to the cable. The bus washer has a slot from its rim to its centre,
-as wide as the cable, and is pushed onto the cable from the side; the nut, whose opening the plug
-passes through, is threaded over the plug before that.
+The washers' holes are 0.3 mm larger than the cable (`WASHER_ALLOW`): the gap a shut-in insert
+could flow out through is 0.15 mm wide. A bus washer has a slot from its hole to its rim, as wide
+as the hole, and goes onto the cable from the side, after the plug has passed the bore. Each bus
+stack is two washers of 3 mm (`WASHER_T`), one slotted through the floor and one through the
+roof (`BUS_SLOTS`): the TPU that flows into one washer's slot meets the other washer's solid half
+behind it. Valve and blank entries have one closed disc of 6 mm per stack. The same washer fits
+inside and outside, so a bus entry takes two washers of each kind, a valve entry two discs.
+
+There is no hard stop. A shut-in insert that barely compresses leaves no travel to set by
+geometry: a fixed stop would come either too early, before the gaps are closed, or never, and
+then block the nut. The nut is turned by hand until it is firm. The model shows the entry where
+nut, washers and insert just touch; from there the nut has 2.5 mm to go before its thread runs
+onto the plain neck (`TRAVEL` in `enclosure.py`, which stops below 2 mm). About 0.6 mm of it
+closes the gaps of a valve insert (81 mm³ of play in the seat, 53 mm³ around the four wires,
+226 mm² of insert face), about 1.4 mm on a bus entry, whose two washer slots next to the insert take 114 mm³ each. The rest
+is for a stack that prints shorter or longer than modelled: three printed parts in a row easily
+differ by a millimetre.
+
+Assembly. Bus: nut over the plug, plug through the bore into the jack, then onto the cable from
+the side: the inner washer slotted through the roof, then the one slotted through the floor, both
+pushed down to the shoulder; the insert, slit open, around the cable and pushed in; the washer
+slotted through the floor, then the one through the roof; the nut. Valve: the wires are pushed
+through nut, outer disc, insert and inner disc, in that order, before they go through the bore to
+the terminal block.
+
+### Why not a cone
+
+Until 2026-12-01 the seat was a cone narrowing towards the inside by 9° per side, with an insert
+of the same cone, 14 mm long and printed solid, that stood 4 mm out of the boss when the nut was
+hand-tight. The washer stopped on the tip of the boss, a hard stop that was to set the squeeze of
+0.64 mm on the radius. The owner printed those inserts (4 mm squeeze, valve holes of 3.2 mm for
+2.8 mm wires) on 2026-12-01. The cable went in snugly. With the nut as tight as it would go, the
+cable slid with the same force as before, with and without the washer. The nut did not reach its
+stop; a gap stayed. Inside nothing showed: the insert had not moved into the bore. It felt as if
+little happened, the insert was solid.
+
+The cause is the cone's angle. A cone squeezes only if the insert slides along its wall, and it
+slides only if the wall is steeper than the angle of friction of TPU on PETG (about 25 to 35°, for
+a friction coefficient of 0.5 to 0.7; estimated, not measured). At 9° the insert wedged: the force
+of the hand went into friction at the wall and not into pressure on the cable. A washer and a
+harder or softer TPU do not change that; the test with and without washer showed no difference,
+and a softer insert wedges the same way. Even at the stop, the model gives a valve hole of 3.2 mm
+shrunk to just under 3.0 mm, for a wire of 2.8 mm.
+
+The cylinder takes the angle out: the insert is not meant to slide, only to be shut in. It is
+short (7 mm instead of 14 mm), because friction at the seat's wall still costs pressure along its
+length, and the less length, the less is lost.
+
+Kept in reserve: a softer TPU (85A), if this design needs too much force by hand; lips inside the
+holes, if the insert holds the wires but water still gets past them. Not chosen: a lower infill
+(only the outer walls would seal), a bought cable gland (no RJ45 plug passes through one, and the
+mechanical parts are printed).
+
+### Estimate
+
+Not a measurement; the test piece ([Printing](#printing)) is there to measure it.
+
+| Quantity | Value | How |
+|---|---|---|
+| Force of the nut, by hand | 300 to 750 N | 2 to 4 N·m on the 33 mm nut; friction 0.3 in the thread and under the end wall (assumed) |
+| Pressure in the insert | 1.3 to 3.3 MPa | Force on 226 mm² of insert face |
+| Hold on one valve wire | about 30 to 80 N | Friction 0.5 (assumed) × 80 % of the pressure × 62 mm² of wire surface in the insert |
+| Hold on the bus cable | about 70 to 190 N | The same on 141 mm² |
+| Hoop stress in the boss | up to about 11 MPa | Pressure × 9.2 mm radius / 2.8 mm of wall between seat and thread root. At the sides of the boss it pulls across the printed layers |
+| Bending of a washer | up to about 30 MPa | A bus washer of 3 mm carrying half the pressure across the 15.5 mm bore as a plate resting on its edge, doubled for its slot; 7 MPa for a 6 mm disc. In the plane of the layers: the washers print flat |
+| Bending of the nut's end wall | up to about 25 MPa | The outer stack presses on it between 7.75 and 9 mm from the axis, 5 mm inside the thread. At 3 mm (the nuts printed so far) it would be about 50 MPa at 750 N; it is now 4.5 mm |
+
+The hoop stress across the layers is the weak point. Printed PETG is often quoted at 15 to 25 MPa
+across layers (general figure, not from the datasheet of the filament used): a margin of about 2.
+At the corners of the seat's flat roof the wall is 2.0 mm, but there the stress runs along the
+layers. If the boss splits on the test piece, the seat goes back to a smaller radius or the insert
+to a shorter one.
+
+### The thread
 
 Why the thread is its own. A printed thread needs a coarse pitch and play
 ([`tools/printthread.py`](../tools/printthread.py)): 2.5 mm pitch, 1.2 mm deep, 0.5 mm of play on
@@ -248,22 +315,25 @@ show; the area is that of the outline the specification proposed.
 | 1 | Board about 75 × 52 mm, jacks side by side on one short edge, valve headers on the opposite one, holes in the four corners | 96 × 44 mm, all cables over one long edge, jacks 34 mm apart | All cables through one wall makes the box 114 mm long instead of 190 mm. Two entries that a plug passes through cannot be closer than their nuts, so the jacks are 34 mm apart; the pass-through between them is about 18 mm long instead of a few millimetres, and the surge protection still sits between the jacks |
 | 2 | Valve inserts with a slit per hole | Closed holes | These wires have free ends and are pushed through. A closed hole seals better than a slit one, and only the bus cable carries a plug |
 | 3 | Cable entry and terminal on the edge for a moisture sensor | No entry and no terminal | Owner, 2026-11-14: the sensor never worked properly. The schematic dropped the input as well ([schematic deviation 5](valve-node-schematic.md#deviations-from-the-specification)) |
-| 4 | Entry: opening, insert, nut | A washer between nut and insert | See [Cable entries](#cable-entries) |
+| 4 | Entry: opening, insert, nut | Washers on both sides of the insert | They shut the insert in. See [Cable entries](#cable-entries) |
 | 5 | One entry per valve | One entry for all valve wires of a box, with a two-hole or four-hole insert | A third and fourth entry would each widen the box by 34 mm |
-| 6 | Nut of PETG | Nut of the box's material (ASA) | One material for all stiff parts; PETG remains the fallback for all of them |
+| 6 | Nut of PETG | Nut of the box's material, PETG | ASA was planned for all stiff parts, with PETG as fallback; the owner printed them in PETG, as the specification has it for the nut |
 | 7 | Cable entries on two opposite walls | All on one wall | The owner asked for a box the size of a surface-mounted junction box; see deviation 1 |
 | 8 | Valve wires on pluggable screw terminals (specification, "Outline and connectors") | A spring terminal block with push buttons, soldered to the board | The owner asked how a plug comes out. A mated plug (17.6 mm long, 10.6 mm in front of the board) left 3.5 mm to the wall, needed 7 mm to come free, and its corner touched the lid's rib. The box stays as it is. The block stands at the far side of the board, so each wire has 36 mm of free length. Details and the alternatives in [`valve-node-layout.md`](valve-node-layout.md), "The valve terminals" |
+| 9 | A conical seat that the nut presses the insert into (specification, "Cable entries") | A cylindrical seat with a shoulder; the insert is shut in between washers | The cone of 9° held the printed insert by friction instead of squeezing it (owner, 2026-12-01). See [Why not a cone](#why-not-a-cone) |
 
 ## Printing
 
 | Part | Material | How it lies | Note |
 |---|---|---|---|
-| `base` | ASA | Floor down | Support only under the three bosses, 5 mm high, against their flat underside. The bores print as bridges, the underside of the rim slopes at 45°: neither needs support |
-| `lid` | ASA | Top face down | |
-| `nut-3x` | ASA | End wall down | Thread axis upright, no support |
-| `washer-*` | ASA | Flat | |
+| `base` | PETG | Floor down | Support only under the three bosses, 5 mm high, against their flat underside. The bores print as bridges, the underside of the rim slopes at 45°: neither needs support |
+| `lid` | PETG | Top face down | |
+| `nut-3x` | PETG | End wall down | Thread axis upright, no support. The nuts printed with a 3 mm end wall fit the new entries and do for the test piece |
+| `washer-bus-slot-floor-4x`, `washer-bus-slot-roof-4x` | PETG | Flat | 3 mm. Two of each per bus entry, in the order of [How it seals](#how-it-seals-a-stuffing-box) |
+| `washer-valve-4-2x`, `washer-valve-2-2x`, `washer-blank-2x` | PETG | Flat | 6 mm. One inside and one outside the insert; print the set the box needs |
 | `gasket-tpu` | TPU 95A | Flat | 10 layers at 0.2 mm |
-| `insert-*-tpu` | TPU 95A | Large end down | 100 % infill. Goes into the seat roof up. The bus insert is printed closed and slit with a knife |
+| `insert-*-tpu` | TPU 95A | On one end | 7 mm long, 100 % infill. Goes into the seat roof up. The bus insert is printed closed and slit with a knife |
+| `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With insert, washers and a nut it tries the seal without printing the base |
 
 For water-tightness: at least 5 perimeters (the walls are then solid), 100 % infill for the base
 and the lid, 0.2 mm layers. The bosses print lying down, so their thread is the roughest surface
@@ -283,10 +353,9 @@ support at both places, and it did not come off.
 - **Flat roof in the bores.** The bore and the seat are round holes lying on their side. Their
   top overhangs more than 45° and needed support inside, where it is hard to reach. Each now has
   a flat roof between two 45° flanks that touch the circle (`teardrop` in `enclosure.py`): the
-  flanks print without support, the roof is a bridge of 6.4 mm in the bore and 6.4 to 8.0 mm in
-  the seat. The roof lies where the top of the circle was, so the opening is nowhere smaller
-  than before and the plug passes as it did. The seat's roof rises outwards by 9° with the cone;
-  the slicer prints it as a series of short bridges.
+  flanks print without support, the roof is a bridge of 6.4 mm in the bore and 7.6 mm in the
+  seat. The roof lies where the top of the circle was, so the opening is nowhere smaller
+  than before and the plug passes as it did.
 
 ## Checks
 
@@ -296,10 +365,11 @@ support at both places, and it did not come off.
 | Populated board (STEP from the layout) against every part (`make collide BOARD=valve-node`) | no overlap |
 | The same with the lid lowered by 8 mm into the jacks (`make selftest`) | overlap reported, as it must be |
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
-| Insert against seat (by hand, from the STEP files) | no overlap at hand-tight; pushed in by 4 mm, 479 mm³ of about 3,300 mm³ per insert are compressed (154 mm³ at the earlier 1.5 mm) |
-| Nut against boss thread | `enclosure.py` measures the distance between the two solids at hand-tight and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
+| Insert and washers against the seat | `enclosure.py` intersects each of them with the boss and stops on any overlap: none, 0.2 mm of play all around |
+| Travel of the nut | `enclosure.py` stops if the nut has less than 2 mm to go from where nut, washers and insert touch: 2.5 mm, until its thread meets the neck |
+| Nut against boss thread | `enclosure.py` measures the distance between the two solids where nut, washers and insert touch and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
 | The same with the coarse loft of the first print (`make selftest`, `--thread-steps 8`) | reported, as it must be |
-| Soft parts against stiff parts | Not checked: gasket and inserts are meant to be compressed |
+| Soft parts against the parts that press them | Not checked: gasket and inserts are meant to be compressed, and insert, washers and nut touch by design |
 
 The collision check uses the board STEP that `make fab` writes. Without it (a board that has no
 layout yet) it falls back to `build/valve-node/envelope.step`: the board outline from `mech.json`
@@ -314,9 +384,11 @@ The pictures on this page show the real board.
    water, paper towel inside), with the real cable in the entries. Print one base, one lid and the
    entry parts before the board is ordered: the same print is the test fit before the order.
    Whether a flat-roofed insert seals at its two edges as well as a round one is part of that
-   test. The inserts of 2026-12-01 (4 mm squeeze, larger valve holes) are not printed yet: whether
-   the nut can still be turned to its stop by hand, and whether the wires slide through, is the
-   first thing to try with them.
+   test. The stuffing box of 2026-12-01 is not printed yet. First the test piece (`entry-test`)
+   with a valve insert, washers and a nut: does the wire still slide through with the nut loose,
+   does it hold once the nut is firm, how much force does that take, does the boss crack. Then
+   the same with the bus cable and the slit insert. Only when that holds is the base printed again
+   with all three entries. The [estimate](#estimate) is not a measurement.
 2. **One dimension is assumed:** the plug bore ([To measure](#to-measure)).
 3. **The nuts are 1 mm apart.** They turn, but fingers do not fit between them; each is gripped
    from above and below.
@@ -340,7 +412,7 @@ The owner, with a caliper, before the first print. Each value is one line at the
 | `BUS_CABLE_D` | 6.4 mm, measured (assumed 6.0 mm before) | Outer diameter of the bus cable |
 | `VALVE_WIRE_D` | 2.8 mm, measured (assumed 2.2 mm before) | Outer diameter of one valve wire with insulation |
 | `PLUG_BORE_D` | 15.5 mm, assumed | Diagonal of the crimped RJ45 plug including the pressed-down latch, plus 1 mm |
-| | 114 × 92 × 34 mm (96 mm with the nuts hand-tight) | Does the box fit into each valve box next to the valves? |
+| | 114 × 94 × 34 mm (95 mm with the nuts loose) | Does the box fit into each valve box next to the valves? |
 
 ## Handed to the layout
 

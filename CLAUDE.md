@@ -36,7 +36,10 @@ both boards (`make all BOARD=valve-node`, about two minutes). The valve node's f
 and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-node-firmware.md));
 the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the serial port in RS-485
 mode and the address switch are verified, and the bus test passes except for the monitor, which
-needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next.
+needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next. The printed
+cable entry inserts did not grip the cable (2026-12-01); the entries are now stuffing boxes
+([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on
+a printed test piece with one entry before the base is printed again.
 
 ## Rules that are not negotiable
 
@@ -247,6 +250,14 @@ first.
   came from a hand-typed list with the two rows of the contacts' zigzag swapped. Neighbouring
   pockets overlap into one slot, so the collision check passed; the owner saw it on the print.
   `footprint_pads` in `boards/valve-node/enclosure.py` reads them from `lib/lcsc/`.
+- **A flat cone does not squeeze a solid TPU insert; it wedges it.** The cable entries' seat was a
+  cone of 9° per side with a 14 mm insert printed solid. Printed, the nut stopped short of its
+  stop and the cable slid as before, with and without a washer: 9° is far below the angle of
+  friction of TPU on PETG (about 25 to 35°), so the hand's force went into friction at the wall.
+  A softer TPU wedges the same way. A seal that a nut presses is a stuffing box: cylindrical seat,
+  a short insert shut in between stiff washers, no hard stop
+  ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Why not a cone"). Try such a
+  seal on a printed test piece before printing the whole part.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.

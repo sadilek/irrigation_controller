@@ -81,16 +81,17 @@ wires go into the spring terminal block on the right.
 
 <p align="center">
   <img src="docs/images/valve-node-enclosure-closed.png" width="49%" alt="The closed enclosure with three cable entries on one wall">
-  <img src="docs/images/valve-node-enclosure-entry-parts.png" width="49%" alt="One cable entry taken apart: threaded boss, soft insert, washer and nut">
+  <img src="docs/images/valve-node-enclosure-entry-parts.png" width="49%" alt="One cable entry taken apart: threaded boss, washers, soft insert, washers and nut">
 </p>
 
-Everything mechanical is printed: base, lid and nuts in ASA, gasket and cable seals in TPU. Only
+Everything mechanical is printed: base, lid, nuts and washers in PETG, gasket and cable seals in TPU. Only
 the screws and the brass inserts they go into are bought.
 
-- **All three cables enter through one wall,** which keeps the box at 114 × 93 × 34 mm.
+- **All three cables enter through one wall,** which keeps the box at 114 × 94 × 34 mm.
 - **A crimped network plug fits through the entry.** The soft seal of a bus entry is slit, so it
-  goes onto the cable after the plug has passed. Tightening the nut pushes the seal into a cone,
-  which squeezes it onto the cable.
+  goes onto the cable after the plug has passed. It sits shut in between stiff washers in a
+  cylindrical seat; tightening the nut turns its force into pressure on the cable, as in a
+  stuffing box.
 - **The lid stops on the rim.** A ridge under the lid presses into a printed gasket by a set
   amount, however hard the screws are turned.
 - **Every plug can be pulled with the board installed.** An automated collision check proves that
