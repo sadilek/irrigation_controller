@@ -37,9 +37,9 @@ and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-n
 the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the serial port in RS-485
 mode and the address switch are verified, and the bus test passes except for the monitor, which
 needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next. The printed
-cable entry inserts did not grip the cable (2026-12-01); the entries are now stuffing boxes
-([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on
-a printed test piece with one entry before the base is printed again.
+cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
+insert into 45° cones ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable
+entries"), to be tried on a printed test piece with one entry before the base is printed again.
 
 ## Rules that are not negotiable
 
@@ -254,10 +254,12 @@ first.
   cone of 9° per side with a 14 mm insert printed solid. Printed, the nut stopped short of its
   stop and the cable slid as before, with and without a washer: 9° is far below the angle of
   friction of TPU on PETG (about 25 to 35°), so the hand's force went into friction at the wall.
-  A softer TPU wedges the same way. A seal that a nut presses is a stuffing box: cylindrical seat,
-  a short insert shut in between stiff washers, no hard stop
-  ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Why not a cone"). Try such a
-  seal on a printed test piece before printing the whole part.
+  A softer TPU wedges the same way. A stuffing box (the insert shut in between washers) did not
+  grip either: a nut turned by hand gives 1 to 3 MPa over the whole face, and a shut-in hole in
+  95A shrinks by p·r/(2G), a few hundredths. Press narrow, thin-walled rings into cones of 45°
+  instead, as a compression fitting does: small area, squeeze set by geometry
+  ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Why not a stuffing box").
+  Try such a seal on a printed test piece before printing the whole part.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.
