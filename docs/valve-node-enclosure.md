@@ -50,7 +50,7 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 | | |
 |---|---|
-| Outside | 114 × 93 × 34 mm over the nuts; the body alone is 114 × 74 mm |
+| Outside | 114 × 94 × 34 mm over the nuts; the body alone is 114 × 74 mm |
 | Inside | 100 × 60 × 27 mm |
 | Walls and floor | 3 mm, solid pillars in the four corners |
 | Board | screwed straight into four printed standoffs, and on four supports under the connectors |
@@ -60,10 +60,10 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 Why it has this shape:
 
-- **All three cables enter through one wall.** A cable entry with its tightened nut stands 23 mm out of the wall. With
+- **All three cables enter through one wall.** A cable entry with its tightened nut stands 24 mm out of the wall. With
   entries on two opposite walls the first version was 190 mm long; with all of them on one wall
   the box is as wide as three nuts side by side (114 mm) and as deep as the board plus one entry
-  (93 mm).
+  (94 mm).
 - **Each bus cable runs straight into its jack.** The cable is stiff and its aluminium strands
   break when bent ([`existing-system.md`](existing-system.md#cable)). The jacks sit on one edge
   of the board, each opposite its entry: the plug is pushed through the entry and into the jack
@@ -132,17 +132,20 @@ From the inside outwards along the axis:
 |---|---|---|
 | Plug bore | 15.5 mm across (`PLUG_BORE_D`) | The RJ45 plug passes through it |
 | Shoulder | 4 mm from the inside face of the wall (`SEAT_START`) | Stops the insert if the nut pushes it that far |
-| Taper | the seat's first 5 mm outside the shoulder (`TAPER_L`), narrowing towards the shoulder at 7° (`TAPER_SLOPE`), from 9.2 to 8.58 mm radius; flat roof like the seat | Squeezes the insert's front all round, like a cork in a bottle |
-| Body of the insert | 9.0 mm radius, 0.2 mm smaller than the seat (`SEAT_PLAY`); a lead-in of 0.4 mm at its front (`LEAD`); its back face 2.5 mm in front of the plate (`NOSE_GAP`) | Pushed into the taper by hand; the model shows it squeezed by 0.2 mm at its front (`TAPER_SQUEEZE`), 1.8 mm before the shoulder |
-| Noses of the insert | on its back face, 6.65 mm long (`NOSE_L`), 1.0 mm wall around a valve wire, 1.5 mm around the bus cable | Each runs 4 mm deep in its sleeve, its tip on the cone; pushed lengthwise, it thickens inwards onto its cable |
-| Cone plate, PETG | 6.5 mm thick (`PLATE_T`): 3 mm in the seat's mouth, 3.5 mm out of it (`PROUD`) | Around each cable a sleeve 4 mm deep with 0.15 mm of play around the nose (`SLEEVE_L`, `SLEEVE_PLAY`), ending in a 45° cone, then a hole just larger than the cable |
-| Nut | end wall 4.5 mm, 15.5 mm opening, 9.5 mm of thread (`NUT_THREAD`) | Presses the cone plate |
+| Taper | the seat's first 2.6 mm outside the shoulder (`TAPER_L`), narrowing towards the shoulder at 15° (`TAPER_SLOPE`), from 9.2 to 8.5 mm radius; flat roof like the seat | Squeezes the insert's front all round, like a cork in a bottle |
+| Body of the insert | 9.0 mm radius, 0.2 mm smaller than the seat (`SEAT_PLAY`), 6.4 mm long; a lead-in of 0.4 mm at its front (`LEAD`); its back face 2 mm in front of the plate (`NOSE_GAP`) | Pushed into the taper by hand; the model shows it squeezed by 0.1 mm behind its lead-in (`TAPER_SQUEEZE`), 1.1 mm before the shoulder |
+| Noses of the insert | on its back face, 6.15 mm long (`NOSE_L`), 1.0 mm wall around a valve wire, 1.5 mm around the bus cable | Each runs 4 mm deep in its sleeve, its tip on the cone; pushed lengthwise, it thickens inwards onto its cable |
+| Cone plate, PETG | 11 mm thick (`PLATE_T`): 8 mm in the seat (`PLATE_IN`), 3 mm out of it (`PROUD`) | Around each cable a sleeve 4 mm deep with 0.15 mm of play around the nose (`SLEEVE_L`, `SLEEVE_PLAY`), ending in a 45° cone, then a hole just larger than the cable |
+| Boss thread | 14 mm, from 4.5 mm outside the wall (`NECK_END`, `BOSS_END`) | The rim and the lid stand 4 mm out of the wall; the nut stays 0.5 mm clear of them |
+| Nut | end wall 4.5 mm, 15.5 mm opening, 12 mm of thread (`NUT_THREAD`) | Presses the cone plate |
 
-**The taper (inner end).** The insert is pushed into the taper until it sticks. At 7°, far
-below the angle of friction of TPU on PETG (25 to 35°, estimated), it stays where it was pushed.
-How hard the taper squeezes it is set by the force that pushed it, not by the sizes of the
-printed parts: an insert printed 0.2 mm larger or smaller only stops 1.6 mm further out or
-further in. The taper's 5 mm cover that. The squeezed front of the insert seals at one
+**The taper (inner end).** The insert is pushed into the taper until it sticks. At 15°, below
+the angle of friction of TPU on PETG (25 to 35°, estimated), it stays where it was pushed. How
+hard the taper squeezes it is set by the force that pushed it, not by the sizes of the printed
+parts: an insert printed 0.2 mm larger or smaller only stops 0.75 mm further out or further in,
+and the shoulder catches one that is printed small. The taper was 7° on 2026-12-03 for a few
+hours; it let the insert stop anywhere in 1.6 mm per 0.2 mm of size, which the nut's travel had
+to cover. The squeezed front of the insert seals at one
 cross-section all round: onto the boss, the knife slit of the bus insert pressed shut, and the
 insert's hole pressed onto the cable. Until 2026-12-03 a collar at the insert's front pressed into
 a 45° chamfer at the shoulder. Its pressure did not reach the cable through 5.5 mm of TPU, and
@@ -194,14 +197,22 @@ small holes in PETG print 0.2 to 0.3 mm small. The bus plate keeps 0.3 mm over t
 halves go on from the side. The insert's valve holes are 3.2 mm: the wires slid through the
 printed ones with some friction from the start (owner).
 
-Travel. The model shows the insert pushed into the taper by hand and the noses' tips just on
-their cones. From there the nut has 3.5 mm to go before its end wall meets the boss's tip
-(`TRAVEL` in `enclosure.py`; its thread could go 5 mm). It needs the 1.8 mm by which the insert
-may move on until the shoulder stops it, about 1.1 mm for each valve nose to fill the gap around
-its wire (3.2 mm hole, 2.8 mm wire) and in its sleeve, 27 % of its section over its 4 mm in the
-sleeve, and 0.5 mm for parts that print short; `enclosure.py` stops below that, 3.4 mm. There is
-no stop before that: the nut is turned until it is firm. The nut's thread is 9.5 mm long, 2.5 mm
-less than until 2026-12-03, to give that travel without a longer boss.
+Travel. The model shows the insert pushed into the taper by hand until it just squeezes, and the
+noses' tips just on their cones. From there the nut has 3 mm to go before its end wall meets the
+boss's tip (`TRAVEL` in `enclosure.py`; its thread could go 5 mm). It needs the way the insert
+moves on until it is squeezed by 0.25 mm, plus 0.75 mm for an insert printed small, at most
+1.1 mm until the shoulder stops it; about 1.1 mm for each valve nose to fill the gap around its
+wire (3.2 mm hole, 2.8 mm wire) and in its sleeve, 27 % of its section over its 4 mm in the
+sleeve; and 0.5 mm for parts that print short. `enclosure.py` stops below that, 2.7 mm. There is
+no stop before that: the nut is turned until it is firm.
+
+Thread on the boss. The plate stands out by the nut's travel, 3 mm, and when the nut first meets
+it, 9 mm of the nut's 12 mm of thread are on the boss's; tightened, all of it. On 2026-12-03 the
+owner's print had the plate 4 mm out, the insert could not be pushed in further by hand (less than
+2 mm with well over 100 N), and a nut with 9.5 mm of thread on 11 mm of boss thread stripped. The
+thread now begins 1 mm closer to the wall, as close as the rim and the lid allow, and is 3 mm
+longer; the plate goes 8 mm deep into the seat instead of 3, and the insert's body is 6.4 mm long
+instead of 8.2.
 
 Assembly. Bus: nut over the plug, plug through the bore into the jack. Then the insert, slit
 open, around the cable and pushed into the taper by hand, front first, as far as it goes with a
@@ -260,7 +271,7 @@ Not a measurement; the test piece ([Printing](#printing)) is there to measure it
 | How far its hole would close | 0.2 to 1 mm on the radius, if nothing stopped it | p · r / (2 G), G 10 to 20 MPa for 95A (typical figure). The gap around the wire is 0.2 mm, so it closes |
 | Where the pressure acts | mostly in the first 1 to 3 mm of the sleeve | Friction 0.3 to 0.7 on both walls of a 1 mm wall takes it off by a factor e every 0.7 to 1.9 mm |
 | Hold on one valve wire | about 30 to 90 N | The nose's force goes into friction on the sleeve and on the wire; the wire gets roughly half |
-| Squeeze in the taper, pushed by hand | about 0.3 mm on the radius | Force ≈ π E δ² (μ + tan α) / tan α: 100 N, E 50 MPa, friction 0.5, 7°. Independent of the printed sizes |
+| Squeeze in the taper, pushed by hand | about 0.4 mm on the radius | Force ≈ π E δ² (μ + tan α) / tan α: 100 N, E 50 MPa, friction 0.5, 15°. Independent of the printed sizes. The owner's push moved the 7° insert less than 2 mm, which fits |
 | Pressure in the taper | about 1 to 2 MPa by hand, more under the nut | E δ / r at the front, falling to nothing where the taper starts to touch. Little for holding, plenty against standing water |
 | Hoop stress in the taper | small | It presses on the wall's neck, 4 mm of material outside the seat |
 | Hoop stress at the boss's tip, bus | up to about 10 MPa across the layers | The bus plate's halves are pushed apart by the nose's cone and press on the seat's last 3 mm, where the wall is 2.0 mm to the thread's root; friction under the nut takes part of it. About what the stuffing box would have given; the test piece shows whether the boss cracks |
@@ -381,8 +392,8 @@ show; the area is that of the outline the specification proposed.
 |---|---|---|---|
 | `base` | PETG | Floor down | Support only under the three bosses, 5 mm high, against their flat underside. The bores print as bridges, the underside of the rim slopes at 45°: neither needs support |
 | `lid` | PETG | Top face down | |
-| `nut-3x` | PETG | End wall down | Thread axis upright, no support. 9.5 mm of thread since 2026-12-03; a nut printed before (12 mm) screws on, but leaves only 2.5 mm of travel |
-| `plate-bus-upper-2x`, `plate-bus-lower-2x`, `plate-valve-4`, `plate-valve-2`, `plate-blank` | PETG | Outer face down, sleeves up | 6.5 mm. One per entry, the bus plate in two halves. Print the set the box needs |
+| `nut-3x` | PETG | End wall down | Thread axis upright, no support. 12 mm of thread. Nuts printed with 12 mm of thread and the 4.5 mm end wall before 2026-12-03 fit again; one with 9.5 mm has only 6.5 mm on the boss when it first meets the plate |
+| `plate-bus-upper-2x`, `plate-bus-lower-2x`, `plate-valve-4`, `plate-valve-2`, `plate-blank` | PETG | Outer face down, sleeves up | 11 mm. One per entry, the bus plate in two halves. Print the set the box needs |
 | `gasket-tpu` | TPU 95A | Flat | 10 layers at 0.2 mm |
 | `insert-bus-tpu-2x`, `insert-valve-*-tpu`, `insert-blank-tpu` | TPU 95A | Front face down, noses up | 100 % infill. Goes into the seat roof up, front first. The bus insert is printed closed and slit with a knife |
 | `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With insert, cone plate and a nut it tries the seal without printing the base. Print it again: the test piece of 2026-12-02 lacks the taper before the shoulder, 15 mm deep in the boss |
@@ -419,7 +430,7 @@ support at both places, and it did not come off.
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
 | Insert and cone plate against the boss and each other | `enclosure.py` intersects them and stops on any overlap: none, except the insert in the taper; 0.2 mm of play in the seat, the rings 0.01 mm short of their cones |
 | Insert fills the taper all round | `enclosure.py` stops if a ring 0.1 mm thick just outside the taper's wall, right behind the insert's lead-in, is not wholly inside the insert. With a round insert instead of one with the seat's flat roof it stops, as it must: the roof corners then stay untouched |
-| Travel of the nut | `enclosure.py` stops if the nut has less than 3.4 mm to go from the model: 3.5 mm, until its end wall meets the boss's tip |
+| Travel of the nut | `enclosure.py` stops if the nut has less than 2.7 mm to go from the model: 3 mm, until its end wall meets the boss's tip. It prints the thread on the boss when the nut first meets the plate: 9 mm |
 | Nut against boss thread | `enclosure.py` measures the distance between the two solids where the rings touch their cones and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
 | The same with the coarse loft of the first print (`make selftest`, `--thread-steps 8`) | reported, as it must be |
 | Gasket against lid | Not checked: it is meant to be compressed |
@@ -467,7 +478,7 @@ The owner, with a caliper, before the first print. Each value is one line at the
 | `BUS_CABLE_D` | 6.4 mm, measured (assumed 6.0 mm before) | Outer diameter of the bus cable |
 | `VALVE_WIRE_D` | 2.8 mm, measured (assumed 2.2 mm before) | Outer diameter of one valve wire with insulation |
 | `PLUG_BORE_D` | 15.5 mm, assumed | Diagonal of the crimped RJ45 plug including the pressed-down latch, plus 1 mm |
-| | 114 × 93 × 34 mm | Does the box fit into each valve box next to the valves? |
+| | 114 × 94 × 34 mm | Does the box fit into each valve box next to the valves? |
 
 ## Handed to the layout
 
