@@ -266,6 +266,10 @@ first.
   parts so that the force passes one ring and then the other. A slit seal only seals where one
   ring presses boss, slit and cable together at the same place: water that enters the slit
   between two rings comes out at the cable.
+- **A free TPU lip pushed lengthwise widens, hole and all.** Short noses pressed into 45° cones
+  only at their tip held two valve wires somewhat (owner, 2026-12-03). To turn the lengthwise push
+  into pressure on the cable, the lip needs a close sleeve around it: then it is a stuffing box on
+  the small face of the lip, several times the pressure of one on the whole insert.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.

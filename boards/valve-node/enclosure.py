@@ -125,16 +125,21 @@ BOSS_END = NECK_END + 11.0  # tip of the threaded part
 # although TPU 95A is hard. Inner end: the shoulder where the seat meets the plug bore is
 # chamfered at 45 degrees, and the front edge of the insert (its collar) presses into the chamfer,
 # inwards; that seals insert to boss. Outer end: a stiff cone plate sits in the mouth of the seat
-# and stands out of it; the nut presses it directly. It has a cone around each cable, and the
-# insert has a short thin-walled nose around each cable whose tip presses into its cone and onto
-# the cable. The force runs nut - plate - noses - insert - collar - boss: in series, so collar and
+# and stands out of it; the nut presses it directly. Around each cable it has a close sleeve that
+# ends in a 45 degree cone, and the insert has a thin-walled nose around each cable that runs in
+# the sleeve, its tip on the cone. Pushed lengthwise, the nose cannot widen in the sleeve, so it
+# thickens inwards, onto the cable, over the sleeve's length: a stuffing box on the small face of
+# one nose. (Until 2026-12-03 the noses were 2.1 mm long and free outside; the owner cut the collar
+# off a printed insert, and two valve wires held somewhat, not as well as wanted. A free lip
+# pushed lengthwise widens, hole and all.) The force runs nut - plate - noses - insert - collar - boss: in series, so collar and
 # noses carry the same force, however the parts come out of the printer. (Until 2026-12-03 the
 # plate sat on the shoulder and the collar at the mouth; the insert rested on both at once, and
 # whichever touched first took the force. Owner's objection.) Once the noses are pressed by
 # NOSE_GAP, the insert's back face lands on the plate and takes the rest of the force; the collar
 # takes all of it either way. The bus insert is slit along its length, so only a ring that seals
-# boss, slit and cable at the same place keeps water out: that is the collar, pressed inwards
-# onto the cable, with the knife slit pressed shut. Its nose only holds the cable. History: until
+# boss, slit and cable at the same place keeps water out. The collar does not reach through to
+# the cable, so the bus entry is not sealed yet (docs/valve-node-enclosure.md). Its nose holds
+# the cable. History: until
 # 2026-12-01 the seat was a cone of 9 degrees with a solid 14 mm insert, which wedged; until
 # 2026-12-02 a 7 mm insert shut in between washers (a stuffing box), which a nut turned by hand
 # could not press hard enough to grip the cable (owner, both printed). Why:
@@ -147,20 +152,22 @@ COLLAR_R = 8.7  # where the insert's front edge meets the chamfer: outside the c
 S_FRONT = SEAT_START - (SEAT_R - COLLAR_R)  # the insert's front face
 COLLAR_SLOPE = 0.36  # radius per length behind the edge: 20 degrees, shallower than the chamfer
 TOUCH = 0.01  # modelled gap where two parts are meant to just touch
-# The cone plate stands PROUD out of the boss and the nut's end wall presses it. The nut has 1.7 mm
-# to go before the insert's back face meets the plate (NOSE_GAP), about 0.5 mm (CLOSE) of it to
-# press collar and noses; the rest is for print tolerances. PROUD + (BOSS_END - NECK_END) -
+# The cone plate stands PROUD out of the boss and the nut's end wall presses it. The nut has 2.5 mm
+# to go before the insert's back face meets the plate (NOSE_GAP), about 1.3 mm (CLOSE) of it to
+# fill the gaps around a valve wire and in the sleeve and to press the collar; the rest is for
+# print tolerances. PROUD + (BOSS_END - NECK_END) -
 # NUT_THREAD has to be a whole number of pitches (`nut`).
 PROUD = 3.5
 PLATE_IN = 3.0  # length of the plate inside the seat, which holds the two halves of a bus plate together
 PLATE_T = PLATE_IN + PROUD
-S_PLATE = BOSS_END - PLATE_IN  # inner face of the cone plate, where its cones open
-CONE_OPEN = 0.4  # a nose's tip touches its cone this far inside the plate's inner face
-NOSE_GAP = 1.7  # from the insert's back face to the plate while the tips just touch
-NOSE_L = NOSE_GAP + CONE_OPEN
-NOSE_TAPER = 0.3  # a nose is this much thicker at its root than at its tip: a cone of 8 degrees, so only the tip touches
+S_PLATE = BOSS_END - PLATE_IN  # inner face of the cone plate, where its sleeves open
+SLEEVE_L = 4.0  # longer gains little: friction at the sleeve's wall takes the pressure off further in
+SLEEVE_PLAY = 0.15  # radial, nose in sleeve: PETG holes print 0.2 to 0.3 mm small, so less in the print
+PLATE_FLOOR = 1.0  # least PETG between a cone's narrow end and the plate's outer face
+NOSE_GAP = 2.5  # from the insert's back face to the plate while the tips just touch
+NOSE_L = NOSE_GAP + SLEEVE_L + SLEEVE_PLAY  # the tip's edge meets the cone SLEEVE_PLAY below the sleeve
 S_BACK = S_PLATE - NOSE_GAP  # the insert's back face
-CLOSE = 0.5
+CLOSE = 1.3
 NUT_D = 33.0
 NUT_WALL = 4.5  # end wall; 3.0 mm until 2026-12-01
 NUT_THREAD = 12.0
@@ -293,13 +300,13 @@ def seat_fill(z: float, length: float):
 
 
 def nose_tip_r(pattern: str) -> float:
-    """Outer radius of a nose at its tip: the hole of the insert plus the nose's wall."""
+    """Outer radius of a nose: the hole of the insert plus the nose's wall."""
     d, _, _, allow, wall = PATTERNS[pattern]
     return (d + allow) / 2 + wall
 
 
 def cone_plate(pattern: str, half: int = 0):
-    """Stiff plate in the mouth of the seat with a 45 degree cone around each cable, opening inwards.
+    """Stiff plate in the mouth of the seat with a sleeve around each cable, ending in a 45 degree cone.
 
     It stands PROUD out of the boss, and the nut's end wall presses it. The bus plate is split
     through its axis into two halves (`half` 1: upper, -1: lower) that go around the cable after
@@ -308,11 +315,14 @@ def cone_plate(pattern: str, half: int = 0):
     """
     body = seat_fill(S_PLATE, PLATE_T)
     exit_r = (PATTERNS[pattern][0] + PLATE_ALLOW[pattern]) / 2
-    cone_r = nose_tip_r(pattern) + CONE_OPEN  # at the plate's inner face
-    depth = cone_r - exit_r
+    sleeve_r = nose_tip_r(pattern) + SLEEVE_PLAY
+    depth = sleeve_r - exit_r
+    if PATTERNS[pattern][1]:
+        assert SLEEVE_L + depth + PLATE_FLOOR <= PLATE_T + 1e-9, f"{pattern} cone plate too thin for its sleeves"
     for u, v in PATTERNS[pattern][1]:
         body = body - Pos(u, v, S_PLATE - 1) * Cylinder(exit_r, PLATE_T + 2, align=ZMIN)
-        body = body - Pos(u, v, S_PLATE - 0.5) * Cone(cone_r + 0.5, exit_r, depth + 0.5, align=ZMIN)
+        body = body - Pos(u, v, S_PLATE - 1) * Cylinder(sleeve_r, SLEEVE_L + 1, align=ZMIN)
+        body = body - Pos(u, v, S_PLATE + SLEEVE_L) * Cone(sleeve_r, exit_r, depth, align=ZMIN)
     if half:
         body = body & Pos(0, half * 15, S_PLATE - 1) * Box(30, 30, PLATE_T + 2, align=ZMIN)
     return body
@@ -322,10 +332,8 @@ def insert(pattern: str):
     """Soft insert where collar and noses just touch their cones: collar at the front, noses at the back."""
     length = S_BACK - S_FRONT
     body = seat_fill(S_FRONT, length) & Pos(0, 0, S_FRONT) * Cone(COLLAR_R - TOUCH, COLLAR_R + COLLAR_SLOPE * length, length, align=ZMIN)
-    tip = nose_tip_r(pattern) - TOUCH
     for u, v in PATTERNS[pattern][1]:
-        root = tip + NOSE_TAPER * (NOSE_L + 0.5) / NOSE_L
-        body = body + Pos(u, v, S_BACK - 0.5) * Cone(root, tip, NOSE_L + 0.5, align=ZMIN)
+        body = body + Pos(u, v, S_BACK - 0.5) * Cylinder(nose_tip_r(pattern), NOSE_L + 0.5 - TOUCH, align=ZMIN)
     cutter = holes(pattern, PATTERNS[pattern][3], S_FRONT, length + NOSE_L)
     return body - cutter if cutter is not None else body
 

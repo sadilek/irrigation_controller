@@ -87,7 +87,7 @@ wires go into the spring terminal block on the right.
 Everything mechanical is printed: base, lid, nuts and cone plates in PETG, gasket and cable seals in TPU. Only
 the screws and the brass inserts they go into are bought.
 
-- **All three cables enter through one wall,** which keeps the box at 114 × 94 × 34 mm.
+- **All three cables enter through one wall,** which keeps the box at 114 × 93 × 34 mm.
 - **A crimped network plug fits through the entry.** The soft seal of a bus entry is slit, so it
   goes onto the cable after the plug has passed. Tightening the nut presses narrow rings of the
   seal into steep cones, one around each cable and one at the inner end of the entry, as a
