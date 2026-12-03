@@ -81,17 +81,18 @@ wires go into the spring terminal block on the right.
 
 <p align="center">
   <img src="docs/images/valve-node-enclosure-closed.png" width="49%" alt="The closed enclosure with three cable entries on one wall">
-  <img src="docs/images/valve-node-enclosure-entry-parts.png" width="49%" alt="One cable entry taken apart: threaded boss, cone plate, soft insert, washer and nut">
+  <img src="docs/images/valve-node-enclosure-entry-parts.png" width="49%" alt="One cable entry taken apart: threaded boss, soft insert, cone plate and nut">
 </p>
 
-Everything mechanical is printed: base, lid, nuts and washers in PETG, gasket and cable seals in TPU. Only
+Everything mechanical is printed: base, lid, nuts and cone plates in PETG, gasket and cable seals in TPU. Only
 the screws and the brass inserts they go into are bought.
 
-- **All three cables enter through one wall,** which keeps the box at 114 × 97 × 34 mm.
+- **All three cables enter through one wall,** which keeps the box at 114 × 94 × 34 mm.
 - **A crimped network plug fits through the entry.** The soft seal of a bus entry is slit, so it
   goes onto the cable after the plug has passed. Tightening the nut presses narrow rings of the
-  seal into steep cones, one around each cable and one at the mouth of the entry, as a
-  compression fitting presses its ring onto a pipe.
+  seal into steep cones, one around each cable and one at the inner end of the entry, as a
+  compression fitting presses its ring onto a pipe. The two rings sit in series, so both get the
+  nut's full force.
 - **The lid stops on the rim.** A ridge under the lid presses into a printed gasket by a set
   amount, however hard the screws are turned.
 - **Every plug can be pulled with the board installed.** An automated collision check proves that

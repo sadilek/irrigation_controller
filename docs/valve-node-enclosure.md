@@ -16,10 +16,11 @@ prints as a bridge ([Printing](#printing)), and the board rests on supports unde
 it is pressed on ([Board supports](#board-supports)). The owner printed them and did the test fit
 with the 1:1 paper print of the board on 2026-11-16: it fits; the pockets under the RJ45 jacks
 were mirrored and are corrected ([Board supports](#board-supports)). The owner printed base,
-lid, nuts and washers in PETG, not in ASA. On 2026-12-01 the printed inserts did not grip the
+lid and nuts in PETG, not in ASA. On 2026-12-01 the printed inserts did not grip the
 cable, however tight the nut, and on 2026-12-02 neither did a stuffing box that followed. The
 entries now press narrow rings of the insert into steep cones, one around each cable and one at
-the boss's mouth ([Cable entries](#cable-entries)). A test piece with one entry tries it before
+the seat's inner shoulder, in series so that both carry the same force
+([Cable entries](#cable-entries)). A test piece with one entry tries it before
 the base is printed again. The water bath test is still open. One dimension (the plug bore) is assumed until the owner
 has measured it ([To measure](#to-measure)); all three are parameters at the top of
 [`enclosure.py`](../boards/valve-node/enclosure.py), and one command rebuilds everything.
@@ -49,20 +50,20 @@ revision, and the model, not its output, is the source. The pictures on this pag
 
 | | |
 |---|---|
-| Outside | 114 × 97 × 34 mm over the nuts; the body alone is 114 × 74 mm |
+| Outside | 114 × 94 × 34 mm over the nuts; the body alone is 114 × 74 mm |
 | Inside | 100 × 60 × 27 mm |
 | Walls and floor | 3 mm, solid pillars in the four corners |
 | Board | screwed straight into four printed standoffs, and on four supports under the connectors |
-| Parts | Base, lid, gasket, three cable entries (cone plate, insert, washer and nut each) |
+| Parts | Base, lid, gasket, three cable entries (insert, cone plate and nut each) |
 | Hardware | 4 screws M3 × 10 for the lid, 4 heat-set inserts M3 for them (4.6 mm outside, 5.7 mm long), 4 screws M3 × 6 for the board, all stainless or brass |
-| Material | PETG for base, lid, nuts and washers, as printed (ASA was planned); TPU 95A for gasket and inserts |
+| Material | PETG for base, lid, nuts and cone plates, as printed (ASA was planned); TPU 95A for gasket and inserts |
 
 Why it has this shape:
 
-- **All three cables enter through one wall.** A cable entry with its tightened nut stands 27 mm out of the wall. With
+- **All three cables enter through one wall.** A cable entry with its tightened nut stands 24 mm out of the wall. With
   entries on two opposite walls the first version was 190 mm long; with all of them on one wall
   the box is as wide as three nuts side by side (114 mm) and as deep as the board plus one entry
-  (97 mm).
+  (94 mm).
 - **Each bus cable runs straight into its jack.** The cable is stiff and its aluminium strands
   break when bent ([`existing-system.md`](existing-system.md#cable)). The jacks sit on one edge
   of the board, each opposite its entry: the plug is pushed through the entry and into the jack
@@ -72,7 +73,7 @@ Why it has this shape:
 - **14 mm between the board's connector edge and the wall.** The plug stands 9.5 mm out of the
   jack; its rear end lies just inside the wall. The jack's latch is on top (seen in the 3D model
   of the RJHSE-5080 that the footprint carries), so with the lid off it is pressed from above. To
-  unplug: take off nut, washer and insert, press the latch, pull the cable out through the entry,
+  unplug: take off nut, cone plate and insert, press the latch, pull the cable out through the entry,
   the way it went in. The board stays in place.
 - **Lid screws in the corners, inside the outline.** The cavity's corners are rounded with 8 mm.
   The gasket follows that curve, and each corner outside it is a solid pillar that takes a
@@ -109,8 +110,8 @@ presses 0.5 mm into the ring.
 ![One entry taken apart](images/valve-node-enclosure-entry-parts.png)
 
 All three entries are the same: a threaded boss on the wall with a cylindrical seat inside, a
-stiff cone plate on the seat's inner shoulder, a soft insert, a round washer and a nut. Only
-insert, plate and washer differ.
+soft insert in the seat, a stiff cone plate in the seat's mouth and a nut. Only insert and plate
+differ.
 
 | Insert | Holes | Slit | Cone plate | Used for |
 |---|---|---|---|---|
@@ -132,53 +133,66 @@ From the inside outwards along the axis:
 | Part | Where | What it does |
 |---|---|---|
 | Plug bore | 15.5 mm across (`PLUG_BORE_D`) | The RJ45 plug passes through it |
-| Shoulder | 4 mm from the inside face of the wall (`SEAT_START`) | Carries the cone plate |
-| Cone plate, PETG | 4 mm thick (`PLATE_T`), in the seat | A 45° cone around each cable, opening outwards, and a hole just larger than the cable |
-| Noses of the insert | 2.1 mm long (`NOSE_L`), 1.0 mm wall around a valve wire, 1.5 mm around the bus cable | Each tip ring presses into its cone and onto its cable |
-| Body of the insert | in the seat with 0.2 mm of play (`SEAT_PLAY`), 1.7 mm in front of the plate (`NOSE_GAP`) | Touches nothing but at its rings |
-| Collar of the insert | its front edge 10 mm from the axis (`COLLAR_R`) | Presses into the 45° chamfer at the boss's mouth (`MOUTH`), inwards |
-| Washer, PETG | 23.6 × 4 mm, on the insert's back face, 2 mm out of the boss (`PROUD`) | Carries the nut's end wall across its 15.5 mm opening |
-| Nut | end wall 4.5 mm | Pushes the washer |
+| Shoulder | 4 mm from the inside face of the wall (`SEAT_START`), chamfered at 45° from the seat down to the plug bore (`CHAMFER`, 1.45 mm) | Takes the collar |
+| Collar of the insert | its front edge 8.7 mm from the axis (`COLLAR_R`) | Presses into the shoulder's chamfer, inwards |
+| Body of the insert | in the seat with 0.2 mm of play (`SEAT_PLAY`), its back face 1.7 mm in front of the plate (`NOSE_GAP`) | Touches nothing but at its rings |
+| Noses of the insert | on its back face, 2.1 mm long (`NOSE_L`), 1.0 mm wall around a valve wire, 1.5 mm around the bus cable | Each tip ring presses into its cone and onto its cable |
+| Cone plate, PETG | 6.5 mm thick (`PLATE_T`): 3 mm in the seat's mouth, 3.5 mm out of it (`PROUD`) | A 45° cone around each cable, opening inwards, and a hole just larger than the cable |
+| Nut | end wall 4.5 mm, 15.5 mm opening | Presses the cone plate |
 
 Each ring touches its cone only at its edge. The noses taper by 8° and the collar by 20°, both
 flatter than the 45° of their cones, so the gap behind each edge stays open, and the rest of the
 insert has play all around. A cone of 45° is steeper than the angle of friction of TPU on PETG
 (25 to 35°, estimated): the ring slides in instead of wedging, which is what went wrong with the
-9° cone. Along the axis each 0.1 mm the nut moves in squeezes a ring by 0.1 mm on its radius.
+9° cone. Along the axis each 0.1 mm a ring moves into its cone squeezes it by 0.1 mm on its
+radius.
+
+The force runs in series: nut, cone plate, noses, body, collar, boss. Collar and noses carry the
+same force, whatever the parts measure after printing. Should the noses give way by 1.7 mm, the
+insert's back face lands on the plate and takes the rest; the collar takes the nut's whole force
+either way. Until 2026-12-03 the plate sat on the shoulder and the collar at the boss's mouth:
+the insert rested on both at once, and whichever touched first took nearly all the force. A
+print tolerance of 0.2 mm was enough to leave the other with little (owner's objection,
+2026-12-03).
 
 Where water would have to pass, and what stops it:
 
-- **Along a cable:** the tip ring of its nose, squeezed onto the cable.
-- **Between the insert and the boss:** the collar's edge in the chamfer of the mouth. It is
-  squeezed inwards, so on the bus insert it also closes the knife slit there. Its edge lies 10 mm
-  from the axis, outside the corners of the seat's flat roof (9.96 mm), so it meets the chamfer
-  all around.
-- **Through the cone plate and past it:** nothing has to. The seal runs from the boss over the
-  collar and the insert's body to the noses and on to the cables; the cone plate lies inside it,
-  and its fit in the seat does not matter.
+- **Between the insert and the boss:** the collar's edge in the shoulder's chamfer. Its edge lies
+  8.7 mm from the axis, between the corners of the plug bore's flat roof (8.39 mm) and the seat
+  (9.2 mm), so it meets the chamfer all around.
+- **Along a valve wire:** the tip ring of its nose, squeezed onto the wire. The valve inserts have
+  no slit, so their body is tight between collar and noses.
+- **Along the bus cable:** the collar too. The bus insert is slit along its whole length, and
+  water that enters the slit anywhere between the rings runs through it to the cable. So only a
+  ring that seals boss, slit and cable at the same place keeps water out, and that is the collar:
+  squeezed inwards, it presses the knife slit shut and the insert's hole onto the cable at the
+  insert's front. The bus nose only holds the cable. (In the arrangement before, the slit led
+  past the collar at the mouth to the cone plate and on inside; owner's remark, 2026-12-03.)
+- **Through the cone plate and past it:** nothing has to. The plate lies outside the seal.
 
-The bus cone plate is split through its axis into an upper and a lower half. A slot like the
-washer's would cut the cone open just where the nose has to be pressed. The two halves go around
-the cable after the plug has passed the bore, and the seat holds them together.
+The bus cone plate is split through its axis into an upper and a lower half. A slot would cut the
+cone open just where the nose has to be pressed. The two halves go around the cable after the plug
+has passed the bore, and the 3 mm of the plate in the seat hold them together.
 
 The valve wires sit 7 mm apart (5 mm until 2026-12-02), so that their cones of 6 mm fit side by
-side in the plate. The plate's and the washer's holes are 3.5 mm for 2.8 mm wires
-(`WASHER_ALLOW`): at 3.1 mm the printed washer's holes came out too small and the wire did not pass
-(owner, 2026-12-02); small holes in PETG print 0.2 to 0.3 mm small. The bus parts keep 0.3 mm over
-the cable: they go on from the side. The insert's valve holes are 3.2 mm: the wires slid through
-the printed ones with some friction from the start (owner).
+side in the plate. The plate's holes are 3.5 mm for 2.8 mm wires (`PLATE_ALLOW`): at 3.1 mm the
+printed holes of a PETG washer came out too small and the wire did not pass (owner, 2026-12-02);
+small holes in PETG print 0.2 to 0.3 mm small. The bus plate keeps 0.3 mm over the cable: its
+halves go on from the side. The insert's valve holes are 3.2 mm: the wires slid through the
+printed ones with some friction from the start (owner).
 
 Travel. The model shows the entry where every ring just touches its cone. From there the nut has
-1.7 mm to go before the insert's front face meets the plate (`TRAVEL` in `enclosure.py`, which
-stops below 1.5 mm). About 0.2 mm of it closes the gap around a valve wire, a few tenths more press
-the ring onto it; the rest is for parts that print shorter or longer than modelled. There is no
-stop before that: the nut is turned until it is firm.
+1.7 mm to go before the insert's back face meets the plate (`TRAVEL` in `enclosure.py`, which
+stops below 1.5 mm). The nut's travel is the sum of what collar and noses give. About 0.2 mm
+closes the gap around a valve wire, a few tenths more press the rings; the rest is for parts that
+print shorter or longer than modelled. There is no stop before that: the nut is turned until it
+is firm.
 
-Assembly. Bus: nut over the plug, plug through the bore into the jack. Then the two halves of the
-cone plate around the cable and down to the shoulder, cones outwards; the insert, slit open,
-around the cable and pushed in, noses first; the washer from the side, through its slot; the nut.
-Valve: the wires are pushed through nut, washer, insert (from its back face) and cone plate (from
-its cone side), in that order, before they go through the bore to the terminal block.
+Assembly. Bus: nut over the plug, plug through the bore into the jack. Then the insert, slit
+open, around the cable and pushed in, collar first, down to the shoulder; the two halves of the
+cone plate around the cable and into the mouth, cones inwards; the nut. Valve: the wires are
+pushed through nut, cone plate (from its outer face), insert (from its noses) in that order,
+before they go through the bore to the terminal block.
 
 ### Why not a cone
 
@@ -226,10 +240,13 @@ Not a measurement; the test piece ([Printing](#printing)) is there to measure it
 |---|---|---|
 | Force of the nut, by hand | 300 to 750 N | 2 to 4 N·m on the 33 mm nut; friction 0.3 in the thread and under the end wall (assumed) |
 | Contact of a nose's tip | about 8 mm² on a valve wire | A band 0.5 mm wide around a ring of 2.6 mm radius |
-| Pressure at a tip | about 4 to 10 MPa | Half the nut's force on four noses, the other half on the collar; 45° cone, friction 0.6. Three to five times what the stuffing box gave over its whole face |
+| Force on a valve nose | 75 to 190 N | The nut's whole force on four noses, in series with the collar |
+| Pressure at a tip | about 8 to 20 MPa while the band is 0.5 mm wide; less as it widens | 45° cone, friction 0.6. Several times what the stuffing box gave over its whole face |
 | Force to squeeze a tip by 0.3 mm | about 100 N per valve nose | 30 % strain of a 1 mm wall at a modulus of about 40 MPa, over 8 mm² |
-| Hold on one valve wire | about 10 to 40 N | Friction 0.5 (assumed) × the tip's pressure × its contact on the wire, 1 to 2 mm long |
-| Hoop stress at the boss's mouth | small | The collar presses on a ring 1.6 mm wide at 10 mm radius; the wall there is 2.0 mm to the thread's root |
+| Hold on one valve wire | about 20 to 80 N | Friction 0.5 (assumed) × the tip's pressure × its contact on the wire, 1 to 2 mm long |
+| Pressure at the collar | about 5 to 15 MPa | The nut's whole force on a band about 1 mm wide at 8.7 mm radius (55 mm around) |
+| Hoop stress at the shoulder | small | The collar presses on the wall's neck, 4 mm of material outside the seat |
+| Hoop stress at the boss's tip, bus | up to about 10 MPa across the layers | The bus plate's halves are pushed apart by the nose's cone and press on the seat's last 3 mm, where the wall is 2.0 mm to the thread's root; friction under the nut takes part of it. About what the stuffing box would have given; the test piece shows whether the boss cracks |
 
 So the rings should seal well before they hold the wires hard: what they hold is tens of newtons
 per wire, and it depends on how far the nut gets by hand. If the wires still slide, the clamp on
@@ -334,12 +351,12 @@ show; the area is that of the outline the specification proposed.
 | 1 | Board about 75 × 52 mm, jacks side by side on one short edge, valve headers on the opposite one, holes in the four corners | 96 × 44 mm, all cables over one long edge, jacks 34 mm apart | All cables through one wall makes the box 114 mm long instead of 190 mm. Two entries that a plug passes through cannot be closer than their nuts, so the jacks are 34 mm apart; the pass-through between them is about 18 mm long instead of a few millimetres, and the surge protection still sits between the jacks |
 | 2 | Valve inserts with a slit per hole | Closed holes | These wires have free ends and are pushed through. A closed hole seals better than a slit one, and only the bus cable carries a plug |
 | 3 | Cable entry and terminal on the edge for a moisture sensor | No entry and no terminal | Owner, 2026-11-14: the sensor never worked properly. The schematic dropped the input as well ([schematic deviation 5](valve-node-schematic.md#deviations-from-the-specification)) |
-| 4 | Entry: opening, insert, nut | Washers on both sides of the insert | They shut the insert in. See [Cable entries](#cable-entries) |
+| 4 | Entry: opening, insert, nut | A cone plate between insert and nut | The nut presses the insert's noses into its cones. See [Cable entries](#cable-entries) |
 | 5 | One entry per valve | One entry for all valve wires of a box, with a two-hole or four-hole insert | A third and fourth entry would each widen the box by 34 mm |
 | 6 | Nut of PETG | Nut of the box's material, PETG | ASA was planned for all stiff parts, with PETG as fallback; the owner printed them in PETG, as the specification has it for the nut |
 | 7 | Cable entries on two opposite walls | All on one wall | The owner asked for a box the size of a surface-mounted junction box; see deviation 1 |
 | 8 | Valve wires on pluggable screw terminals (specification, "Outline and connectors") | A spring terminal block with push buttons, soldered to the board | The owner asked how a plug comes out. A mated plug (17.6 mm long, 10.6 mm in front of the board) left 3.5 mm to the wall, needed 7 mm to come free, and its corner touched the lid's rib. The box stays as it is. The block stands at the far side of the board, so each wire has 36 mm of free length. Details and the alternatives in [`valve-node-layout.md`](valve-node-layout.md), "The valve terminals" |
-| 9 | A conical seat that the nut presses the insert into (specification, "Cable entries") | A cylindrical seat with a cone plate on its shoulder and a chamfered mouth; only rings of the insert are pressed into 45° cones | The cone of 9° held the printed insert by friction instead of squeezing it (owner, 2026-12-01), and a stuffing box after it did not grip either (2026-12-02). See [Why not a cone](#why-not-a-cone) |
+| 9 | A conical seat that the nut presses the insert into (specification, "Cable entries") | A cylindrical seat with a chamfered shoulder and a cone plate in its mouth; only rings of the insert are pressed into 45° cones | The cone of 9° held the printed insert by friction instead of squeezing it (owner, 2026-12-01), and a stuffing box after it did not grip either (2026-12-02). See [Why not a cone](#why-not-a-cone) |
 
 ## Printing
 
@@ -348,11 +365,10 @@ show; the area is that of the outline the specification proposed.
 | `base` | PETG | Floor down | Support only under the three bosses, 5 mm high, against their flat underside. The bores print as bridges, the underside of the rim slopes at 45°: neither needs support |
 | `lid` | PETG | Top face down | |
 | `nut-3x` | PETG | End wall down | Thread axis upright, no support. The nuts printed with a 3 mm end wall fit the new entries and do for the test piece |
-| `plate-bus-upper-2x`, `plate-bus-lower-2x`, `plate-valve-4`, `plate-valve-2`, `plate-blank` | PETG | Flat, cones up | 4 mm. One per entry, the bus plate in two halves. Print the set the box needs |
-| `washer-bus-2x`, `washer-valve-4`, `washer-valve-2`, `washer-blank` | PETG | Flat | 23.6 × 4 mm, one per entry |
+| `plate-bus-upper-2x`, `plate-bus-lower-2x`, `plate-valve-4`, `plate-valve-2`, `plate-blank` | PETG | Outer face down, cones up | 6.5 mm. One per entry, the bus plate in two halves. Print the set the box needs |
 | `gasket-tpu` | TPU 95A | Flat | 10 layers at 0.2 mm |
-| `insert-bus-tpu-2x`, `insert-valve-*-tpu`, `insert-blank-tpu` | TPU 95A | Back face down, noses up | 100 % infill. Goes into the seat roof up, noses first. The bus insert is printed closed and slit with a knife |
-| `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With cone plate, insert, washer and a nut it tries the seal without printing the base. The test piece printed on 2026-12-02 lacks the chamfer at the mouth: a 90° countersink to 20.8 mm across adds it |
+| `insert-bus-tpu-2x`, `insert-valve-*-tpu`, `insert-blank-tpu` | TPU 95A | Front face down, noses up | 100 % infill. Goes into the seat roof up, collar first. The bus insert is printed closed and slit with a knife |
+| `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With insert, cone plate and a nut it tries the seal without printing the base. Print it again: the test piece of 2026-12-02 lacks the chamfer at the shoulder, 15 mm deep in the boss |
 
 For water-tightness: at least 5 perimeters (the walls are then solid), 100 % infill for the base
 and the lid, 0.2 mm layers. The bosses print lying down, so their thread is the roughest surface
@@ -384,8 +400,8 @@ support at both places, and it did not come off.
 | Populated board (STEP from the layout) against every part (`make collide BOARD=valve-node`) | no overlap |
 | The same with the lid lowered by 8 mm into the jacks (`make selftest`) | overlap reported, as it must be |
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
-| Insert, cone plate and washer against the boss and each other | `enclosure.py` intersects them and stops on any overlap: none; 0.2 mm of play in the seat, the rings 0.01 mm short of their cones |
-| Travel of the nut | `enclosure.py` stops if the nut has less than 1.5 mm to go from where the rings touch their cones: 1.7 mm, until the insert's front face meets the plate |
+| Insert and cone plate against the boss and each other | `enclosure.py` intersects them and stops on any overlap: none; 0.2 mm of play in the seat, the rings 0.01 mm short of their cones |
+| Travel of the nut | `enclosure.py` stops if the nut has less than 1.5 mm to go from where the rings touch their cones: 1.7 mm, until the insert's back face meets the plate |
 | Nut against boss thread | `enclosure.py` measures the distance between the two solids where the rings touch their cones and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
 | The same with the coarse loft of the first print (`make selftest`, `--thread-steps 8`) | reported, as it must be |
 | Gasket against lid | Not checked: it is meant to be compressed |
@@ -403,10 +419,12 @@ The pictures on this page show the real board.
    water, paper towel inside), with the real cable in the entries. Print one base, one lid and the
    entry parts before the board is ordered: the same print is the test fit before the order.
    Whether a flat-roofed insert seals at its two edges as well as a round one is part of that
-   test. The rings of 2026-12-02 are not printed yet. First the test piece (`entry-test`, the
-   printed one with a countersunk mouth) with the valve plate, insert, washer and a nut: does the
-   wire still slide through with the nut loose, does it hold once the nut is firm, how far does
-   the nut get by hand. Then the same with the bus cable, the slit insert and the split plate. Only when that holds is the base printed again
+   test. The rings in series (2026-12-03) are not printed yet. First the test piece
+   (`entry-test`, printed again for the chamfer at the shoulder) with the valve insert, plate and a
+   nut: does the wire still slide through with the nut loose, does it hold once the nut is firm,
+   how far does the nut get by hand. Then the same with the bus cable, the slit insert and the
+   split plate: does the boss's tip crack, and does the slit stay dry (water poured into the
+   mouth, the inside of the bore wiped dry). Only when that holds is the base printed again
    with all three entries. The [estimate](#estimate) is not a measurement.
 2. **One dimension is assumed:** the plug bore ([To measure](#to-measure)).
 3. **The nuts are 1 mm apart.** They turn, but fingers do not fit between them; each is gripped
@@ -431,7 +449,7 @@ The owner, with a caliper, before the first print. Each value is one line at the
 | `BUS_CABLE_D` | 6.4 mm, measured (assumed 6.0 mm before) | Outer diameter of the bus cable |
 | `VALVE_WIRE_D` | 2.8 mm, measured (assumed 2.2 mm before) | Outer diameter of one valve wire with insulation |
 | `PLUG_BORE_D` | 15.5 mm, assumed | Diagonal of the crimped RJ45 plug including the pressed-down latch, plus 1 mm |
-| | 114 × 97 × 34 mm | Does the box fit into each valve box next to the valves? |
+| | 114 × 94 × 34 mm | Does the box fit into each valve box next to the valves? |
 
 ## Handed to the layout
 

@@ -38,8 +38,8 @@ the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the seria
 mode and the address switch are verified, and the bus test passes except for the monitor, which
 needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next. The printed
 cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
-insert into 45° cones ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable
-entries"), to be tried on a printed test piece with one entry before the base is printed again.
+insert into 45° cones, one after the other so that both carry the same force
+([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 
 ## Rules that are not negotiable
 
@@ -260,6 +260,12 @@ first.
   instead, as a compression fitting does: small area, squeeze set by geometry
   ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Why not a stuffing box").
   Try such a seal on a printed test piece before printing the whole part.
+- **Two seals pressed by one nut go in series, not side by side.** The valve node's insert rested
+  on its noses at one end and its collar at the other at once; whichever touched first would have
+  taken the force, and 0.2 mm of print tolerance decides that (owner, 2026-12-03). Arrange the
+  parts so that the force passes one ring and then the other. A slit seal only seals where one
+  ring presses boss, slit and cable together at the same place: water that enters the slit
+  between two rings comes out at the cable.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.
