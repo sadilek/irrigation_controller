@@ -92,7 +92,8 @@ the screws and the brass inserts they go into are bought.
   goes onto the cable after the plug has passed. Tightening the nut presses narrow rings of the
   seal into steep cones, one around each cable and one at the inner end of the entry, as a
   compression fitting presses its ring onto a pipe. The two rings sit in series, so both get the
-  nut's full force.
+  nut's full force. A narrow band at the inner end of the seat squeezes the slit seal shut all
+  round.
 - **The lid stops on the rim.** A ridge under the lid presses into a printed gasket by a set
   amount, however hard the screws are turned.
 - **Every plug can be pulled with the board installed.** An automated collision check proves that

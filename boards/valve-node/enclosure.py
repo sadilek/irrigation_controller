@@ -138,8 +138,9 @@ BOSS_END = NECK_END + 11.0  # tip of the threaded part
 # NOSE_GAP, the insert's back face lands on the plate and takes the rest of the force; the collar
 # takes all of it either way. The bus insert is slit along its length, so only a ring that seals
 # boss, slit and cable at the same place keeps water out. The collar does not reach through to
-# the cable, so the bus entry is not sealed yet (docs/valve-node-enclosure.md). Its nose holds
-# the cable. History: until
+# the cable (owner, 2026-12-03), so the seat narrows into a band just outside the shoulder that is
+# smaller than the insert: pushed in, the insert's front is squeezed all round, onto the boss,
+# the slit shut and the hole onto the cable, whatever the nut's force. Its nose holds the cable. History: until
 # 2026-12-01 the seat was a cone of 9 degrees with a solid 14 mm insert, which wedged; until
 # 2026-12-02 a 7 mm insert shut in between washers (a stuffing box), which a nut turned by hand
 # could not press hard enough to grip the cable (owner, both printed). Why:
@@ -147,10 +148,14 @@ BOSS_END = NECK_END + 11.0  # tip of the threaded part
 SEAT_R = 9.2  # radius of the seat, with the flat roof of `teardrop`; 2.8 mm of wall to the thread's root
 SEAT_PLAY = 0.2  # radial play of insert and cone plate in the seat: each goes in by hand
 SEAT_START = 4.0  # the shoulder: seat on the outside, plug bore on the inside
-CHAMFER = SEAT_R - PLUG_BORE_D / 2  # depth of the shoulder's 45 degree chamfer, from the seat down to the plug bore
+BAND_SQUEEZE = 0.2  # the sealing band is this much smaller than the insert, on the radius
+BAND_R = SEAT_R - SEAT_PLAY - BAND_SQUEEZE  # with the flat roof of `teardrop`, like the seat
+BAND_L = 3.0  # from the shoulder outwards
+CHAMFER = BAND_R - PLUG_BORE_D / 2  # depth of the shoulder's 45 degree chamfer, from the band down to the plug bore
 COLLAR_R = 8.7  # where the insert's front edge meets the chamfer: outside the corners of the plug bore's roof (8.39 mm)
-S_FRONT = SEAT_START - (SEAT_R - COLLAR_R)  # the insert's front face
-COLLAR_SLOPE = 0.36  # radius per length behind the edge: 20 degrees, shallower than the chamfer
+S_FRONT = SEAT_START - (BAND_R - COLLAR_R)  # the insert's front face
+COLLAR_SLOPE = 0.58  # radius per length behind the edge: 30 degrees, shallower than the chamfer, and
+# steep enough that the insert fills the band all round, its roof corners too, for half its length
 TOUCH = 0.01  # modelled gap where two parts are meant to just touch
 # The cone plate stands PROUD out of the boss and the nut's end wall presses it. The nut has 2.5 mm
 # to go before the insert's back face meets the plate (NOSE_GAP), about 1.3 mm (CLOSE) of it to
@@ -253,9 +258,10 @@ def entry_bore():
     of it overhangs more than that.
     """
     bore = extrude(teardrop(PLUG_BORE_D / 2, -1), amount=SEAT_START + 1 + 0.5)
-    seat = extrude(teardrop(SEAT_R, SEAT_START), amount=BOSS_END + 0.5 - SEAT_START)
-    chamfer = Pos(0, 0, SEAT_START - CHAMFER) * Cone(PLUG_BORE_D / 2, SEAT_R + 0.5, CHAMFER + 0.5, align=ZMIN)
-    return bore + seat + chamfer
+    band = extrude(teardrop(BAND_R, SEAT_START), amount=BAND_L + 0.01)
+    seat = extrude(teardrop(SEAT_R, SEAT_START + BAND_L), amount=BOSS_END + 0.5 - SEAT_START - BAND_L)
+    chamfer = Pos(0, 0, SEAT_START - CHAMFER) * Cone(PLUG_BORE_D / 2, BAND_R, CHAMFER + 0.001, align=ZMIN)
+    return bore + band + seat + chamfer
 
 
 # Hole patterns: (diameter, [(u, v), ...], slit, allowance of the insert's holes, wall of its noses).
@@ -418,14 +424,24 @@ TRAVEL = min(NOSE_GAP, PROUD, BOSS_END + PROUD - NUT_THREAD - NECK_END)
 if TRAVEL < CLOSE + 1.0:
     sys.exit(f"enclosure: the nut has {TRAVEL:.1f} mm to go, {CLOSE + 1.0:.1f} mm needed")
 # Insert and cone plate sit in the seat with SEAT_PLAY around them, and collar and noses end
-# TOUCH short of their cones: nothing may overlap the base or another part.
+# TOUCH short of their cones: nothing may overlap the base or another part, except the insert in
+# the sealing band, which it has to fill all round: a thin ring just outside the band's wall,
+# half-way along it, must lie wholly inside the insert.
 boss_solid = entry_boss() - entry_bore()
+band_zone = Pos(0, 0, S_FRONT - 0.1) * Cylinder(SEAT_R + 2, SEAT_START + BAND_L - S_FRONT + 0.2, align=ZMIN)
+z_ring = SEAT_START + BAND_L / 2
+band_ring = extrude(teardrop(BAND_R + 0.1, z_ring), amount=0.1) - extrude(teardrop(BAND_R, z_ring - 0.1), amount=0.3)
 for pattern in PATTERNS:
     soft, stiff = insert(pattern), plates(pattern)
-    for name, a, b in [("insert", soft, boss_solid)] + [("stiff part", part, boss_solid) for part in stiff] + [("insert", soft, part) for part in stiff]:
+    for name, a, b in [("insert", soft - band_zone, boss_solid)] + [("stiff part", part, boss_solid) for part in stiff] + [("insert", soft, part) for part in stiff]:
         touch = a & b
         if touch is not None and touch.volume > 1e-3:
             sys.exit(f"enclosure: a {pattern} {name} overlaps by {touch.volume:.3f} mm3")
+    gap = band_ring - soft
+    if gap is not None and gap.volume > 1e-3:
+        sys.exit(f"enclosure: a {pattern} insert leaves {gap.volume:.3f} mm3 of the sealing band's wall untouched")
+    squeezed = (soft & boss_solid).volume
+    print(f"enclosure: {pattern} insert squeezed by the sealing band: {squeezed:.1f} mm3")
 print(f"enclosure: nut travel {TRAVEL:.1f} mm from touching, about {CLOSE} mm of it to press the rings; insert and cone plate clear of the boss and of each other")
 nuts = [entry_frame(x) * one_nut for x, _ in ENTRIES]
 cone_plates = [entry_frame(x) * w for x, p in ENTRIES for w in plates(p)]
