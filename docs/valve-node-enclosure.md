@@ -18,8 +18,8 @@ with the 1:1 paper print of the board on 2026-11-16: it fits; the pockets under 
 were mirrored and are corrected ([Board supports](#board-supports)). The owner printed base,
 lid and nuts in PETG, not in ASA. On 2026-12-01 the printed inserts did not grip the
 cable, however tight the nut, and on 2026-12-02 neither did a stuffing box that followed. The
-entries now press narrow rings of the insert into steep cones, one around each cable and one at
-the seat's inner shoulder, in series so that both carry the same force
+entries now push the insert into a shallow taper like a cork and squeeze a thin nose around each
+cable in a close sleeve, in series so that both carry the same force
 ([Cable entries](#cable-entries)). A test piece with one entry tries it before
 the base is printed again. The water bath test is still open. One dimension (the plug bore) is assumed until the owner
 has measured it ([To measure](#to-measure)); all three are parameters at the top of
@@ -122,66 +122,65 @@ differ.
 
 ![The test piece with a valve insert, cut through one column of wires](images/valve-node-enclosure-entry-test.png)
 
-### How it seals: rings pressed into steep cones
+### How it seals: a cork at the inner end, noses in sleeves at the outer end
 
-The nut does not press the whole insert. It presses narrow rings of it, each into a cone of 45°,
-as a compression fitting presses its ring onto a pipe. The force of the hand goes onto a small
-area, and a thin wall of TPU gives way although TPU 95A is hard (owner's idea, 2026-12-02).
+Two parts, each at one end of the insert, and the nut's force passes through both in turn.
 
 From the inside outwards along the axis:
 
 | Part | Where | What it does |
 |---|---|---|
 | Plug bore | 15.5 mm across (`PLUG_BORE_D`) | The RJ45 plug passes through it |
-| Shoulder | 4 mm from the inside face of the wall (`SEAT_START`), chamfered at 45° from the band down to the plug bore (`CHAMFER`, 1.05 mm) | Takes the collar |
-| Sealing band | the seat's first 3 mm outside the shoulder (`BAND_L`), 0.4 mm narrower on the radius than the seat, so 0.2 mm smaller than the insert (`BAND_SQUEEZE`); flat roof like the seat | Squeezes the insert's front all round |
-| Collar of the insert | its front edge 8.7 mm from the axis (`COLLAR_R`) | Presses into the shoulder's chamfer, inwards |
-| Body of the insert | in the seat with 0.2 mm of play (`SEAT_PLAY`), its back face 2.5 mm in front of the plate (`NOSE_GAP`) | Touches nothing but at its collar and noses |
+| Shoulder | 4 mm from the inside face of the wall (`SEAT_START`) | Stops the insert if the nut pushes it that far |
+| Taper | the seat's first 5 mm outside the shoulder (`TAPER_L`), narrowing towards the shoulder at 7° (`TAPER_SLOPE`), from 9.2 to 8.58 mm radius; flat roof like the seat | Squeezes the insert's front all round, like a cork in a bottle |
+| Body of the insert | 9.0 mm radius, 0.2 mm smaller than the seat (`SEAT_PLAY`); a lead-in of 0.4 mm at its front (`LEAD`); its back face 2.5 mm in front of the plate (`NOSE_GAP`) | Pushed into the taper by hand; the model shows it squeezed by 0.2 mm at its front (`TAPER_SQUEEZE`), 1.8 mm before the shoulder |
 | Noses of the insert | on its back face, 6.65 mm long (`NOSE_L`), 1.0 mm wall around a valve wire, 1.5 mm around the bus cable | Each runs 4 mm deep in its sleeve, its tip on the cone; pushed lengthwise, it thickens inwards onto its cable |
 | Cone plate, PETG | 6.5 mm thick (`PLATE_T`): 3 mm in the seat's mouth, 3.5 mm out of it (`PROUD`) | Around each cable a sleeve 4 mm deep with 0.15 mm of play around the nose (`SLEEVE_L`, `SLEEVE_PLAY`), ending in a 45° cone, then a hole just larger than the cable |
-| Nut | end wall 4.5 mm, 15.5 mm opening | Presses the cone plate |
+| Nut | end wall 4.5 mm, 15.5 mm opening, 9.5 mm of thread (`NUT_THREAD`) | Presses the cone plate |
 
-The collar touches its chamfer only at its edge: it tapers by 20°, flatter than the 45° of the
-chamfer, so the gap behind the edge stays open, and the body has play all around. A cone of 45°
-is steeper than the angle of friction of TPU on PETG (25 to 35°, estimated): the edge slides in
-instead of wedging, which is what went wrong with the 9° cone. Along the axis each 0.1 mm the
-edge moves in squeezes it by 0.1 mm on its radius.
+**The taper (inner end).** The insert is pushed into the taper until it sticks. At 7°, far
+below the angle of friction of TPU on PETG (25 to 35°, estimated), it stays where it was pushed.
+How hard the taper squeezes it is set by the force that pushed it, not by the sizes of the
+printed parts: an insert printed 0.2 mm larger or smaller only stops 1.6 mm further out or
+further in. The taper's 5 mm cover that. The squeezed front of the insert seals at one
+cross-section all round: onto the boss, the knife slit of the bus insert pressed shut, and the
+insert's hole pressed onto the cable. Until 2026-12-03 a collar at the insert's front pressed into
+a 45° chamfer at the shoulder. Its pressure did not reach the cable through 5.5 mm of TPU, and
+pushed lengthwise the insert widened, which opens the slit rather than closing it. A band 0.2 mm
+smaller than the insert after it would have sealed at a squeeze set by the print's sizes, within
+its tolerances (owner, both). The same wedging that let the cable slide in the 9° cone of
+2026-12-01 ([Why not a cone](#why-not-a-cone)) is wanted here: the taper only has to seal, not
+hold.
 
-A nose is a stuffing box on a small face. Pushed lengthwise, TPU would get shorter and wider,
-its hole too; the sleeve keeps it from widening, so the material can only go inwards, onto the
-cable. The pressure is that of the nut's force on the face of the noses, five times what it was
-over the whole face of the stuffing box of 2026-12-02 ([Estimate](#estimate)). Friction at the
-sleeve's wall and on the cable takes pressure off from the sleeve's mouth inwards, within a few
-millimetres; a sleeve longer than 4 mm would add little. Until 2026-12-03 the noses were 2.1 mm
-long and free on the outside, pressed into their cones only at the tip. The owner cut the collar
-off a printed insert of that kind and tried two valve wires: they held somewhat, not as well as
-wanted. The owner's idea was to use the lengthwise push as well, which needs the sleeve.
+**The noses (outer end).** A nose is a stuffing box on a small face. Pushed lengthwise, TPU would
+get shorter and wider, its hole too; the sleeve keeps it from widening, so the material can only
+go inwards, onto the cable. The pressure is that of the nut's force on the face of the noses,
+five times what it was over the whole face of the stuffing box of 2026-12-02
+([Estimate](#estimate)). Friction at the sleeve's wall and on the cable takes pressure off from
+the sleeve's mouth inwards, within a few millimetres; a sleeve longer than 4 mm would add little.
+Until 2026-12-03 the noses were 2.1 mm long and free on the outside, pressed into their cones only
+at the tip. The owner cut the collar off a printed insert of that kind and tried two valve wires:
+they held somewhat, not as well as wanted. The owner's idea was to use the lengthwise push as
+well, which needs the sleeve.
 
-The force runs in series: nut, cone plate, noses, body, collar, boss. Collar and noses carry the
-same force, whatever the parts measure after printing. Should the noses give way by 2.5 mm, the
-insert's back face lands on the plate and takes the rest; the collar takes the nut's whole force
-either way. Until 2026-12-03 the plate sat on the shoulder and the collar at the boss's mouth:
-the insert rested on both at once, and whichever touched first took nearly all the force. A
-print tolerance of 0.2 mm was enough to leave the other with little (owner's objection,
-2026-12-03).
+The force runs in series: nut, cone plate, noses, body, taper, boss. Noses and taper carry the
+same force, whatever the parts measure after printing. The nut also pushes the insert further
+into the taper, until its front meets the shoulder at the most. Should the noses give way by
+2.5 mm, the insert's back face lands on the plate and takes the rest. Until 2026-12-03 the plate
+sat on the shoulder and a collar at the boss's mouth: the insert rested on both at once, and
+whichever touched first took nearly all the force. A print tolerance of 0.2 mm was enough to
+leave the other with little (owner's objection, 2026-12-03).
 
 Where water would have to pass, and what stops it:
 
-- **Between the insert and the boss:** the sealing band, and the collar's edge in the
-  shoulder's chamfer. The collar's edge lies 8.7 mm from the axis, between the corners of the
-  plug bore's flat roof (8.39 mm) and the band (8.8 mm), so it meets the chamfer all around.
-- **Along a valve wire:** its nose, pressed onto the wire in the sleeve. The valve inserts have
-  no slit, so their body is tight between collar and noses.
-- **Along the bus cable:** the sealing band. The bus insert is slit along its whole length, and
-  water that enters the slit anywhere between collar and nose runs through it to the cable. Only
-  a cross-section that is pressed shut all round, boss, slit and cable at once, stops it. The
-  collar alone did not: it presses at 8.7 mm from the axis, little of that reaches the cable
-  through 5.5 mm of TPU, and pushed lengthwise the body widens, which opens the slit rather than
-  closing it (owner, 2026-12-03). In the band the boss squeezes the insert's front by 0.2 mm from
-  all sides: against the boss, the slit shut, the hole onto the cable. That does not depend on
-  the nut's force. The collar's flank rises at 30°, so that the insert fills the band all
-  round, its roof corners too, over the band's outer half; `enclosure.py` checks that. The bus
-  nose in its sleeve holds the cable.
+- **Between the insert and the boss:** the taper.
+- **Along a valve wire:** the taper, and its nose, pressed onto the wire in the sleeve.
+- **Along the bus cable:** the taper. The bus insert is slit along its whole length, and water
+  that enters the slit anywhere runs through it to the cable. Only a cross-section that is
+  pressed shut all round, boss, slit and cable at once, stops it, and the taper's is one. The
+  insert's lead-in follows the seat's flat roof, so the insert fills the taper all round, its roof
+  corners too, right behind the lead-in; `enclosure.py` checks that. The bus nose in its sleeve
+  holds the cable.
 - **Through the cone plate and past it:** nothing has to. The plate lies outside the seal.
 
 The bus cone plate is split through its axis into an upper and a lower half. A slot would cut the
@@ -195,20 +194,21 @@ small holes in PETG print 0.2 to 0.3 mm small. The bus plate keeps 0.3 mm over t
 halves go on from the side. The insert's valve holes are 3.2 mm: the wires slid through the
 printed ones with some friction from the start (owner).
 
-Travel. The model shows the entry where the collar and the noses' tips just touch. From there the
-nut has 2.5 mm to go before the insert's back face meets the plate (`TRAVEL` in `enclosure.py`,
-which stops below `CLOSE` + 1 mm, 2.3 mm). The nut's travel is the sum of what collar and noses
-give. A valve nose has to fill the gap around its wire (3.2 mm hole, 2.8 mm wire) and in its
-sleeve: 27 % of its section, about 1.1 mm of its 4 mm in the sleeve. With the collar's few tenths
-that is about 1.3 mm (`CLOSE`); the rest is for parts that print shorter or longer than modelled. There is no stop before that: the nut is turned until it
-is firm.
+Travel. The model shows the insert pushed into the taper by hand and the noses' tips just on
+their cones. From there the nut has 3.5 mm to go before its end wall meets the boss's tip
+(`TRAVEL` in `enclosure.py`; its thread could go 5 mm). It needs the 1.8 mm by which the insert
+may move on until the shoulder stops it, about 1.1 mm for each valve nose to fill the gap around
+its wire (3.2 mm hole, 2.8 mm wire) and in its sleeve, 27 % of its section over its 4 mm in the
+sleeve, and 0.5 mm for parts that print short; `enclosure.py` stops below that, 3.4 mm. There is
+no stop before that: the nut is turned until it is firm. The nut's thread is 9.5 mm long, 2.5 mm
+less than until 2026-12-03, to give that travel without a longer boss.
 
 Assembly. Bus: nut over the plug, plug through the bore into the jack. Then the insert, slit
-open, around the cable and pushed in, collar first, through the band down to the shoulder, by
-hand: the band takes a firm push, and the nut's travel is not meant for it; the two halves of the
-cone plate around the cable and into the mouth, cones inwards; the nut. Valve: the wires are
-pushed through nut, cone plate (from its outer face), insert (from its noses) in that order,
-before they go through the bore to the terminal block.
+open, around the cable and pushed into the taper by hand, front first, as far as it goes with a
+firm push; the two halves of the cone plate around the cable and into the mouth, cones inwards;
+the nut. Valve: the wires are pushed through nut, cone plate (from its outer face), insert (from
+its noses) in that order, before they go through the bore to the terminal block; then the insert
+is pushed into the taper.
 
 ### Why not a cone
 
@@ -255,15 +255,14 @@ Not a measurement; the test piece ([Printing](#printing)) is there to measure it
 | Quantity | Value | How |
 |---|---|---|
 | Force of the nut, by hand | 300 to 750 N | 2 to 4 N·m on the 33 mm nut; friction 0.3 in the thread and under the end wall (assumed) |
-| Force on a valve nose | 75 to 190 N | The nut's whole force on four noses, in series with the collar |
+| Force on a valve nose | 75 to 190 N | The nut's whole force on four noses, in series with the taper |
 | Pressure in a valve nose | about 6 to 14 MPa | That force on the nose's face, 13 mm² (2.6 mm outside, 1.6 mm inside radius). The stuffing box of 2026-12-02 had 1 to 3 MPa over 250 mm² |
 | How far its hole would close | 0.2 to 1 mm on the radius, if nothing stopped it | p · r / (2 G), G 10 to 20 MPa for 95A (typical figure). The gap around the wire is 0.2 mm, so it closes |
 | Where the pressure acts | mostly in the first 1 to 3 mm of the sleeve | Friction 0.3 to 0.7 on both walls of a 1 mm wall takes it off by a factor e every 0.7 to 1.9 mm |
 | Hold on one valve wire | about 30 to 90 N | The nose's force goes into friction on the sleeve and on the wire; the wire gets roughly half |
-| Pressure at the collar | about 5 to 15 MPa | The nut's whole force on a band about 1 mm wide at 8.7 mm radius (55 mm around) |
-| Pressure in the sealing band | about 1 MPa | 0.2 mm on a radius of 9 mm, 2 % strain at a modulus of 40 to 60 MPa. Little for holding, plenty against standing water |
-| Force to push the insert into the band | about 50 to 100 N | That pressure over 3 mm × 57 mm, friction 0.3 to 0.6 |
-| Hoop stress at the shoulder | small | The collar presses on the wall's neck, 4 mm of material outside the seat |
+| Squeeze in the taper, pushed by hand | about 0.3 mm on the radius | Force ≈ π E δ² (μ + tan α) / tan α: 100 N, E 50 MPa, friction 0.5, 7°. Independent of the printed sizes |
+| Pressure in the taper | about 1 to 2 MPa by hand, more under the nut | E δ / r at the front, falling to nothing where the taper starts to touch. Little for holding, plenty against standing water |
+| Hoop stress in the taper | small | It presses on the wall's neck, 4 mm of material outside the seat |
 | Hoop stress at the boss's tip, bus | up to about 10 MPa across the layers | The bus plate's halves are pushed apart by the nose's cone and press on the seat's last 3 mm, where the wall is 2.0 mm to the thread's root; friction under the nut takes part of it. About what the stuffing box would have given; the test piece shows whether the boss cracks |
 
 So the rings should seal well before they hold the wires hard: what they hold is tens of newtons
@@ -374,7 +373,7 @@ show; the area is that of the outline the specification proposed.
 | 6 | Nut of PETG | Nut of the box's material, PETG | ASA was planned for all stiff parts, with PETG as fallback; the owner printed them in PETG, as the specification has it for the nut |
 | 7 | Cable entries on two opposite walls | All on one wall | The owner asked for a box the size of a surface-mounted junction box; see deviation 1 |
 | 8 | Valve wires on pluggable screw terminals (specification, "Outline and connectors") | A spring terminal block with push buttons, soldered to the board | The owner asked how a plug comes out. A mated plug (17.6 mm long, 10.6 mm in front of the board) left 3.5 mm to the wall, needed 7 mm to come free, and its corner touched the lid's rib. The box stays as it is. The block stands at the far side of the board, so each wire has 36 mm of free length. Details and the alternatives in [`valve-node-layout.md`](valve-node-layout.md), "The valve terminals" |
-| 9 | A conical seat that the nut presses the insert into (specification, "Cable entries") | A cylindrical seat with a chamfered shoulder and a cone plate in its mouth; only rings of the insert are pressed into 45° cones | The cone of 9° held the printed insert by friction instead of squeezing it (owner, 2026-12-01), and a stuffing box after it did not grip either (2026-12-02). See [Why not a cone](#why-not-a-cone) |
+| 9 | A conical seat that the nut presses the insert into (specification, "Cable entries") | A cylindrical seat with a shallow taper before the shoulder and a cone plate in its mouth; the insert's noses are pressed in sleeves | The cone of 9° held the printed insert by friction instead of squeezing it (owner, 2026-12-01), and a stuffing box after it did not grip either (2026-12-02). See [Why not a cone](#why-not-a-cone) |
 
 ## Printing
 
@@ -382,11 +381,11 @@ show; the area is that of the outline the specification proposed.
 |---|---|---|---|
 | `base` | PETG | Floor down | Support only under the three bosses, 5 mm high, against their flat underside. The bores print as bridges, the underside of the rim slopes at 45°: neither needs support |
 | `lid` | PETG | Top face down | |
-| `nut-3x` | PETG | End wall down | Thread axis upright, no support. The nuts printed with a 3 mm end wall fit the new entries and do for the test piece |
+| `nut-3x` | PETG | End wall down | Thread axis upright, no support. 9.5 mm of thread since 2026-12-03; a nut printed before (12 mm) screws on, but leaves only 2.5 mm of travel |
 | `plate-bus-upper-2x`, `plate-bus-lower-2x`, `plate-valve-4`, `plate-valve-2`, `plate-blank` | PETG | Outer face down, sleeves up | 6.5 mm. One per entry, the bus plate in two halves. Print the set the box needs |
 | `gasket-tpu` | TPU 95A | Flat | 10 layers at 0.2 mm |
-| `insert-bus-tpu-2x`, `insert-valve-*-tpu`, `insert-blank-tpu` | TPU 95A | Front face down, noses up | 100 % infill. Goes into the seat roof up, collar first. The bus insert is printed closed and slit with a knife |
-| `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With insert, cone plate and a nut it tries the seal without printing the base. Print it again: the test piece of 2026-12-02 lacks the sealing band and the chamfer at the shoulder, 15 mm deep in the boss |
+| `insert-bus-tpu-2x`, `insert-valve-*-tpu`, `insert-blank-tpu` | TPU 95A | Front face down, noses up | 100 % infill. Goes into the seat roof up, front first. The bus insert is printed closed and slit with a knife |
+| `entry-test` | PETG | Its wall's lower edge and the boss's flat underside on the bed | A piece of wall, 37 × 36 mm, with one entry as on the base and a foot to hold it by. No support. With insert, cone plate and a nut it tries the seal without printing the base. Print it again: the test piece of 2026-12-02 lacks the taper before the shoulder, 15 mm deep in the boss |
 
 For water-tightness: at least 5 perimeters (the walls are then solid), 100 % infill for the base
 and the lid, 0.2 mm layers. The bosses print lying down, so their thread is the roughest surface
@@ -418,9 +417,9 @@ support at both places, and it did not come off.
 | Populated board (STEP from the layout) against every part (`make collide BOARD=valve-node`) | no overlap |
 | The same with the lid lowered by 8 mm into the jacks (`make selftest`) | overlap reported, as it must be |
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
-| Insert and cone plate against the boss and each other | `enclosure.py` intersects them and stops on any overlap: none, except the insert in the sealing band (30 mm³); 0.2 mm of play in the seat, the rings 0.01 mm short of their cones |
-| Insert fills the sealing band all round | `enclosure.py` stops if a ring 0.1 mm thick just outside the band's wall, half-way along it, is not wholly inside the insert. With the collar's flank at 20° instead of 30° it stops, as it must: the insert's roof corners then miss the band |
-| Travel of the nut | `enclosure.py` stops if the nut has less than 2.3 mm to go from where collar and noses touch: 2.5 mm, until the insert's back face meets the plate |
+| Insert and cone plate against the boss and each other | `enclosure.py` intersects them and stops on any overlap: none, except the insert in the taper; 0.2 mm of play in the seat, the rings 0.01 mm short of their cones |
+| Insert fills the taper all round | `enclosure.py` stops if a ring 0.1 mm thick just outside the taper's wall, right behind the insert's lead-in, is not wholly inside the insert. With a round insert instead of one with the seat's flat roof it stops, as it must: the roof corners then stay untouched |
+| Travel of the nut | `enclosure.py` stops if the nut has less than 3.4 mm to go from the model: 3.5 mm, until its end wall meets the boss's tip |
 | Nut against boss thread | `enclosure.py` measures the distance between the two solids where the rings touch their cones and stops below the play less 0.05 mm: 0.49 mm for a play of 0.5. A distance works where an intersection of two thread solids returns wrong volumes |
 | The same with the coarse loft of the first print (`make selftest`, `--thread-steps 8`) | reported, as it must be |
 | Gasket against lid | Not checked: it is meant to be compressed |
@@ -439,7 +438,7 @@ The pictures on this page show the real board.
    entry parts before the board is ordered: the same print is the test fit before the order.
    Whether a flat-roofed insert seals at its two edges as well as a round one is part of that
    test. The rings in series (2026-12-03) are not printed yet. First the test piece
-   (`entry-test`, printed again for the chamfer at the shoulder) with the valve insert, plate and a
+   (`entry-test`, printed again for the taper) with the valve insert, plate and a
    nut: does the wire still slide through with the nut loose, does it hold once the nut is firm,
    how far does the nut get by hand. Then the same with the bus cable, the slit insert and the
    split plate: does the boss's tip crack, and does the slit stay dry (water poured into the

@@ -38,7 +38,7 @@ the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the seria
 mode and the address switch are verified, and the bus test passes except for the monitor, which
 needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next. The printed
 cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
-insert into 45° cones, one after the other so that both carry the same force
+insert into a cork-like taper and thin noses into sleeves, one after the other so that both carry the same force
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 
 ## Rules that are not negotiable
@@ -265,7 +265,9 @@ first.
   taken the force, and 0.2 mm of print tolerance decides that (owner, 2026-12-03). Arrange the
   parts so that the force passes one ring and then the other. A slit seal only seals where one
   ring presses boss, slit and cable together at the same place: water that enters the slit
-  between two rings comes out at the cable.
+  between two rings comes out at the cable. A seal whose squeeze comes from a fit (a band
+  0.2 mm smaller than the insert) depends on print tolerances; a shallow taper the part is
+  pushed into, like a cork, sets the squeeze by force instead (owner, 2026-12-03).
 - **A free TPU lip pushed lengthwise widens, hole and all.** Short noses pressed into 45° cones
   only at their tip held two valve wires somewhat (owner, 2026-12-03). To turn the lengthwise push
   into pressure on the cable, the lip needs a close sleeve around it: then it is a stuffing box on

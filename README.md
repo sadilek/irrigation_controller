@@ -89,11 +89,10 @@ the screws and the brass inserts they go into are bought.
 
 - **All three cables enter through one wall,** which keeps the box at 114 × 93 × 34 mm.
 - **A crimped network plug fits through the entry.** The soft seal of a bus entry is slit, so it
-  goes onto the cable after the plug has passed. Tightening the nut presses narrow rings of the
-  seal into steep cones, one around each cable and one at the inner end of the entry, as a
-  compression fitting presses its ring onto a pipe. The two rings sit in series, so both get the
-  nut's full force. A narrow band at the inner end of the seat squeezes the slit seal shut all
-  round.
+  goes onto the cable after the plug has passed. Pushed into a shallow taper like a cork,
+  the seal closes all round at the inner end, its slit too. Tightening the nut squeezes a
+  thin-walled nose of the seal around each cable inside a close sleeve, so it can only give way
+  onto the cable. Taper and noses sit in series, so both get the nut's full force.
 - **The lid stops on the rim.** A ridge under the lid presses into a printed gasket by a set
   amount, however hard the screws are turned.
 - **Every plug can be pulled with the board installed.** An automated collision check proves that

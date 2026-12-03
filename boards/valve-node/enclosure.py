@@ -119,49 +119,47 @@ ENTRY_Z = T + 7.0  # axis height: middle of the plug opening of the bus jack
 THREAD_D = 26.4
 NECK_END = WALL + 5.5  # plain neck, so the tightened nut stays clear of the rim
 BOSS_END = NECK_END + 11.0  # tip of the threaded part
-# The seal works like a compression fitting: only narrow rings of TPU are pressed, each into a
-# steep cone of 45 degrees, steeper than the angle of friction of TPU on PETG, so that a ring slides
-# in instead of wedging. The nut's force goes onto a small area, and a thin wall of TPU gives way
-# although TPU 95A is hard. Inner end: the shoulder where the seat meets the plug bore is
-# chamfered at 45 degrees, and the front edge of the insert (its collar) presses into the chamfer,
-# inwards; that seals insert to boss. Outer end: a stiff cone plate sits in the mouth of the seat
-# and stands out of it; the nut presses it directly. Around each cable it has a close sleeve that
-# ends in a 45 degree cone, and the insert has a thin-walled nose around each cable that runs in
-# the sleeve, its tip on the cone. Pushed lengthwise, the nose cannot widen in the sleeve, so it
-# thickens inwards, onto the cable, over the sleeve's length: a stuffing box on the small face of
-# one nose. (Until 2026-12-03 the noses were 2.1 mm long and free outside; the owner cut the collar
-# off a printed insert, and two valve wires held somewhat, not as well as wanted. A free lip
-# pushed lengthwise widens, hole and all.) The force runs nut - plate - noses - insert - collar - boss: in series, so collar and
-# noses carry the same force, however the parts come out of the printer. (Until 2026-12-03 the
-# plate sat on the shoulder and the collar at the mouth; the insert rested on both at once, and
-# whichever touched first took the force. Owner's objection.) Once the noses are pressed by
-# NOSE_GAP, the insert's back face lands on the plate and takes the rest of the force; the collar
-# takes all of it either way. The bus insert is slit along its length, so only a ring that seals
-# boss, slit and cable at the same place keeps water out. The collar does not reach through to
-# the cable (owner, 2026-12-03), so the seat narrows into a band just outside the shoulder that is
-# smaller than the insert: pushed in, the insert's front is squeezed all round, onto the boss,
-# the slit shut and the hole onto the cable, whatever the nut's force. Its nose holds the cable. History: until
-# 2026-12-01 the seat was a cone of 9 degrees with a solid 14 mm insert, which wedged; until
-# 2026-12-02 a 7 mm insert shut in between washers (a stuffing box), which a nut turned by hand
-# could not press hard enough to grip the cable (owner, both printed). Why:
-# docs/valve-node-enclosure.md, "Cable entries".
+# The seal has two parts. Inner end, like a cork: the seat narrows towards the shoulder in a
+# shallow taper, and the insert is pushed in until it sticks. At 7 degrees, far below the angle
+# of friction of TPU on PETG, it stays where it is pushed, and how hard the taper squeezes it is
+# set by the force, not by the parts' sizes: a print tolerance moves only where it stops. The
+# squeezed front of the insert seals all round at one cross-section: onto the boss, the knife
+# slit of the bus insert shut, and the hole onto the cable. (Until 2026-12-03 a collar at the
+# insert's front pressed into a 45 degree chamfer at the shoulder; it did not reach through to
+# the cable, and pushed lengthwise the body widened, which opened the slit. A band 0.2 mm smaller
+# than the insert after it would have depended on the print's sizes. Owner, both.) Outer end: a
+# stiff cone plate sits in the mouth of the seat and stands out of it; the nut presses it
+# directly. Around each cable it has a close sleeve that ends in a 45 degree cone, and the insert
+# has a thin-walled nose around each cable that runs in the sleeve, its tip on the cone. Pushed
+# lengthwise, the nose cannot widen in the sleeve, so it thickens inwards, onto the cable, over
+# the sleeve's length: a stuffing box on the small face of one nose. (Until 2026-12-03 the noses
+# were 2.1 mm long and free outside; with the collar cut off a printed insert, two valve wires
+# held somewhat, not as well as wanted, owner. A free lip pushed lengthwise widens, hole and
+# all.) The force runs nut - plate - noses - insert - taper - boss: in series, so noses and taper
+# carry the same force, however the parts come out of the printer. (Until 2026-12-03 the insert
+# rested on its noses at one end and a collar at the other at once, and whichever touched first
+# took the force. Owner's objection.) The nut pushes the insert further into the taper as well;
+# the shoulder stops it there. History: until 2026-12-01 the seat was a cone of 9 degrees with a
+# solid 14 mm insert, which wedged and did not grip the cable; until 2026-12-02 a 7 mm insert
+# shut in between washers (a stuffing box), which a nut turned by hand could not press hard
+# enough to grip the cable (owner, both printed). Why: docs/valve-node-enclosure.md, "Cable
+# entries".
 SEAT_R = 9.2  # radius of the seat, with the flat roof of `teardrop`; 2.8 mm of wall to the thread's root
 SEAT_PLAY = 0.2  # radial play of insert and cone plate in the seat: each goes in by hand
 SEAT_START = 4.0  # the shoulder: seat on the outside, plug bore on the inside
-BAND_SQUEEZE = 0.2  # the sealing band is this much smaller than the insert, on the radius
-BAND_R = SEAT_R - SEAT_PLAY - BAND_SQUEEZE  # with the flat roof of `teardrop`, like the seat
-BAND_L = 3.0  # from the shoulder outwards
-CHAMFER = BAND_R - PLUG_BORE_D / 2  # depth of the shoulder's 45 degree chamfer, from the band down to the plug bore
-COLLAR_R = 8.7  # where the insert's front edge meets the chamfer: outside the corners of the plug bore's roof (8.39 mm)
-S_FRONT = SEAT_START - (BAND_R - COLLAR_R)  # the insert's front face
-COLLAR_SLOPE = 0.58  # radius per length behind the edge: 30 degrees, shallower than the chamfer, and
-# steep enough that the insert fills the band all round, its roof corners too, for half its length
+INSERT_R = SEAT_R - SEAT_PLAY
+TAPER_SLOPE = 0.125  # radius per length: 7 degrees
+TAPER_L = 5.0  # from the shoulder outwards; covers an insert printed 0.2 mm larger or smaller
+TAPER_IN_R = SEAT_R - TAPER_SLOPE * TAPER_L  # at the shoulder: outside the corners of the plug bore's roof (8.39 mm)
+TAPER_SQUEEZE = 0.2  # the model shows the insert pushed in by hand to this squeeze at its front
+S_FRONT = SEAT_START + (INSERT_R - TAPER_SQUEEZE - TAPER_IN_R) / TAPER_SLOPE  # the insert's front face
+LEAD = 0.4  # the insert's front edge is bevelled by this much, with the seat's flat roof, as a lead-in
 TOUCH = 0.01  # modelled gap where two parts are meant to just touch
-# The cone plate stands PROUD out of the boss and the nut's end wall presses it. The nut has 2.5 mm
-# to go before the insert's back face meets the plate (NOSE_GAP), about 1.3 mm (CLOSE) of it to
-# fill the gaps around a valve wire and in the sleeve and to press the collar; the rest is for
-# print tolerances. PROUD + (BOSS_END - NECK_END) -
-# NUT_THREAD has to be a whole number of pitches (`nut`).
+# The cone plate stands PROUD out of the boss and the nut's end wall presses it. From the modelled
+# position the nut pushes the insert further into the taper, at most until its front meets the
+# shoulder (S_FRONT - SEAT_START), and presses the noses by about NOSE_CLOSE: 1.1 mm fills the gaps
+# around a valve wire and in the sleeve. PROUD + (BOSS_END - NECK_END) - NUT_THREAD has to be a
+# whole number of pitches (`nut`).
 PROUD = 3.5
 PLATE_IN = 3.0  # length of the plate inside the seat, which holds the two halves of a bus plate together
 PLATE_T = PLATE_IN + PROUD
@@ -172,10 +170,11 @@ PLATE_FLOOR = 1.0  # least PETG between a cone's narrow end and the plate's oute
 NOSE_GAP = 2.5  # from the insert's back face to the plate while the tips just touch
 NOSE_L = NOSE_GAP + SLEEVE_L + SLEEVE_PLAY  # the tip's edge meets the cone SLEEVE_PLAY below the sleeve
 S_BACK = S_PLATE - NOSE_GAP  # the insert's back face
-CLOSE = 1.3
+NOSE_CLOSE = 1.1
+CLOSE = NOSE_CLOSE + (S_FRONT - SEAT_START) / 2  # typical way of the nut from the model to tightened
 NUT_D = 33.0
 NUT_WALL = 4.5  # end wall; 3.0 mm until 2026-12-01
-NUT_THREAD = 12.0
+NUT_THREAD = 9.5  # 12 mm until 2026-12-03: 2.5 mm less leaves the nut 5 mm of thread to go
 # Printing. The base lies on its floor, so the entries print lying down.
 FLAT_R = 11.8  # the boss's underside is cut flat this far below the axis, 0.2 mm into the thread's core:
 # the support under it comes off a plane instead of out of the thread
@@ -258,10 +257,9 @@ def entry_bore():
     of it overhangs more than that.
     """
     bore = extrude(teardrop(PLUG_BORE_D / 2, -1), amount=SEAT_START + 1 + 0.5)
-    band = extrude(teardrop(BAND_R, SEAT_START), amount=BAND_L + 0.01)
-    seat = extrude(teardrop(SEAT_R, SEAT_START + BAND_L), amount=BOSS_END + 0.5 - SEAT_START - BAND_L)
-    chamfer = Pos(0, 0, SEAT_START - CHAMFER) * Cone(PLUG_BORE_D / 2, BAND_R, CHAMFER + 0.001, align=ZMIN)
-    return bore + band + seat + chamfer
+    taper = loft([teardrop(TAPER_IN_R, SEAT_START), teardrop(SEAT_R, SEAT_START + TAPER_L)])
+    seat = extrude(teardrop(SEAT_R, SEAT_START + TAPER_L - 0.01), amount=BOSS_END + 0.5 - SEAT_START - TAPER_L + 0.01)
+    return bore + taper + seat
 
 
 # Hole patterns: (diameter, [(u, v), ...], slit, allowance of the insert's holes, wall of its noses).
@@ -335,9 +333,10 @@ def cone_plate(pattern: str, half: int = 0):
 
 
 def insert(pattern: str):
-    """Soft insert where collar and noses just touch their cones: collar at the front, noses at the back."""
+    """Soft insert pushed into the taper by hand, its noses' tips just on their cones."""
     length = S_BACK - S_FRONT
-    body = seat_fill(S_FRONT, length) & Pos(0, 0, S_FRONT) * Cone(COLLAR_R - TOUCH, COLLAR_R + COLLAR_SLOPE * length, length, align=ZMIN)
+    lead = loft([teardrop(INSERT_R - LEAD, S_FRONT), teardrop(INSERT_R, S_FRONT + LEAD)])
+    body = lead + seat_fill(S_FRONT + LEAD - 0.01, length - LEAD + 0.01)
     for u, v in PATTERNS[pattern][1]:
         body = body + Pos(u, v, S_BACK - 0.5) * Cylinder(nose_tip_r(pattern), NOSE_L + 0.5 - TOUCH, align=ZMIN)
     cutter = holes(pattern, PATTERNS[pattern][3], S_FRONT, length + NOSE_L)
@@ -416,33 +415,35 @@ thread_gap = entry_boss().distance_to(one_nut)
 if thread_gap < PLAY - 0.05:
     sys.exit(f"enclosure: nut thread comes within {thread_gap:.2f} mm of the boss thread, play is {PLAY} mm")
 print(f"enclosure: nut thread to boss thread {thread_gap:.2f} mm at the closest point (play {PLAY} mm)")
-# Travel of the nut from the modelled position: until the insert's back face meets the cone
-# plate, the nut's end wall meets the tip of the boss, or the nut's thread runs onto the plain
-# neck, whichever comes first. It has to cover CLOSE with room for parts that print a millimetre
-# short.
-TRAVEL = min(NOSE_GAP, PROUD, BOSS_END + PROUD - NUT_THREAD - NECK_END)
-if TRAVEL < CLOSE + 1.0:
-    sys.exit(f"enclosure: the nut has {TRAVEL:.1f} mm to go, {CLOSE + 1.0:.1f} mm needed")
-# Insert and cone plate sit in the seat with SEAT_PLAY around them, and collar and noses end
-# TOUCH short of their cones: nothing may overlap the base or another part, except the insert in
-# the sealing band, which it has to fill all round: a thin ring just outside the band's wall,
-# half-way along it, must lie wholly inside the insert.
+# Travel of the nut from the modelled position: until the nut's end wall meets the tip of the
+# boss or its thread runs onto the plain neck, whichever comes first. It has to cover the insert
+# moving on into the taper until the shoulder stops it, the noses' NOSE_CLOSE, and 0.5 mm for
+# parts that print short.
+TRAVEL = min(PROUD, BOSS_END + PROUD - NUT_THREAD - NECK_END)
+NEEDED = (S_FRONT - SEAT_START) + NOSE_CLOSE + 0.5
+if TRAVEL < NEEDED:
+    sys.exit(f"enclosure: the nut has {TRAVEL:.1f} mm to go, {NEEDED:.1f} mm needed")
+# Insert and cone plate sit in the seat with SEAT_PLAY around them, and the noses end TOUCH short
+# of their cones: nothing may overlap the base or another part, except the insert in the taper,
+# which it has to fill all round: a thin ring just outside the taper's wall, just behind the
+# insert's lead-in, must lie wholly inside the insert.
 boss_solid = entry_boss() - entry_bore()
-band_zone = Pos(0, 0, S_FRONT - 0.1) * Cylinder(SEAT_R + 2, SEAT_START + BAND_L - S_FRONT + 0.2, align=ZMIN)
-z_ring = SEAT_START + BAND_L / 2
-band_ring = extrude(teardrop(BAND_R + 0.1, z_ring), amount=0.1) - extrude(teardrop(BAND_R, z_ring - 0.1), amount=0.3)
+taper_zone = Pos(0, 0, S_FRONT - 0.1) * Cylinder(SEAT_R + 2, SEAT_START + TAPER_L - S_FRONT + 0.2, align=ZMIN)
+z_ring = S_FRONT + LEAD + 0.1
+r_ring = TAPER_IN_R + TAPER_SLOPE * (z_ring + 0.05 - SEAT_START)  # the taper's wall at the ring's far side
+taper_ring = extrude(teardrop(r_ring + 0.1, z_ring), amount=0.05) - extrude(teardrop(r_ring, z_ring - 0.1), amount=0.25)
 for pattern in PATTERNS:
     soft, stiff = insert(pattern), plates(pattern)
-    for name, a, b in [("insert", soft - band_zone, boss_solid)] + [("stiff part", part, boss_solid) for part in stiff] + [("insert", soft, part) for part in stiff]:
+    for name, a, b in [("insert", soft - taper_zone, boss_solid)] + [("stiff part", part, boss_solid) for part in stiff] + [("insert", soft, part) for part in stiff]:
         touch = a & b
         if touch is not None and touch.volume > 1e-3:
             sys.exit(f"enclosure: a {pattern} {name} overlaps by {touch.volume:.3f} mm3")
-    gap = band_ring - soft
+    gap = taper_ring - soft
     if gap is not None and gap.volume > 1e-3:
-        sys.exit(f"enclosure: a {pattern} insert leaves {gap.volume:.3f} mm3 of the sealing band's wall untouched")
+        sys.exit(f"enclosure: a {pattern} insert leaves {gap.volume:.3f} mm3 of the taper's wall untouched")
     squeezed = (soft & boss_solid).volume
-    print(f"enclosure: {pattern} insert squeezed by the sealing band: {squeezed:.1f} mm3")
-print(f"enclosure: nut travel {TRAVEL:.1f} mm from touching, about {CLOSE} mm of it to press the rings; insert and cone plate clear of the boss and of each other")
+    print(f"enclosure: {pattern} insert squeezed by the taper: {squeezed:.1f} mm3")
+print(f"enclosure: nut travel {TRAVEL:.1f} mm from the model, {NEEDED:.1f} mm needed; insert and cone plate clear of the boss and of each other")
 nuts = [entry_frame(x) * one_nut for x, _ in ENTRIES]
 cone_plates = [entry_frame(x) * w for x, p in ENTRIES for w in plates(p)]
 inserts = [entry_frame(x) * insert(p) for x, p in ENTRIES]
