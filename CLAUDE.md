@@ -156,6 +156,11 @@ first.
 - Every rating used in a design decision (voltage, current, temperature, surge) is read from the
   part's datasheet and cited with document and page or table. A number from memory is unverified.
 - Describe changes with past tense for the old behaviour and present tense for the new.
+- After an enclosure change, export the STL files first (`make enclosure BOARD=<board>`) and tell
+  the owner they are ready to print; run the slower checks (`make collide`, `make all`)
+  afterwards and report their result separately. Name every STL file and whether it changed since
+  the last version handed over, so the owner knows which parts to reprint and which prints still
+  hold.
 
 ### Lessons learned
 
