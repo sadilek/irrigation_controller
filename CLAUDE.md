@@ -272,6 +272,10 @@ first.
   only at their tip held two valve wires somewhat (owner, 2026-12-03). To turn the lengthwise push
   into pressure on the cable, the lip needs a close sleeve around it: then it is a stuffing box on
   the small face of the lip, several times the pressure of one on the whole insert.
+- **A valid solid can still export an open mesh.** The boss's neck and its lofted thread met face
+  to face; build123d called the union valid, the STL had a seam of open edges, and the slicer
+  dropped layers of the test piece (owner, 2026-12-04). Let solids that are fused overlap instead
+  of touching; `boards/valve-node/enclosure.py` checks every printed STL for open edges.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.

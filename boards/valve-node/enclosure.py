@@ -234,8 +234,12 @@ def entry_frame(x: float) -> Location:
 
 def entry_boss():
     """What an entry adds to the wall (in the entry's frame), with a flat underside."""
-    neck = Cylinder(THREAD_D / 2, NECK_END, align=ZMIN)
-    boss = neck + Pos(0, 0, NECK_END) * external_thread(THREAD_D, BOSS_END - NECK_END)
+    # The thread starts one pitch inside the neck, which is 0.2 mm wider than the thread: with the
+    # two meeting face to face at NECK_END, the printed mesh had a seam of open edges there, and
+    # the slicer dropped layers of the test piece (owner, 2026-12-04). The nut's thread is too
+    # narrow to pass onto the neck either way.
+    neck = Cylinder(THREAD_D / 2 + 0.2, NECK_END, align=ZMIN)
+    boss = neck + Pos(0, 0, NECK_END - PITCH) * external_thread(THREAD_D, BOSS_END - NECK_END + PITCH)
     return boss - Pos(0, -FLAT_R - 10, -1) * Box(THREAD_D + 2, 20, BOSS_END + 2, align=ZMIN)
 
 
@@ -645,6 +649,26 @@ if not args.lid_drop:
     for name, part in PRINT.items():
         bb = part.bounding_box()
         export_stl(Pos(-bb.center().X, -bb.center().Y, -bb.min.Z) * part, str(BUILD / "print" / f"{name}.stl"), tolerance=0.03, angular_tolerance=0.3)
+    # A valid solid can still give a mesh with open edges where two faces meet; a slicer then drops
+    # layers (the test piece of 2026-12-04). Every edge of a closed mesh belongs to an even number of
+    # triangles: two, or four where two surfaces touch along a line, as at 14 edges of the nut's
+    # thread loft, which have printed well since 2026-11-16. An edge of one triangle is open.
+    import numpy as np  # noqa: E402
+
+    open_meshes = []
+    for name in PRINT:
+        raw = (BUILD / "print" / f"{name}.stl").read_bytes()
+        count = int(np.frombuffer(raw[80:84], dtype="<u4")[0])
+        tris = np.frombuffer(raw[84:84 + 50 * count], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"]
+        _, index = np.unique(np.round(tris.reshape(-1, 3), 4), axis=0, return_inverse=True)
+        faces = index.reshape(-1, 3)
+        edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
+        _, uses = np.unique(edges, axis=0, return_counts=True)
+        if (uses % 2).any():
+            open_meshes.append(f"{name} ({int((uses % 2).sum())} edges)")
+    if open_meshes:
+        sys.exit("enclosure: printed parts with open meshes: " + ", ".join(open_meshes))
+    print(f"enclosure: all {len(PRINT)} printed meshes closed")
     print(f"enclosure: {len(assembly)} STEP files -> build/{HERE.name}/enclosure/, {len(PRINT)} STL files -> build/{HERE.name}/print/")
 
 outer = base.bounding_box()

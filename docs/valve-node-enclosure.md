@@ -425,6 +425,7 @@ support at both places, and it did not come off.
 | Check | Result |
 |---|---|
 | Every part is a valid solid | `enclosure.py` stops otherwise |
+| Every printed STL is a closed mesh | `enclosure.py` stops if an edge belongs to an odd number of triangles. The boss's smooth neck and its thread first met face to face at the neck's end; the mesh had an open seam there (62 edges on `entry-test`, 12 on `base`) and the slicer dropped layers of the test piece (2026-12-04). The neck is now 0.2 mm wider than the thread, and the thread starts one pitch inside it |
 | Populated board (STEP from the layout) against every part (`make collide BOARD=valve-node`) | no overlap |
 | The same with the lid lowered by 8 mm into the jacks (`make selftest`) | overlap reported, as it must be |
 | The same with the pockets of the board supports filled (`make selftest`) | overlap with the pins of all four connectors reported, as it must be |
