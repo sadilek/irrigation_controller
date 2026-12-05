@@ -36,7 +36,8 @@ both boards (`make all BOARD=valve-node`, about two minutes). The valve node's f
 and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-node-firmware.md));
 the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the serial port in RS-485
 mode and the address switch are verified, and the bus test passes except for the monitor, which
-needs 24 VAC; the valves and the monitor at 24 VAC and the watchdog reset are next. The printed
+needs 24 VAC. Since 2026-12-05 the first node is installed behind the existing controller: Home
+Assistant switches its valve and the monitor reports it at 24 VAC; the watchdog reset is next. The printed
 cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
 insert into a cork-like taper and thin noses into sleeves, one after the other so that both carry the same force
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
@@ -281,6 +282,15 @@ first.
   to face; build123d called the union valid, the STL had a seam of open edges, and the slicer
   dropped layers of the test piece (owner, 2026-12-04). Let solids that are fused overlap instead
   of touching; `boards/valve-node/enclosure.py` checks every printed STL for open edges.
+- **A missing Modbus node can starve the ones that answer.** ESPHome 2026.7 waits 2000 ms for
+  each response, pauses 600 ms before each request and retries 4 times, and probes an offline node
+  on every update. With nodes 2 to 4 configured but not connected, node 1 was polled less than
+  once a minute, its 60 s bus-loss timeout closed the valve, and the owner saw "online" and a
+  valve that did not switch (2026-12-05). The controller's settings are in
+  [`docs/bus-protocol.md`](docs/bus-protocol.md#controller). The controller is an ESP8266, whose
+  ESPHome toolchain needs Rosetta on Apple silicon; without it, compile in the
+  `ghcr.io/esphome/esphome` Docker image of the same version and upload with
+  `esphome upload --file`.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.

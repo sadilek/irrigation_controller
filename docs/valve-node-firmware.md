@@ -8,7 +8,9 @@ the firmware specification announced there.
 Status: written and tested on the computer against a simulated bus. The first board was
 programmed on 2026-11-27: fuses, clock, timer, the serial port in RS-485 mode, the address switch
 and the two LED patterns without a controller work on the chip, and the bus test passes against it
-except for the monitor, which needs 24 VAC.
+except for the monitor, which needs 24 VAC. Since 2026-12-05 the first node is installed behind
+the existing controller: Home Assistant opens and closes its valve, and the monitor reports both
+states.
 [What only the hardware can show](#what-only-the-hardware-can-show) lists what the first board has
 shown and what it still has to show.
 
@@ -238,8 +240,8 @@ For the bring-up of the first board, in this order. The first board was programm
 | Fuses: watchdog period and lock, brown-out level, oscillator | Written by the programmer; read them back once | Fuse bytes read back as written, 2026-11-27. The watchdog's behaviour is the next row |
 | A watchdog reset closes the valves and shows as 8 in register 12 | The firmware reads the reset flags first thing and clears them | Open |
 | Address switch polarity and order: switch 1 is the lowest bit, "on" is 1 | Follows from the schematic, not tried | Verified, 2026-11-27: switch 1 is the lowest bit, "on" is 1 |
-| Monitor levels: the pin goes low at each peak with the valve closed and stays high with the valve open | Depends on the optocoupler's current transfer and the internal pull-up (see [`valve-node-schematic.md`](valve-node-schematic.md), deviation 3). If the low pulse is too short for the main loop to catch, the pin gets a pin-change interrupt | Open |
-| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) | First half done, 2026-11-27, with a USB RS485 adapter (row "The serial port"). Behind the existing controller: open |
+| Monitor levels: the pin goes low at each peak with the valve closed and stays high with the valve open | Depends on the optocoupler's current transfer and the internal pull-up (see [`valve-node-schematic.md`](valve-node-schematic.md), deviation 3). If the low pulse is too short for the main loop to catch, the pin gets a pin-change interrupt | Verified on the installed first node, 2026-12-05, with 24 VAC and the solenoid connected: register 5 read 0 with the valve closed, 1 for the 90 s it was open, and 0 again after closing |
+| Bus test against the board with the existing controller disconnected, then the node behind the existing controller | The controller's timing is not recorded ([`bus-protocol.md`](bus-protocol.md#open-points)) | First half done, 2026-11-27, with a USB RS485 adapter (row "The serial port"). Behind the existing controller: works since 2026-12-05, after the controller's response timeout and request spacing were set ([`bus-protocol.md`](bus-protocol.md#controller)); with ESPHome's defaults the missing nodes 2 to 4 kept node 1 from being polled within its 60 s bus-loss timeout |
 | LED patterns | Seen only as register logic so far | Fast blinking (5 Hz, switch at 0) and slow blinking (1 Hz) verified, 2026-11-27. The two patterns with a controller are open |
 
 ## Open points

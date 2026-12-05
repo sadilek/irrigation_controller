@@ -144,9 +144,26 @@ Example frames (hex, checksum included):
 | Valve command | function 6, sent when the switch changes, not on the next poll | ESPHome `modbus_controller` switch |
 | Offline detection | per node, exposed to Home Assistant as "Controller *n* offline" | ESPHome `get_module_offline()` |
 
-The staggered intervals keep the four polls from always falling on the same instant. Response
-timeout, retries and the pause between two requests are ESPHome defaults; they depend on the
-installed ESPHome version, which is not recorded. See [Open points](#open-points).
+The staggered intervals keep the four polls from always falling on the same instant.
+
+Response timeout, retries and the pause between two requests are set in the controller's
+configuration since 2026-12-05. Before, they were ESPHome's defaults, which in ESPHome 2026.7 and
+2026.8 are a wait of 2000 ms for each response (`send_wait_time`), a pause of 600 ms before each
+request (`turnaround_time`) and 4 retries (`max_cmd_retries`), and an offline node was probed again
+on every update (`offline_skip_updates: 0`). With only node 1 connected, each missing node cost up
+to 13 s per poll; node 1 was polled less often than once a minute, so the new node's bus-loss
+timeout closed its valve, and a valve switched on in Home Assistant did not stay open. The settings
+now:
+
+| Setting | Value | Why |
+|---|---|---|
+| `send_wait_time` | 200 ms | A node answers 3.65 ms after the request; reading one register takes 7 ms on the wire |
+| `turnaround_time` | 20 ms | Well above the 3.65 ms a node needs to see the end of the previous frame |
+| `max_cmd_retries` | 2 | A missing node costs three requests, about 0.7 s, before it is marked offline |
+| `offline_skip_updates` | 11 | An offline node is probed about once a minute, not on every update |
+
+Verified on 2026-12-05 with node 1 alone on the bus and nodes 2 to 4 configured but missing:
+node 1 is read every 5 s, and its valve stayed open for 90 s until it was switched off.
 
 ### Node (generation 2)
 
@@ -180,6 +197,5 @@ waits for each response never does.
 |---|---|
 | Polarity of the RS485 pair | Measure the idle bus and note which wire is positive against the other, then match that to the pin names in the new transceiver's datasheet. The letters alone do not settle it. The valve node has brown on pin A and no way to swap on the board; a reversed pair is swapped at the controller's terminals or in the plug. |
 | Termination and bias on the existing bus | A spare module was measured on 2026-11-15. Left open: whether the terminator is bridged on the controller's module; see [`existing-system.md`](existing-system.md#rs485-adapter-module). |
-| Controller response timeout, retries, request spacing | Record the ESPHome version when the controller is next built, or capture the bus with a USB RS485 adapter. |
 | Registers of the three generation-1 nodes | Their source is not available. Read registers 0 to 9 of each generation-1 node with `mbpoll`; an exception 2 marks the end of the map. |
 | The value 0xFFFF for "on" | Follows from the ESPHome source (`dev` branch, 2026-11-14), not from a capture. Confirm by reading register 0 while a valve is open. |
