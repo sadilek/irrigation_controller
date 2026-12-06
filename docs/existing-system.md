@@ -119,7 +119,7 @@ was found.
 - Open-circuit voltage, regulation and the kind of overload protection are not known.
 - The baseline for the new controller, to feed valves, bus supply and controller from this one
   transformer, does not fit: a holding valve leaves 3 VA for everything else. The controller
-  specification has to size a new transformer.
+  specification sizes a new transformer ([`controller-spec.md`](controller-spec.md#transformer)).
 
 ## Cable
 
@@ -220,7 +220,8 @@ drives only one level, against the bias. 680 Ω to 1 kΩ is the sensible range. 
 measurement counts, not the formula. At 3.3 V instead of 5 V everything scales by two thirds:
 1 kΩ then gives only about 190 mV, so take 680 Ω.
 
-The new controller brings termination and bias of its own; its specification sets them.
+The new controller brings termination and bias of its own; its specification sets them
+([`controller-spec.md`](controller-spec.md#rs485)).
 
 ## Valves
 

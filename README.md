@@ -132,7 +132,8 @@ places every order.
   controller, nothing left to solder by hand) awaits sign-off of schematic and
   layout. The enclosure had a first test print; nothing is ordered yet, and no real board exists. The firmware is not written
   yet.
-- **Controller:** not designed yet. Until it is, the new nodes run with the existing controller.
+- **Controller:** specified ([`docs/controller-spec.md`](docs/controller-spec.md)), awaiting
+  sign-off; no schematic yet. Until it exists, the new nodes run with the existing controller.
 
 ## Quick start
 
@@ -160,6 +161,7 @@ KiCad 10 without any of the tools above.
 | How does the enclosure seal, and how is it printed? | [`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md) |
 | Where do the parts sit, how is 24 V AC kept from the logic, what does an order cost? | [`docs/valve-node-layout.md`](docs/valve-node-layout.md) |
 | What does the valve node do on the bus, and how is its firmware built and tested? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
+| What does the controller have to do, how is it powered and protected, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
 | How do I add a part and map it to a JLCPCB part number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what? | [`docs/license.md`](docs/license.md) |
 | Rules and conventions for agents and contributors | [`CLAUDE.md`](CLAUDE.md) |

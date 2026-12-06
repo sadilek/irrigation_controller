@@ -41,6 +41,9 @@ Assistant switches its valve and the monitor reports it at 24 VAC; the watchdog 
 cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
 insert into a cork-like taper and thin noses into sleeves, one after the other so that both carry the same force
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
+The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md),
+2026-12-06) that waits for the owner's sign-off, its first hold point; it has no board directory
+yet.
 
 ## Rules that are not negotiable
 
@@ -116,6 +119,7 @@ first.
 | What does the valve node's enclosure look like, how does it seal, where do outline and connector positions come from? | [`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md) |
 | Where do the valve node's parts sit, how is 24 VAC kept from the logic, what does an order cost, how is the fit tried? | [`docs/valve-node-layout.md`](docs/valve-node-layout.md) |
 | What does the valve node do on the bus, which registers are new, how is the firmware built, tested and programmed? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
+| What does the controller have to do, how is it powered from 24 VAC, what protects it, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
 | Why Zener and not KiCad files? | [`docs/toolchain.md`](docs/toolchain.md) "Schematic format" |
 | How do I add a part and map it to an LCSC number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what, and what blocks publication? | [`docs/license.md`](docs/license.md) |
@@ -294,3 +298,14 @@ first.
 - **No renderer is installed for build123d.** Pictures of an enclosure come from
   `tools/render3d.py` (numpy and Pillow, both already there). build123d's own `tessellate()`
   stops at a face the mesher left empty; the renderer meshes through OCP and skips it.
+- **Reading the JLCPCB catalogue and LCSC datasheets from a script.** The catalogue search of
+  jlcpcb.com answers a JSON request (POST to
+  `/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList` with `keyword`,
+  `currentPage`, `pageSize`) with stock, price tiers, class and the datasheet link of each part.
+  An LCSC datasheet link returns a small HTML page whose script redirects to the PDF; fetch that
+  address with an LCSC referer. Some datasheets carry a scrambled text layer (Hongfa relay, MDD
+  rectifier): `pdftotext` returns nonsense, so render the page (`pdftoppm -png`) and read the
+  picture. A part without a readable datasheet is not a part to base a rating on; pick another.
+- **Check a module's lifecycle status, not only its stock.** The ESP32-C3-MINI-1-N4 had 18,000
+  pieces at JLCPCB and is marked "not recommended for new designs" in Espressif's datasheet
+  (v2.2, p. 3); the H4X variant is the recommended one that was in stock (2026-12-06).

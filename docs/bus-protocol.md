@@ -195,7 +195,7 @@ waits for each response never does.
 
 | Point | How to close it |
 |---|---|
-| Polarity of the RS485 pair | Measure the idle bus and note which wire is positive against the other, then match that to the pin names in the new transceiver's datasheet. The letters alone do not settle it. The valve node has brown on pin A and no way to swap on the board; a reversed pair is swapped at the controller's terminals or in the plug. |
+| Polarity of the RS485 pair | Measure the idle bus and note which wire is positive against the other, then match that to the pin names in the new transceiver's datasheet. The letters alone do not settle it. The valve node has brown on pin A and no way to swap on the board; a reversed pair is swapped at the controller's terminals or in the plug. The new controller's jack is wired like the nodes' ([`controller-spec.md`](controller-spec.md#rs485)). |
 | Termination and bias on the existing bus | A spare module was measured on 2026-11-15. Left open: whether the terminator is bridged on the controller's module; see [`existing-system.md`](existing-system.md#rs485-adapter-module). |
 | Registers of the three generation-1 nodes | Their source is not available. Read registers 0 to 9 of each generation-1 node with `mbpoll`; an exception 2 marks the end of the map. |
 | The value 0xFFFF for "on" | Follows from the ESPHome source (`dev` branch, 2026-11-14), not from a capture. Confirm by reading register 0 while a valve is open. |

@@ -206,7 +206,8 @@ owner dropped it so that no node needs soldering, and termination belongs at the
 The existing controller module, which stays for now, carries a 120 Ω terminator that is across the
 bus only if its pad R0 is bridged; on a spare module it is not
 ([`existing-system.md`](existing-system.md#rs485-adapter-module)). The new controller brings its
-own 120 Ω terminator and bias; its specification sets them. For the signal the terminator does no
+own 120 Ω terminator and bias; its specification sets them
+([`controller-spec.md`](controller-spec.md#rs485)). For the signal the terminator does no
 harm either way; for the idle level it matters.
 
 Idle level. The existing controller module drives only one level and leaves the other to its bias
@@ -390,7 +391,8 @@ is still below D4's highest clamp level. Both have to come together, a short tha
 and a large surge before it is repaired; no 1812 part with 0.5 A hold and more than 72 V was found
 at JLCPCB (2026-11-16).
 
-One requirement goes to the controller specification. The 24 VAC supply must not be able to
+One requirement goes to the controller specification
+([`controller-spec.md`](controller-spec.md#transformer)). The 24 VAC supply must not be able to
 deliver more than the triac's surge rating into a short at a node. The triac withstands 30 A for
 one mains cycle, and F2 needs 0.15 s at 8 A. The present 8 VA transformer cannot come close. A
 larger replacement gets a fuse at the controller.
@@ -703,7 +705,7 @@ Weaknesses and open points from [`existing-system.md`](existing-system.md) and
 | Software serial on an RC oscillator | Hardware USART; oscillator within ±2 % and corrected per chip. |
 | One firmware build per node | Address switch. |
 | Relay coil current over the cable | No relay. One open valve costs 16 mA. Far node at 10.8 V in today's configuration where the old design reached about 6 V. |
-| 8 VA transformer | The node takes nothing from 24 VAC except the valve's own current and about 0.04 VA per connected valve for monitor and snubber. Sizing the replacement is part of the controller specification. This page hands over one requirement: limit the short-circuit current, see [Faults on the 24 VAC side](#faults-on-the-24-vac-side). |
+| 8 VA transformer | The node takes nothing from 24 VAC except the valve's own current and about 0.04 VA per connected valve for monitor and snubber. Sizing the replacement is part of the controller specification ([`controller-spec.md`](controller-spec.md#transformer)). This page hands over one requirement: limit the short-circuit current, see [Faults on the 24 VAC side](#faults-on-the-24-vac-side). |
 | Transformer open-circuit voltage unknown | The node tolerates up to 33.9 V RMS. A measurement above 33 V changes one TVS. |
 | Cable is copper-clad aluminium, 26 Ω loop estimated | The 12 V budget holds with the estimate. For the valves the node adds about 1 V of drop that a relay did not have; tested first on the first board. If the far valve does not pull in, the spare pair can double the 24 VAC pair through two solder jumpers on each node. That gives up the branch reserve, so it is the owner's call at that point. |
 | Aluminium strands break and corrode | RJ45 plugs for solid wire cut into the conductor and need no re-tightening; the cable entry is the strain relief; sealed enclosure. |
