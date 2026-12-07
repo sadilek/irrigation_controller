@@ -46,8 +46,9 @@ most 6 boxes.
 - Termination and bias: the adapter modules carry 4.7 kΩ bias resistors and a 120 Ω terminator
   that is across the bus only if a pad on the module is bridged; see
   [`existing-system.md`](existing-system.md#rs485-adapter-module). The new valve nodes carry
-  neither; termination and bias sit at the controller only
-  ([`existing-system.md`](existing-system.md#bias-at-the-controller)).
+  neither; the bias sits at the controller only
+  ([`existing-system.md`](existing-system.md#bias-at-the-controller)). The new controller has a
+  bias and no terminator ([`controller-spec.md`](controller-spec.md#rs485)).
 
 ## Serial settings
 

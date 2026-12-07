@@ -190,7 +190,8 @@ Which transceiver the modules carry, and from which supply voltage, is not known
 
 What it means for the new bus is in
 [`valve-node-spec.md`](valve-node-spec.md#rs485), "Idle level". The new nodes carry neither
-termination nor bias; both belong at the controller.
+termination nor bias; the bias belongs at the controller, and so does a terminator where the bus
+has one.
 
 ### Bias at the controller
 
@@ -220,7 +221,7 @@ drives only one level, against the bias. 680 Ω to 1 kΩ is the sensible range. 
 measurement counts, not the formula. At 3.3 V instead of 5 V everything scales by two thirds:
 1 kΩ then gives only about 190 mV, so take 680 Ω.
 
-The new controller brings termination and bias of its own; its specification sets them
+The new controller brings a bias of its own and no terminator; its specification sets both
 ([`controller-spec.md`](controller-spec.md#rs485)).
 
 ## Valves

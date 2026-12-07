@@ -49,7 +49,9 @@ Signing this page off accepts these six points. Each one is explained in the sec
 5. **No termination and no bias on any node.** At 9600 baud the cable needs no terminator at the
    node, and each terminator costs supply current. Termination and bias sit at the controller
    only (owner, 2026-11-15, after the layout sign-off). Until then each node had a 120 Ω
-   terminator behind an open solder jumper and two empty bias footprints. See [RS485](#rs485).
+   terminator behind an open solder jumper and two empty bias footprints. The new controller
+   carries a bias and, by the owner's decision of 2026-12-07, no terminator
+   ([`controller-spec.md`](controller-spec.md#rs485)). See [RS485](#rs485).
 6. **The bus connects through two RJ45 jacks, not screw terminals** (owner's proposal,
    2026-11-14). Both jacks sit on one short edge, the valve terminals on the opposite one. The
    cable entries are sealed with printed split inserts, so a crimped plug does not have to pass
@@ -172,7 +174,8 @@ For the whole cable, with the 26 Ω loop resistance estimated in
 
 The first three cases leave at least 1.5 V above the 8.3 V the node needs. The last case does not,
 and it is the reason for decision 5: with no terminator on the nodes, the fourth line becomes
-99 mA and 9.4 V. The real cable is shorter than 100 m and the nodes are spread along it, so the
+99 mA and 9.4 V. With the new controller, which has no terminator either, it is about 70 mA and
+10.2 V ([`controller-spec.md`](controller-spec.md#rs485)). The real cable is shorter than 100 m and the nodes are spread along it, so the
 real drop is roughly half of each figure. The old nodes pulled the supply down to about 6 V with
 one relay energised (owner's calculation).
 
@@ -182,7 +185,7 @@ one relay energised (owner's calculation).
 |---|---|---|
 | Transceiver | THVD2410DR, SOIC-8, at 5 V | Bus pins withstand ±70 V, receiver works over ±25 V common mode, 1/8 unit load, fail-safe receiver, thermal shutdown, driver enable with internal pull-down (TI SLLSF20B, p. 1, 3 and 4) |
 | TVS | PSM712-LF-T7, SOT-23, at the jacks | Stand-off 7 V and 12 V, clamps at 30 V with 30 A and at 17 V with 34 A, 600 W for 8/20 µs (ProTek 05094.R8, p. 2) |
-| Termination | None on the node; 120 Ω at the controller | |
+| Termination | None on the node, none on the new controller | |
 | Bias | None on the node; at the controller | |
 
 Why this transceiver and not a standard one. The TVS limits a surge to 30 V. A standard
@@ -205,9 +208,9 @@ termination. Each terminator costs about 30 mA while a node transmits. The node 
 owner dropped it so that no node needs soldering, and termination belongs at the controller end.
 The existing controller module, which stays for now, carries a 120 Ω terminator that is across the
 bus only if its pad R0 is bridged; on a spare module it is not
-([`existing-system.md`](existing-system.md#rs485-adapter-module)). The new controller brings its
-own 120 Ω terminator and bias; its specification sets them
-([`controller-spec.md`](controller-spec.md#rs485)). For the signal the terminator does no
+([`existing-system.md`](existing-system.md#rs485-adapter-module)). The new controller brings a
+bias and no terminator ([`controller-spec.md`](controller-spec.md#rs485)); until 2026-12-07 this
+page announced a 120 Ω terminator there, which the owner dropped to keep the drive current small. For the signal the terminator does no
 harm either way; for the idle level it matters.
 
 Idle level. The existing controller module drives only one level and leaves the other to its bias

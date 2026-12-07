@@ -3,7 +3,8 @@
 What the controller board has to do, how it is built and why. This is the first of three hold
 points for the board. The schematic does not start before the owner signed this page off.
 
-Status: written on 2026-12-06, waiting for the owner's sign-off.
+Status: written on 2026-12-06, waiting for the owner's sign-off. On 2026-12-07 the owner dropped
+the 120 Ω terminator the first version had; see [RS485](#rs485).
 
 The controller sits in a dry shed at the near end of the buried cable. It replaces the D1 Mini, the
 USB supply, the step-up converter and the RS485 module described in
@@ -34,8 +35,8 @@ Signing this page off accepts these six points. Each one is explained in the sec
    cable carries no 24 VAC outside watering, and two valves cannot run because one node
    misbehaves. See [24 VAC output](#24-vac-output).
 4. **The bus leaves through one RJ45 jack**, wired like the jacks of the valve nodes. The cable's
-   end in the shed, on screw terminals today, gets a plug. Termination and bias are fixed on the
-   board, without jumpers. See [RS485](#rs485) and [Outline and connectors](#outline-and-connectors).
+   end in the shed, on screw terminals today, gets a plug. The bias is fixed on the board, without
+   jumpers; the bus has no terminator. See [RS485](#rs485) and [Outline and connectors](#outline-and-connectors).
 5. **ESP32-C3 module, programmed through a USB-C socket on the board.** The chip has USB built
    in, so the board needs no USB serial chip and no adapter. See
    [Module and pin assignment](#module-and-pin-assignment).
@@ -51,7 +52,7 @@ Signing this page off accepts these six points. Each one is explained in the sec
 | C2 | Powered from the 24 VAC transformer alone: no USB supply, no step-up converter | Baseline |
 | C3 | Feeds the 12 V pair for six nodes with one valve open, with a margin of two | Baseline, [`valve-node-spec.md`](valve-node-spec.md#current-budget-on-the-12-v-pair) |
 | C4 | Passes 24 VAC to the cable for one valve: 0.37 A at switch-on, 0.21 A holding | [`existing-system.md`](existing-system.md#valves) |
-| C5 | Terminates and biases the bus; the nodes do neither | [`valve-node-spec.md`](valve-node-spec.md#rs485) |
+| C5 | Biases the bus; the nodes do not, and nothing terminates it | [`valve-node-spec.md`](valve-node-spec.md#rs485) |
 | C6 | Limits the current the 24 VAC supply can deliver into a short at a node to less than 30 A, the triac's surge rating | [`valve-node-spec.md`](valve-node-spec.md#faults-on-the-24-vac-side) |
 | C7 | Survives induced surges on the buried cable without a part that wears out | Plan |
 | C8 | A short on the cable, on any pair, damages nothing and ends by itself when the short is removed | Bus fault of 2026-11 |
@@ -84,12 +85,12 @@ room, and running the valves without the transformer.
                   ┌─────────────┐         │                          │         │          │
    USB-C, 5 V ───►│ converter 2 │◄────────┘         GND ─────────────┴─────────┤ GND      │
                   └──────┬──────┘                                              │          │
-                         │ 3.3 V                    390 Ω to 3.3 V             │          │
+                         │ 3.3 V                     1 kΩ to 3.3 V             │          │
                   ┌──────┴──────┐     ┌─────────────┐   │                      │          │
    USB-C data ────┤ ESP32-C3    ├─────┤ RS485       ├───┴──┬───────────────────┤ A        │
-   2 buttons ─────┤ module      │     │ transceiver ├───┬──┼──── 120 Ω ────────┤ B        │
+   2 buttons ─────┤ module      │     │ transceiver ├───┬──┼───────────────────┤ B        │
    3 LEDs ────────┤ Wi-Fi       │     └─────────────┘   │  TVS D6              │          │
-   2 voltages ────┤             │                   390 Ω to GND               │ spare ×2 │
+   2 voltages ────┤             │                    1 kΩ to GND               │ spare ×2 │
                   └─────────────┘                                              └──────────┘
 ```
 
@@ -171,11 +172,11 @@ Why that is acceptable, against the three reasons the node gives for its isolati
   against each other, and nothing would define the voltage across that barrier.
 - A fault on the 24 VAC side reaching the bus. This is what the tie costs. If water joins a
   24 VAC wire to a bus wire in a valve box, current now flows, with a DC part, driven by up to 45 V
-  through whatever the water conducts. The bus stands it. Its terminator and bias are a few
-  hundred ohms,
-  the transceivers withstand 70 V, and the node's jacks and the cable carry the same voltage
-  between neighbouring contacts already. The relay of decision 3 limits it to the hours a valve
-  is open.
+  through whatever the water conducts. Nothing on the bus is damaged by it. The
+  transceivers withstand 70 V, and the node's jacks and the cable carry the same voltage between
+  neighbouring contacts already. The bus can stop working while the leak lasts. A leak of less
+  than about 14 kΩ onto wire B lifts it by more than the idle level of 3 V
+  ([RS485](#rs485)). The relay of decision 3 limits all of this to the hours a valve is open.
 
 In the jack the 24 VAC contacts lie next to the +12 V contact, as on the node. Between them are
 at most 45 V; the jack is rated 125 V AC and tested with 1000 V AC between contacts (Amphenol
@@ -225,8 +226,8 @@ this size; the parts are rated 5000 h at 105 °C and will see 60 °C at most.
 
 Why 13 V and not 12 V. Between the converter and the jack lie the diode D3 and the fuse F3, which
 together drop 0.2 to 1.0 V depending on load and on the fuse's resistance (0.35 to 5 Ω). With 13 V
-on the rail the jack carries between 12.0 and 12.8 V, and the far node of the valve node's budget
-keeps the 9.4 V calculated there. The nodes stand off 15 V.
+on the rail the jack carries between 12.0 and 12.8 V, the 12 V the valve node's budget assumes.
+The nodes stand off 15 V.
 
 Why two stages. The 3.3 V converter runs from 13 V, where small, cheap parts exist; a second
 100 V converter would cost more than the rest of the supply. Its price is that a failure of U1
@@ -247,15 +248,15 @@ On the 13 V rail:
 |---|---|---|---|
 | Bus: six nodes, one valve open | 64 mA | 200 mA, the hold current of fuse F3 | [`valve-node-spec.md`](valve-node-spec.md#current-budget-on-the-12-v-pair) |
 | Relay coil, 360 Ω, while a valve is open | 36 mA | 36 mA | Hongfa HF115F, p. 1 |
-| 3.3 V converter, for the module: 84 mA receiving, 350 mA in a transmit burst; transceiver 2.4 mA, bias 3.7 mA, LEDs 6 mA | 32 mA | 105 mA | Espressif ESP32-C3-MINI-1 v2.2, table 6-4, p. 22; TI SLLSF20B, 6.7, p. 6 |
+| 3.3 V converter, for the module: 84 mA receiving, 350 mA in a transmit burst; transceiver 2.4 mA, LEDs 6 mA | 32 mA | 105 mA | Espressif ESP32-C3-MINI-1 v2.2, table 6-4, p. 22; TI SLLSF20B, 6.7, p. 6 |
 | **Sum** | **0.13 A, 1.7 W** | **0.34 A, 4.5 W** | |
 
 The largest case is half of what U1 delivers. From the reservoir that is 2 W typically and 5.2 W
 at most; the converters' efficiencies (85 % and 88 %) are assumed until measured. The module's
 average current depends on how much it transmits; 100 mA is assumed.
 
-Six nodes with one valve open draw a third of what F3 holds, and half of it while a node
-answers into the terminator (99 mA). That is the margin of requirement C3.
+Six nodes with one valve open draw 64 mA, about 70 mA while a node answers. That is a third of
+what F3 holds, and more than the margin requirement C3 asks for.
 
 ## 24 VAC output
 
@@ -328,7 +329,7 @@ Path: 13 V rail, diode D3, fuse F3, TVS D5 to ground, jack.
 | Part | Choice | What the datasheet says | Why |
 |---|---|---|---|
 | D3 | SS14 | See [Converters](#converters) | A surge on the +12 V wire that D5 clamps at 24.4 V cannot push current back into the 13 V rail and through it into the 3.3 V converter |
-| F3 | mSMD020-60V, the part every node uses as F1 | Holds 0.20 A at 25 °C and 0.14 A at 60 °C, trips at 0.40 A, within 0.02 s at 8 A, 0.35 to 5 Ω (Techfuse mSMD020-60V, p. 2) | A short on the 12 V pair, or a shorted D5, leaves the rail and the logic running. Six nodes draw 0.10 A at most. More than eight nodes need the next size |
+| F3 | mSMD020-60V, the part every node uses as F1 | Holds 0.20 A at 25 °C and 0.14 A at 60 °C, trips at 0.40 A, within 0.02 s at 8 A, 0.35 to 5 Ω (Techfuse mSMD020-60V, p. 2) | A short on the 12 V pair, or a shorted D5, leaves the rail and the logic running. Six nodes draw 0.07 A. More than eight nodes need the next size |
 | D5 | SMBJ15A, unidirectional | Stand-off 15 V, breakdown from 16.7 V, clamps at 24.4 V with 24.6 A (Littelfuse SMBJ series, p. 2) | The nodes use the bidirectional type, so that a reversed supply does not short the bus through it. The controller is the supply; a unidirectional part also clamps a negative surge, at one diode drop |
 
 A short on the 12 V pair at the far end of the cable draws 12 V / 26 Ω = 0.46 A, just above
@@ -342,25 +343,37 @@ controller trips F3 within milliseconds; the rail may dip and restart the module
 |---|---|---|
 | U4 | THVD2410DR at 3.3 V, the node's transceiver | Supply 3 to 5.5 V; bus pins withstand ±70 V; at least 1.5 V into 54 Ω over the whole supply range; inputs read 2 V as high; 2.4 mA while listening (TI SLLSF20B, p. 4 to 6) |
 | D6 | PSM712-LF-T7 at the jack, the node's TVS | Clamps at 30 V with 30 A (ProTek 05094.R8, p. 2) |
-| Termination | 120 Ω between A and B, 0.25 W, fixed | |
-| Bias | 390 Ω from A to 3.3 V and 390 Ω from B to ground, fixed | |
+| Termination | None | |
+| Bias | 1 kΩ from A to 3.3 V and 1 kΩ from B to ground, fixed | |
 
 The transceiver and its TVS are the node's, for the node's reason. The TVS limits a surge to 30 V
 and the bus pins withstand 70 V, so no series resistors are needed
 ([`valve-node-spec.md`](valve-node-spec.md#rs485)).
 
-Termination. At 9600 baud the cable does not need a terminator for the signal. It is there for
-the idle level. With 120 Ω across the pair, the bias resistors hold the idle bus with a few
-hundred ohms and not with tens of kilohms, so moisture, the receivers' input currents and noise
-picked up from the 24 VAC pair move it little.
+Termination. There is none, here or on the nodes. One bit at 9600 baud lasts 104 µs, and a
+reflection on 100 m of cable has died out after a few microseconds
+([`valve-node-spec.md`](valve-node-spec.md#rs485)). A 120 Ω terminator would cost every node that
+answers about 35 mA, and it would pull the idle level down so far that the bias would need a few
+hundred ohms and several milliamperes all the time. The first version of this page had one, to
+hold the idle bus with a low resistance; the owner dropped it on 2026-12-07 to keep the power for
+driving the bus small. The bias below holds the idle level higher without it.
 
-Idle level. 3.3 V × 120 Ω / (390 Ω + 120 Ω + 390 Ω) = 0.44 V between A and B, A positive. The
-receivers read everything above 0.2 V as idle (TI SLLSF20B, 6.7, p. 6). Six nodes load each wire
-with 16 kΩ at least, which changes the figure by less than 1 %. The bias costs 3.7 mA.
+Idle level. The six nodes' receivers and the controller's own load each wire with 13.7 kΩ at
+least (96 kΩ each, as counted in the valve node's specification). Wire A then sits at
+3.3 V × 13.7 kΩ / (13.7 kΩ + 1 kΩ) = 3.1 V and wire B at ground: about 3 V between A and B, A
+positive. The receivers read everything above 0.2 V as idle (TI SLLSF20B, 6.7, p. 6). The bias
+costs 0.2 mA.
 
-Load on a node that answers. It drives 120 Ω in parallel with the two bias resistors, 104 Ω;
-the driver is specified for 54 Ω. The valve node's budget counted 35 mA for one terminator and
-that figure stands.
+Why 1 kΩ. A larger value gives nearly the same idle level and less hold. What leaks or couples
+onto a wire has to move it by 3 V against 1 kΩ before a receiver reads a wrong level. With
+4.7 kΩ, the value on the old modules, a sixth of that current is enough. A smaller value costs drive
+current.
+
+Load on a node that answers. Its driver works against the two bias resistors only: about 5 mA
+where a terminator took 35 mA. In the valve node's budget
+([`valve-node-spec.md`](valve-node-spec.md#current-budget-on-the-12-v-pair)) the case "six nodes,
+one valve open, a node answering" falls from 99 mA to about 70 mA, and the far node keeps
+10.2 V and not 9.4 V.
 
 Direction. The module switches the driver on for each request and off after its last bit;
 ESPHome's Modbus component does that on one pin. The pin has a 10 kΩ pull-down, so the driver is
@@ -372,8 +385,7 @@ Polarity. The jack is wired as the nodes' jacks: brown is A. A cable crimped to 
 colour order cannot be wrong. The open point "polarity of the RS485 pair" of
 [`bus-protocol.md`](bus-protocol.md#open-points) ends with the old module.
 
-Neither termination nor bias has a jumper. The controller is at the end of the cable in this
-installation, and a board without options needs no decision at commissioning.
+The bias has no jumper. A board without options needs no decision at commissioning.
 
 ## Protection concept
 
@@ -612,7 +624,7 @@ voltage of the rectifier is from the JLCPCB listing (1.1 V).
 |---|---|---|
 | Powered only from the 24 VAC transformer | Kept, with a new transformer of 40 VA | 8 VA is less than one valve at switch-on |
 | Buck to 12 V | 13 V at the converter, 12.0 to 12.8 V at the jack | Diode and fuse between converter and cable |
-| RS485 transceiver and bias resistors | Also a fixed 120 Ω terminator | The valve nodes carry neither ([`valve-node-spec.md`](valve-node-spec.md), decision 5) |
+| RS485 transceiver and bias resistors | Kept, without a terminator. The valve node's pages had announced a 120 Ω terminator at the controller | At 9600 baud the cable needs none, and it costs each answering node 35 mA (owner, 2026-12-07) |
 | Bus connector not stated | RJ45 jack | As the nodes; one plug, one colour order, a cable tester checks it |
 | No switch in the 24 VAC path | Relay in both wires | Decision 3 |
 | Programming not stated | USB-C socket on the chip's own USB | No adapter, no extra chip |
@@ -634,7 +646,7 @@ node's pages left to the controller.
 | Transformer voltage with one valve open | Measured by the controller and shown in Home Assistant |
 | The 24 VAC supply must not deliver more than 30 A into a short at a node, and a larger transformer gets a fuse at the controller | About 13 A at the transformer's terminals; fuse F2 trips within 0.3 s at 8 A |
 | USB supply and step-up converter for 12 V | One converter from the rectified 24 VAC; 12.0 to 12.8 V at the jack, 0.2 A |
-| Termination and bias on the bus | 120 Ω and 2 × 390 Ω on the board, idle level 0.44 V. The measurement at commissioning and the resistors on the old module's perfboard ([`existing-system.md`](existing-system.md#bias-at-the-controller)) end with the old controller |
+| Termination and bias on the bus | No terminator; 2 × 1 kΩ bias on the board, idle level about 3 V. The measurement at commissioning and the resistors on the old module's perfboard ([`existing-system.md`](existing-system.md#bias-at-the-controller)) end with the old controller |
 | Is R0 bridged on the controller's RS485 module? | The module goes |
 | RS485 polarity | Fixed by the jack: brown is A |
 | RS485 module with automatic direction switching, driving one level only | A transceiver that drives both levels, switched by the module |
