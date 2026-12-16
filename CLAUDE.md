@@ -42,8 +42,8 @@ cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box 
 insert into a cork-like taper and thin noses into sleeves, one after the other so that both carry the same force
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md),
-2026-12-06) that waits for the owner's sign-off, its first hold point; it has no board directory
-yet.
+2026-12-06, reworked after a Codex review on 2026-12-16) that waits for the owner's sign-off, its
+first hold point; it has no board directory yet.
 
 ## Rules that are not negotiable
 
@@ -302,10 +302,17 @@ first.
   jlcpcb.com answers a JSON request (POST to
   `/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList` with `keyword`,
   `currentPage`, `pageSize`) with stock, price tiers, class and the datasheet link of each part.
-  An LCSC datasheet link returns a small HTML page whose script redirects to the PDF; fetch that
-  address with an LCSC referer. Some datasheets carry a scrambled text layer (Hongfa relay, MDD
+  An LCSC datasheet link on `wmsc.lcsc.com` returns a small HTML page whose script redirects to the
+  PDF; fetch that address with an LCSC referer. Links on `www.lcsc.com` give a viewer page
+  instead; the same file name under `wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/` works. Some datasheets carry a scrambled text layer (Hongfa relay, MDD
   rectifier): `pdftotext` returns nonsense, so render the page (`pdftoppm -png`) and read the
   picture. A part without a readable datasheet is not a part to base a rating on; pick another.
 - **Check a module's lifecycle status, not only its stock.** The ESP32-C3-MINI-1-N4 had 18,000
   pieces at JLCPCB and is marked "not recommended for new designs" in Espressif's datasheet
   (v2.2, p. 3); the H4X variant is the recommended one that was in stock (2026-12-06).
+- **Check a fault between two pairs as a circuit, not as a voltage.** The controller's first
+  specification fed the logic from the 24 VAC pair through a rectifier and called a contact between
+  a 24 VAC wire and a bus wire harmless, because every part withstood the voltage. The rectifier
+  closed the circuit, and the current would have burnt the TVS diodes, which stand a surge of a
+  millisecond and no more. Codex found it (2026-12-16). Draw the loop of each fault, name what limits
+  its current, and have a specification reviewed before it goes to the owner.

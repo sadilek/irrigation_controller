@@ -36,8 +36,9 @@ Signing this page off accepts these six points. Each one is explained in the sec
 3. **A relay takes 24 VAC off the cable while no valve is open.** This is an addition to the
    baseline. A valve whose triac has failed short then closes when the controller says so, and the
    cable carries no 24 VAC outside watering. Before a valve opens, the controller checks every
-   connected valve. One faulty valve therefore stops all watering until it is repaired or the owner
-   takes it out of service in Home Assistant. See [24 VAC output](#24-vac-output).
+   connected valve. One faulty valve or silent node therefore stops all watering. It goes on once
+   the fault is repaired, or once the owner has made sure that this valve cannot water and has taken
+   it out of service in Home Assistant. See [24 VAC output](#24-vac-output).
 4. **The bus leaves through one RJ45 jack**, wired like the jacks of the valve nodes. The cable's
    end in the shed, on screw terminals today, gets a plug. The bias is fixed on the board, without
    jumpers; the bus has no terminator. See [RS485](#rs485) and [Outline and
@@ -60,7 +61,7 @@ Signing this page off accepts these six points. Each one is explained in the sec
 | C5 | Biases the bus; the nodes do not, and nothing terminates it | [`valve-node-spec.md`](valve-node-spec.md#rs485) |
 | C6 | A short at a node draws at most 15 A peak through the node's triac until the node's fuse trips. The triac withstands that for about 15 mains cycles | [`valve-node-spec.md`](valve-node-spec.md#faults-on-the-24-vac-side) |
 | C7 | Clamps induced surges on every pair of the buried cable, with parts that do not wear out. No test with a surge generator is planned | Plan |
-| C8 | A single fault in the cable, a short within a pair or a contact between two pairs, closes the valves or leaves them under control and starts no fire. After a short within a pair is removed, the system works again, at the latest after the transformer was off for a minute | Bus fault of 2026-11 |
+| C8 | A single fault in the cable, a short within a pair or a contact between two pairs, closes the valves or leaves them under control and starts no fire. After a short within a pair is removed, the system works again, if need be after the transformer was off for some minutes. A short directly at the controller may weld the relay, which then has to be replaced | Bus fault of 2026-11 |
 | C9 | Never more than one valve commanded open. A second one that opens by a fault is closed within about 3 s. No valve stays open because Home Assistant, the Wi-Fi link or a node failed | [`existing-system.md`](existing-system.md#one-valve-rule-in-home-assistant) |
 | C10 | Assembled completely by JLCPCB, two layers, nothing soldered by hand | `CLAUDE.md` |
 | C11 | The board works from −20 to +50 °C in the shed, up to 60 °C inside its box. The transformer has its own limit, see [Transformer](#transformer) | Shed without heating |
@@ -83,7 +84,7 @@ room, and running the valves without the transformer.
              │ │                  ║                  ║                          │          │
             TVS D1                ╚══ coil ══════════╬═════╗                    │          │
          rectifier BR1                               ║     ║                    │          │
-         300 µF, 18 to 47 V                          ║     ║                    │          │
+         400 µF, 18 to 47 V                          ║     ║                    │          │
                │           ┌─────────────────────────╨┐    ║                    │          │
                └───────────┤ isolated converter U1    ├─12 V─┬─ D3 ─ fuse F3 ─┬─┤ +12 V    │
                            └─────────────────────────╥┘      │              TVS D5         │
@@ -116,8 +117,8 @@ rail where the 8 VA one sits today and is bought by the owner. What it has to de
 |---|---|---|
 | One valve | 5.0 VA holding | 8.9 VA at switch-on |
 | Monitors and snubbers of six valves | 0.3 VA | 0.3 VA |
-| Controller, see [Power budget](#power-budget) | about 4 VA | about 9 VA |
-| **Sum** | **about 9 VA** | **about 18 VA** |
+| Controller, see [Power budget](#power-budget) | about 4 VA | about 11 VA |
+| **Sum** | **about 9 VA** | **about 20 VA** |
 | A second valve open by a fault, for up to 3 s | | + 8.9 VA |
 | The 24 VAC pair shorted at the far end of 100 m of cable: 24 V into 26 Ω | | 22 VA, for as long as the short lasts |
 
@@ -150,27 +151,30 @@ switch closes again by itself is not stated in its datasheet.
 Short-circuit current. Between no load and 1.67 A the checked transformer's voltage falls by 3.5 V,
 so it behaves like 2.1 Ω in series. This is an estimate from its load regulation, not a datasheet
 value. At the 9 VA this system draws it delivers about 26.7 V. Into a short on the board it delivers
-at most 30.3 V / 2.2 Ω = 14 A RMS, through fuse F2.
+at most about 30.3 V / 2.2 Ω = 14 A RMS, with 0.1 Ω for fuse F2 added.
 
-Requirement C6. The node's triac withstands 30 A peak for one mains cycle, 17 A for ten and about
-15 A for fifteen (ST DocID7699 Rev 9, figure 6, p. 4). The node's fuse needs up to 0.15 s at 8 A,
-which is eight cycles. 15 A peak is 10.6 A RMS, so the loop to the nearest node needs 2.9 Ω with the
-checked transformer at mains 10 % high, and 3.1 Ω with the weakest one the table allows. The cable
-adds 0.26 Ω per metre: **the cable to the first node has to be at least 3 m long with the checked
-transformer, 6 m with any other.**
+Requirement C6. The node's triac withstands 30 A peak for one mains cycle, 17 A for ten and about 15
+A for fifteen, starting at 25 °C (ST DocID7699 Rev 9, figure 6, p. 4). The node's fuse needs up to
+0.15 s at 8 A, which is eight cycles. 15 A peak is 10.6 A RMS, so the whole loop of transformer,
+fuse and cable to the nearest node needs at least 2.9 Ω with the checked transformer at mains 10 %
+high, and 3.1 Ω with 33 V. **This is measured at the nearest node before the new transformer feeds
+the cable:** the voltage without load, then with a resistor that draws about 1 A; the difference
+divided by the current is the loop's resistance. By estimate the cable adds 0.26 Ω per metre, so 3
+to 6 m of cable to the first node are enough, twice that if the spare pair is connected in parallel.
+If the loop has less, a longer piece of cable adds what is missing.
 
 What it means for the valves. The old transformer was loaded beyond its 8 VA whenever a valve
 switched on. The new one stays near its no-load voltage, so a far valve sees about 3 V more than the
 nominal 24 V minus the cable's drop. 100 m of cable take about 5.5 V at 0.21 A, so the farthest
-valve holds with about 20 V; the same cable works today with the weaker transformer. At mains 10 %
-high a valve close to the controller sees up to 29 V; Hunter publishes no upper limit ([Open
-points](#open-points)).
+valve holds with about 20 V; the same cable works today with the weaker transformer. With the
+checked transformer, at mains 10 % high, a valve close to the controller sees up to 29 V; Hunter
+publishes no upper limit ([Open points](#open-points)).
 
 The mains side of the transformer is house wiring and not part of this project.
 
 ### One transformer, two isolated sides
 
-A bridge rectifier (BR1) charges a reservoir of 300 µF (C1 to C3). An isolated converter module (U1)
+A bridge rectifier (BR1) charges a reservoir of 400 µF (C1 to C4). An isolated converter module (U1)
 makes 12 V from it for the bus and the relay; a small step-down converter (U2) makes 3.3 V for the
 logic.
 
@@ -181,16 +185,16 @@ the same. U1 is tested with 1600 V DC for one minute between input and output (Y
 
 Why isolate, and not rectify straight into the logic supply. A rectifier without isolation ties the
 logic ground to the 24 VAC pair. The first version of this page did that and called a contact
-between a 24 VAC wire and a bus wire harmless. That was wrong. In the jack and in the plug the
-24 VAC contact 2 lies next to the +12 V contact 3. If the two touch, or a spade cuts the cable,
-current flows from the 24 VAC wire through the TVS diode of the +12 V or bus wire to ground, and
-through the rectifier back to the transformer, on every half-cycle. A TVS diode stands a surge of a
-millisecond, not a continuous current; it would burn, on the controller and on the nodes. With
-isolation the same contact closes no circuit. It takes a second contact, from the other 24 VAC wire
-to the same side, to do damage.
+between a 24 VAC wire and a bus wire harmless. That was wrong. In the jack and in the plug the 24
+VAC contact 2 lies next to the +12 V contact 3. If the two touch, or a spade cuts the cable, current
+flows from the 24 VAC wire through the TVS diode of the +12 V or bus wire to ground, and through the
+rectifier back to the transformer, on every half-cycle. A TVS diode stands a surge of a millisecond,
+not a continuous current; it would burn, on the controller and on the nodes. With isolation the same
+contact drives no harmful current. It takes a second contact, from the other 24 VAC wire to the same
+side, to do damage.
 
-A first contact stays unnoticed, because everything keeps working. That is the price of every
-isolated supply, and the cable tester finds it.
+A first contact stays unnoticed, because everything keeps working. That is the price of every isolated supply. A multimeter between the pairs finds it: without a
+contact it reads megaohms.
 
 Two pairs of resistors, 2 MΩ in total each, connect the 24 VAC pair to the logic ground, one before
 and one behind the relay. They drain static charge, which nothing else would. Through a fault they
@@ -204,10 +208,10 @@ Half-wave rectification loads the transformer with direct current.
 
 | Part | Choice | What the datasheet says | Why |
 |---|---|---|---|
-| F1 | BSMD2920-075-60V, resettable, 2920 | Holds 0.75 A at 25 °C and 0.50 A at 60 °C, trips at 1.5 A, 60 V DC, 40 A, within 0.3 s at 8 A, 0.1 to 1.0 Ω (BHFUSE BSMD2920 series, p. 1 and 5) | Takes the electronics off the transformer when anything behind it fails short: D1, the rectifier, a capacitor, the converter. The electronics draw at most 0.44 A RMS |
+| F1 | BSMD2920-075-60V, resettable, 2920 | Holds 0.75 A at 25 °C and 0.50 A at 60 °C, trips at 1.5 A, 60 V DC, 40 A, within 0.3 s at 8 A, 0.1 Ω new to 1.0 Ω one hour after a trip (BHFUSE BSMD2920 series, p. 1, 3 and 5) | Takes the electronics off the transformer when anything behind it fails short: D1, the rectifier, a capacitor, the converter. The electronics draw 0.15 A RMS typically and about 0.5 A with 6 W and low mains, which lasts for moments only |
 | D1 | SMBJ48CA across the pair, behind F1 | Stand-off 48 V, breakdown from 53.3 V, clamps at 77.4 V with 7.8 A, 600 W for 10/1000 µs (Littelfuse SMBJ series, p. 2) | The same part as on every node. It also stops what comes through the transformer from the mains |
-| BR1 | MB10S bridge rectifier | 1 A average, 1000 V, 35 A surge for 8.3 ms, 85 K/W (MDD MB1S thru MB10S, p. 1) | Carries 0.22 A at most. Charging the empty reservoir takes up to 28 A for half a millisecond |
-| C1 to C3 | 3 × 100 µF, 100 V, aluminium electrolytic, 12.5 × 13.5 mm | 450 mA ripple each at 100 kHz and 105 °C, times 0.7 at 120 Hz; 5000 h at 105 °C; −55 to 105 °C (Lelon VZH series, p. 1 and 3) | Keeps the converter above its 18 V also with aged capacitors. Ripple current is 0.4 A at most, against 0.94 A allowed for the three |
+| BR1 | MB10S bridge rectifier | 1 A average, 1000 V, 35 A surge for 8.3 ms, 85 K/W (MDD MB1S thru MB10S, p. 1) | Carries about 0.26 A at most. Charging the empty reservoir takes up to 28 A for half a millisecond |
+| C1 to C4 | 4 × 100 µF, 100 V, aluminium electrolytic, 12.5 × 13.5 mm | 450 mA ripple each at 100 kHz and 105 °C, times 0.7 at 120 Hz; tolerance ±20 %, up to 30 % less after 5000 h at 105 °C; −55 to 105 °C (Lelon VZH series, p. 1 and 3) | Keeps the converter above its 18 V also with aged capacitors. Ripple current is about 0.45 A at most, against 1.2 A allowed for the four |
 
 The reservoir's voltage, from a model with a sinusoidal source, the transformer's resistance, 2 V
 across the rectifier and a load of constant power:
@@ -215,8 +219,8 @@ across the rectifier and a load of constant power:
 | Case | Lowest | Highest |
 |---|---|---|
 | The checked transformer at 230 V, typical load of 1.9 W | 35 V | 36 V |
-| The same, largest load of 5 W | 32 V | 36 V |
-| Weakest case: 21.6 V at mains 10 % low, less the drop from a valve switching on, capacitors 20 % low, 5 W | 20 V | 27 V |
+| The same, 6 W | 32 V | 36 V |
+| Weakest case: 21.6 V at mains 10 % low, less the drop from a valve switching on, capacitors at 224 µF, 6 W | 18.6 V | 27 V |
 | No load, mains 10 % high, transformer at the allowed 30 V | | 45 to 47 V |
 
 Everything on this rail is rated at least 100 V, except the converter. Its input is specified for 18
@@ -224,7 +228,7 @@ to 75 V, at most 80 V, and 100 V for one second (YLPTEC, p. 1). D1 clamps at 77.
 few volts higher when it is warm; a surge lasts milliseconds.
 
 Electrolytic capacitors are excluded on the valve node, which lies in the ground for years without
-being looked at. Here the reservoir needs 300 µF at 100 V, which no other kind offers at this size;
+being looked at. Here the reservoir needs 400 µF at 100 V, which no other kind offers at this size;
 the parts are rated 5000 h at 105 °C and will see 60 °C at most.
 
 F1 and F2 are rated 60 V DC. Tripped, they carry the 34 to 47 V peak of the pair, and in a surge up
@@ -235,18 +239,22 @@ large surge before it is repaired. The valve node accepts the same for its fuse 
 
 | Part | Choice | What the datasheet says |
 |---|---|---|
-| U1, to 12 V | URB4812S-6WR3, isolated converter module, SIP-8, 22 × 9.5 × 12 mm | Input 18 to 75 V, starts at 18 V at most and stops at 14.5 V; output 12 V ±3 %, 0.5 A, up to 330 µF; overload limit at 110 to 230 % of the rated current, continuous short-circuit protection that recovers by itself; full power up to 85 °C; 1600 V DC isolation (YLPTEC URB_S-6WR3, p. 1 to 3) |
+| U1, to 12 V | URB4812S-6WR3, isolated converter module, SIP-8, 22 × 9.5 × 12 mm | Input 18 to 75 V, starts at 18 V at most and stops at 14.5 V typically; output 12 V ±3 %, 0.5 A, up to 330 µF; overload limit at 110 to 230 % of the rated current, continuous short-circuit protection that recovers by itself; full power up to 85 °C; 1600 V DC isolation (YLPTEC URB_S-6WR3, p. 1 to 3) |
 | U2, to 3.3 V | TPS62933, synchronous step-down converter | Input 3.8 to 30 V, absolute maximum 32 V, 3 A (TI SLUSEA4D, p. 1 and 5) |
 | D3, D4, D7 | SS14 Schottky diodes | 40 V, 1 A, at most 0.55 V at 1 A (MDD SS12 thru SS120, p. 1) |
 
 Why a module. A step-down converter with its inductor is cheaper (LM5017, about $2 with its parts),
 but does not isolate. The module also fixes the current limit, the start-up and the recovery after a
 short, and it has a second source with the same name and size (EVISUN, C52192004). The nodes'
-capacitors, about 10 µF each, stay far below the 330 µF it can start.
+capacitors, about 10 µF each, stay far below the 330 µF it can start. The start with six empty nodes
+is part of the bring-up.
 
-Voltage for the nodes. The module delivers 11.64 to 12.36 V. D3 and F3 (0.35 to 5 Ω) take 0.3 to
-0.9 V at 0.07 A, so the jack carries 10.7 to 12.1 V. 26 Ω of cable take 1.8 V. At the far node at
-least 8.9 V arrive in the worst case and about 9.8 V typically; a node needs 8.3 V.
+Voltage for the nodes. The module delivers 11.64 to 12.36 V. D3 and F3 (0.35 to 5 Ω) take 0.3 to 0.9
+V at 0.07 A, so the jack carries 10.7 to 12.1 V. 26 Ω of cable take 1.8 V. That leaves a calculated
+8.9 V at the far node in the worst case and about 9.8 V typically; a node needs 8.3 V. The cable's
+26 Ω are an estimate, and the module's output can dip by up to 5 % for half a millisecond at a load
+step, so the voltage at the farthest node is measured at commissioning, with a valve open and the
+node answering.
 
 The 3.3 V converter runs from 12 V through D4, or from the USB socket through D7, so the module can
 be programmed on a desk without 24 VAC. The socket has to carry at least 4.35 V then. The bus and
@@ -263,16 +271,16 @@ On the 12 V rail:
 |---|---|---|---|
 | Bus: six nodes, one valve open | 64 mA, 70 mA while a node answers | 200 mA, the hold current of fuse F3 | [`valve-node-spec.md`](valve-node-spec.md#current-budget-on-the-12-v-pair) |
 | Relay coil, 360 Ω ±10 %, while a valve is open | 33 mA | 38 mA, 45 mA at −20 °C | Hongfa HF115F, p. 1 |
-| 3.3 V converter, for the module: 84 mA receiving, 350 mA in a transmit burst; transceiver 2.4 mA, LEDs 6 mA | 34 mA | 114 mA | Espressif ESP32-C3-MINI-1 v2.3, table 6-4, p. 22; TI SLLSF20B, 6.7, p. 6 |
-| **Sum** | **0.13 A, 1.6 W** | **0.36 A, 4.3 W** | |
+| 3.3 V converter: Wi-Fi module 84 mA receiving, 350 mA in a transmit burst, supply capable of 500 mA required; transceiver 2.4 mA, LEDs 6 mA | 34 mA | 172 mA | Espressif ESP32-C3-MINI-1 v2.3, tables 6-2 and 6-4, p. 21 and 22; TI SLLSF20B, 6.7, p. 6 |
+| **Sum** | **0.13 A, 1.6 W** | **0.42 A, 5 W** | |
 
-U1 delivers 0.5 A and 6 W. From the reservoir that is 1.9 W typically and 5 W at most, with the
-module's 86 % (p. 1); it is less efficient at light load. 100 mA for the Wi-Fi module on average and
-88 % for U2 are assumed until measured.
+U1 delivers 0.5 A and 6 W. From the reservoir that is about 1.9 W typically and 6 W at most, with
+the module's 84 to 86 % (p. 1, measured at 48 V and full load). 100 mA for the Wi-Fi module on
+average and 88 % for U2 are assumed until measured.
 
 Six nodes with one valve open draw a third of what F3 holds at 25 °C and half of what it holds at
-60 °C (0.14 A). That is the twofold current of requirement C3. The voltage at the far node is
-guaranteed for the real load, not for twice that.
+60 °C (0.14 A). That is the twofold current of requirement C3. The voltage at the far
+node is calculated for the real load, not for twice that.
 
 ## 24 VAC output
 
@@ -305,17 +313,18 @@ except by asking its node. With it:
 The relay alone does not prevent a second open valve. It feeds all nodes at once, so a shorted triac
 at valve A waters as soon as the relay closes for valve B. The controller therefore checks every
 connected output before it opens one and while one is open
-([Behaviour](#behaviour-input-for-the-esphome-configuration)). A shorted valve gets power for less
-than a second in that check. If a triac fails during watering, the relay opens within about 3 s. Two
-open valves for that time overload neither the transformer nor the cable.
+([Behaviour](#behaviour-input-for-the-esphome-configuration)). A shorted valve gets power for about
+a second in that check. If a triac fails during watering, the relay opens within about 3 s. Two open
+valves for that time overload neither the transformer nor the cable.
 
 What it costs:
 
 - $2.85 and 33 mA while a valve is open.
-- With the relay open, every node's monitor reads "no voltage" (value 2). The monitors mean
-  something only while the relay is closed.
-- Contacts can weld. U5 then still sees 24 VAC with the relay off, and Home Assistant gets the
-  fault. The nodes keep working as without a relay.
+- With the relay open, the monitor of every closed output reads "no voltage" (value 2). The monitors
+  mean something only while the relay is closed.
+- Contacts can weld. If both do, U5 still sees 24 VAC with the relay off. The controller then opens
+  no valve any more, keeps telling the nodes to close, and reports the fault. The relay has to be
+  replaced.
 
 Why a relay and not a triac. A relay opens both wires; a triac leaks through its snubber and drops
 about a volt. In normal operation the relay switches no solenoid current, because the node's triac
@@ -342,11 +351,11 @@ fuses in series are not strictly selective either.
 | Fault | What happens |
 |---|---|
 | Valve wire or solenoid shorted at a node | The node's fuse (0.5 A hold, 1.0 A trip) usually trips first, because it is the smaller one, and the other nodes keep their supply. If F2 trips too, all valves close, and U5 shows it. The relay opens, and both fuses cool down and reset |
-| The 24 VAC pair shorted close to the controller | Up to 14 A RMS flow until F2 trips, after 0.3 s at most at 8 A. The valves close. U5 reports no voltage and the relay opens. If the converter's supply breaks down first, the controller restarts, and the relay is open after a restart. The relay stays open until somebody opens a valve again. The jack's contacts (rated 1.5 A, Amphenol, p. 1) and the relay's (8 A) have no rating for such a pulse; the relay may weld, which U5 shows |
+| The 24 VAC pair shorted close to the controller | Up to 14 A RMS flow until F2 trips, after 0.3 s at most at 8 A. The valves close. U5 reports no voltage and the relay opens. If the converter's supply breaks down first, the controller restarts, and the relay is open after a restart. The relay stays open until somebody opens a valve again. The jack's contacts (rated 1.5 A, Amphenol, p. 1) and the relay's (8 A) have no rating for such a pulse; the relay may weld, which U5 shows, and has to be replaced then |
 | The pair shorted far away | The cable limits the current, to 0.9 A at 100 m, and F2 may or may not trip. The transformer carries it (22 VA) and the cable turns 21 W into heat over its whole length. Voltage is missing at the short and beyond it; nodes closer to the controller still get part of it. The monitors of closed valves at and beyond the short read "no voltage", and the relay opens within about 3 s. If no monitor shows it, the short ends with the valve's run time |
 | The wires between transformer and board shorted | No fuse on the board sees this current. The transformer's protector acts, and the controller is off until the short is removed |
-| A 24 VAC wire touches a bus wire | No current flows, everything keeps working, nothing reports it. A second contact from the other 24 VAC wire is a short through the bus parts |
-| D2 shorted | As a short close to the controller. The controller keeps working, no valve opens until D2 is replaced |
+| A 24 VAC wire touches a bus wire | Only microamperes flow, everything keeps working, nothing reports it. A second contact from the other 24 VAC wire is a short through the bus parts |
+| D2 shorted | As a short close to the controller, and no valve opens until D2 is replaced |
 | D1, rectifier, reservoir or converter input shorted | F1 trips, the controller is off until the part is replaced |
 
 ## 12 V bus output
@@ -359,17 +368,15 @@ Path: 12 V rail, diode D3, fuse F3, TVS D5 to ground, jack.
 | F3 | mSMD020-60V, the part every node uses as F1 | Holds 0.20 A at 25 °C and 0.14 A at 60 °C, trips at 0.40 A, within 0.02 s at 8 A, 0.35 to 5 Ω, 0.8 W when tripped (Techfuse mSMD020-60V, p. 2) | Takes a shorted 12 V pair or a shorted D5 off the rail. Six nodes draw 0.07 A |
 | D5 | SMBJ15A, unidirectional | Stand-off 15 V, breakdown from 16.7 V, clamps at 24.4 V with 24.6 A (Littelfuse SMBJ series, p. 2) | The nodes use the bidirectional type, so that a reversed supply does not short the bus through it. The controller is the supply; a unidirectional part also clamps a negative surge, at its forward voltage |
 
-A short on the 12 V pair far away draws about 0.4 A, limited by the cable and F3. F3 trips after a
-while or not at all; the converter can deliver that current. The nodes are off the bus, the relay
-opens and the controller reports them offline.
+A short on the 12 V pair, near or far, can overload the converter. Far away the cable limits it to
+about 0.4 A, close to the controller only the converter's own limit does (0.55 to 1.15 A). Two
+things can happen. F3 trips, and the controller keeps running or comes back and reports all nodes
+offline. Or the converter keeps trying, and the controller stays off until the short is removed.
+Both are safe, because the relay is open either way, and without 12 V every node closes its valves.
 
-A short close to the controller draws more than the converter delivers, at most 1.15 A. The 12 V
-rail breaks down, the controller stops and the relay opens. Then either F3 trips, and the controller
-comes back and reports all nodes offline, or the converter keeps trying and the controller stays off
-until the short is removed. Both are safe: without 12 V every node closes its valves.
-
-After the short is gone, F3 resets by itself: the nodes draw too little to keep it at the 0.8 W a
-tripped fuse needs. If a fuse does not reset, switching the transformer off for a minute does it.
+After the short is gone, F3 is expected to cool down and reset, because the nodes draw too little to
+keep it hot (about 0.8 W, a typical figure). If it does not, the transformer is switched off for
+some minutes. The bring-up tries both shorts.
 
 ## RS485
 
@@ -392,11 +399,10 @@ a few hundred ohms and several milliamperes all the time. The first version of t
 hold the idle bus with a low resistance; the owner dropped it on 2026-12-07 to keep the power for
 driving the bus small. The bias below holds the idle level higher without it.
 
-Idle level. The six nodes' receivers and the controller's own load each wire with 13.7 kΩ at
-least (96 kΩ each, as counted in the valve node's specification). Wire A then sits at
-3.3 V × 13.7 kΩ / (13.7 kΩ + 1 kΩ) = 3.1 V and wire B near ground, so about 3 V between A and B, A
-positive. The receivers read everything above 0.2 V as idle (TI SLLSF20B, 6.7, p. 6). The bias
-costs 0.2 mA.
+Idle level. The six nodes' receivers and the controller's own load each wire with 13.7 kΩ at least
+(96 kΩ each, as counted in the valve node's specification). By this estimate wire A sits at 3.3 V ×
+13.7 kΩ / (13.7 kΩ + 1 kΩ) = 3.1 V and wire B near ground, so about 3 V between A and B, A positive.
+The receivers read everything above 0.2 V as idle (TI SLLSF20B, 6.7, p. 6). The bias costs 0.2 mA.
 
 Why 1 kΩ. A larger value gives nearly the same idle level and less hold. What leaks or couples
 onto a wire has to move it by about 3 V against 1 kΩ before a receiver reads a wrong level. With
@@ -453,29 +459,29 @@ The clamp levels hold for the currents named, at 25 °C. The nodes' barrier is s
 controller's, 5000 V against 1600 V. A surge is induced into both pairs of the cable alike, so
 little of it appears across the barrier; how much, nobody has measured.
 
-A TVS that is overloaded usually fails short. Behind a fuse it trips the fuse: D1 behind F1, D2
-behind F2, D5 behind F3. D6 on the bus pair has no fuse; a shorted D6 stops the bus, and it is the
-first part to look at when no node answers and the cable is unplugged. A TVS that burned open leaves
-everything working without protection, and nothing reports it. D2, D5 and D6 sit at the jack, before
-any other part on their nets.
+A TVS that is overloaded usually fails short. Behind a fuse that fuse limits the current: D1 behind
+F1, D2 behind F2, D5 behind F3. D6 on the bus pair has no fuse; a shorted D6 stops the bus, and it
+is the first part to look at when no node answers and the cable is unplugged. A TVS that burned open
+leaves everything working without protection, and nothing reports it. D2, D5 and D6 sit at the jack,
+before any other part on their nets.
+
+What this does not cover: a direct or very close strike, as on the node.
 
 ### One failed part
 
 | Part fails | What happens |
 |---|---|
-| Both relay contacts welded, or the relay's transistor shorted | 24 VAC stays on the cable. U5 reports it. The nodes still open and close their valves |
+| Both relay contacts welded, or the relay's transistor shorted | 24 VAC stays on the cable. U5 reports it, the controller opens no valve any more, and the nodes keep theirs closed |
 | One relay contact welded | Nothing is noticed, the other contact still switches |
 | Relay does not close, F2 or U5 open | U5 reports no voltage, no valve opens |
 | D3 or F3 open | All nodes offline; the bus voltage reads near zero |
 | Rectifier diode or one reservoir capacitor open | More ripple; the controller may restart under load |
 | U1 fails | It is isolated, so the reservoir's voltage does not reach the logic. Too high an output would damage U2 and the module; nothing on the board stops that |
-| U2 fails short | 12 V reach the 3.3 V parts. The module and the transceiver are lost, the relay opens or U5 reports it |
+| U2 fails short | 12 V reach the 3.3 V parts. The module and the transceiver are lost, and the controller is offline in Home Assistant. The nodes close their valves after 60 s |
 | D7 fails short | 12 V reach the USB socket. A computer plugged in at that moment can be damaged |
 
 The last three need a repair or a new board. A shed controller at this price does not carry parts
 against them.
-
-What this does not cover: a direct or very close strike, as on the node.
 
 ### A controller that hangs
 
@@ -491,9 +497,9 @@ What this does not cover: a direct or very close strike, as on the node.
 ### A wrong plug in the jack
 
 The jack looks like a network socket. A network device plugged into it joins +12 V and ground
-through the winding of its transformer, and may be damaged by that. F3 limits the current. 24 VAC
-does not reach the device: the relay closes only after the node answered, and a network device does
-not answer. The jack is labelled, as on the nodes.
+through the winding of its transformer, and may be damaged by that. F3 and the converter limit the
+current. 24 VAC does not reach the device: the relay closes only after the node answered, and a
+network device does not answer. The jack is labelled, as on the nodes.
 
 ## Module and pin assignment
 
@@ -519,7 +525,7 @@ antenna area; it would need a bought antenna and is the fallback if reception in
 | GPIO0 | Free | Analogue input; test pad |
 | GPIO1 | Bus voltage at the jack, behind F3 | Analogue input, range 0 to 2.5 V (Espressif ESP32-C3 datasheet, p. 57). The divider maps 30 V to 2.5 V, so the clamp level of 24.4 V gives 2.0 V |
 | GPIO2 | Free | Pulled up, as Espressif recommends for this boot pin (p. 13); test pad |
-| GPIO3 | 24 VAC present, from U5 | Pull-up; low at each peak of the mains half-wave |
+| GPIO3 | 24 VAC present, from U5 | Weak pull-up, as on the node. The pin goes low in short pulses around each peak of the mains half-wave, 100 times a second. The firmware counts pulses in windows of 100 ms by interrupt; a look at the pin once a second would miss them |
 | GPIO4 | RS485 receive | Pull-up |
 | GPIO5 | RS485 driver enable | 10 kΩ pull-down |
 | GPIO6 | RS485 transmit | |
@@ -531,7 +537,7 @@ antenna area; it would need a bought antenna and is the fallback if reception in
 | GPIO20, GPIO21 | Second serial port on test pads | Boot messages; a second way to program the module |
 | EN | "Reset" button to ground | 10 kΩ pull-up and 1 µF, as the datasheet asks (p. 34) |
 
-The module has 15 usable pins; three stay free. The assignment is a proposal. The schematic stage
+The table covers 15 pins; three stay free. The assignment is a proposal. The schematic stage
 checks each pin against the chip's datasheet (levels during power-up, analogue range) and the layout
 may swap pins. The USB pins, GPIO8 and GPIO9 are fixed.
 
@@ -556,18 +562,18 @@ them.
 | Behaviour | Value | Reason |
 |---|---|---|
 | Entities | The six valve switches and the offline sensors keep their names. New: a fault message, and a switch per valve that takes it out of service | Home Assistant's automations stay as they are |
-| List of connected outputs | Part of the configuration. Outputs without a valve are not checked; their monitor always reads 2 | [`valve-node-firmware.md`](valve-node-firmware.md#registers) |
+| Supervised outputs | Every output with a valve, from a list in the configuration, except those out of service. Outputs without a valve always read 2 and are not checked | [`valve-node-firmware.md`](valve-node-firmware.md#registers) |
+| Out of service | The owner takes a valve out of service only after making sure that it cannot water: its wire is disconnected, or it was seen not to water with the relay closed. The switch asks for this confirmation | The monitor cannot tell a broken wire from a shorted triac. A shorted one would water together with every other valve |
 | One valve at a time | Opening a valve closes the one that is open, in the controller, whoever asked: Home Assistant, the controller's web page or a schedule | C9 |
-| Before the relay closes | Every node that answers reports its outputs closed. The node of the requested valve answers. U5 reports no voltage | Nothing is open before 24 VAC is there; a welded relay shows |
-| A silent node | The controller stops asking it for 70 s before the relay may close again. After that its valves are closed, or it has no power | The node's 60 s run from the last request it heard, also if its answers get lost. A probe once a minute would keep its valve open |
-| After the relay closed, valve still closed | Half a second later U5 reports 24 VAC, and the monitor of **every** connected output of every answering node reads 0. Any 2 means a shorted triac, a broken wire, a tripped fuse or no voltage: the relay opens, no valve opens, Home Assistant gets the fault and the valve's name | A shorted triac anywhere would water together with the requested valve. The monitor needs up to 200 ms |
-| Valve opened | The node confirms, and 200 ms later its monitor reads 1. A 3 means that the triac did not fire: the valve is closed again and the relay opens | 1 shows that no voltage is left across the triac. It does not prove that water flows |
-| While a valve is open | U5 and the monitors of all connected outputs are read once a second. Two wrong readings in a row open the relay: U5 without voltage, a closed output with 2, the open one with 3, the node silent | A short on the 24 VAC pair, a triac that fails, a lost node. The open valve's own monitor reads 1 without 24 VAC too |
+| Making safe: after a restart, a fault, an unconfirmed command, a loss of 24 VAC or 12 V | The relay opens and the request is dropped, also the commands still waiting. The controller writes "closed" to both outputs of every node that answers and reads back that they are not driven, also with a welded relay. Only a new command opens a valve | A node keeps its command as long as it is polled, also over a restart of the controller. Nothing starts again by itself, not even when the controller ran on USB meanwhile |
+| A silent node | The controller stops asking it for 70 s; then its valves are closed, or it has no power. It then looks for it once a minute. A silent node with a supervised output keeps the relay open | The node's 60 s run from the last request it heard, also if its answers get lost. A shorted triac at a silent node cannot be seen |
+| Before the relay closes | Every supervised node answers and reports its outputs not driven. U5 reports no voltage | Nothing is open before 24 VAC is there; a welded relay shows |
+| After the relay closed, valve still closed | Half a second later U5 reports 24 VAC, and the monitor of **every** supervised output reads 0. Anything else, or no complete answer within 2 s, opens the relay, and Home Assistant gets the fault and the valve's name | A 2 means a shorted triac, a broken wire, a tripped fuse or no voltage |
+| Valve opened | The node confirms, and a monitor reading taken at least 200 ms later is 1. Anything else opens the relay | 1 shows that no voltage is left across the triac. It does not prove that water flows. The node reports no fault in the first 100 ms |
+| While a valve is open | U5 and all supervised monitors are read about once a second. Expected are 1 at the open output and 0 at all others. If 3 s pass without a complete correct round, the relay opens, whatever retries are still running | A short on the 24 VAC pair, a triac that fails, a node that restarts or falls silent. The open valve's own monitor reads 1 without 24 VAC too |
 | Closing | The valve is told to close; the relay opens one second after the node confirmed, or after two seconds without confirmation | The relay switches no solenoid current in the normal case |
-| After a fault, a restart or a loss of 24 VAC | The relay is open and the request is dropped. Only a new command opens a valve, and it starts with all checks. Commands still waiting are deleted when a valve is closed | Nothing starts again by itself |
-| A valve out of service | Not opened and not checked. If its triac is shorted, it waters together with every other valve until its wire is disconnected | One broken wire must not stop the whole garden until it is repaired |
 | Run-time limit | In the controller, independent of Home Assistant; the nodes' 120 min stay behind it. Its length is set with the configuration | C9 |
-| Bus timing | Response timeout 200 ms, 20 ms between requests, two retries; an offline node probed once a minute while the relay is open and its 70 s are over | [`bus-protocol.md`](bus-protocol.md#controller), verified on 2026-12-05 |
+| Bus timing | Response timeout 200 ms, 20 ms between requests, two retries. Nodes that are offline are looked for only while the relay is open | [`bus-protocol.md`](bus-protocol.md#controller), verified on 2026-12-05 |
 | Diagnostics | Reads registers 4 to 13 of each node: error counter, monitors, closing reason, reset cause | [`valve-node-firmware.md`](valve-node-firmware.md#open-points) |
 | Without Wi-Fi | The controller keeps polling and keeps its rules; what it does with a running valve is decided with the configuration | |
 
@@ -600,7 +606,7 @@ outline. This is the board's input to it.
 
 | Item | Proposal |
 |---|---|
-| Board | About 95 × 70 mm, two layers, 1.6 mm, parts on top |
+| Board | About 100 × 70 mm, two layers, 1.6 mm, parts on top |
 | Mounting | Four holes for M3 in the corners |
 | 24 VAC input | Spring terminal block with push buttons, 2 poles, 5.08 mm, the two-pole version of the node's valve terminal: 250 V, 15 A, wires 22 to 14 AWG or 1.5 mm², −40 to 105 °C (Kefa drawing KF142R-5.08 rev A) |
 | Bus | One RJ45 jack, the node's type, pins as in [`valve-node-spec.md`](valve-node-spec.md#bus-rj45) |
@@ -659,7 +665,7 @@ LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, rea
 | U6 | USBLC6-2SC6, USB protection, SOT-23-6 | 1 | C7519 | extended | 26,250 | $0.16 |
 | K1 | HF115F/012-2ZS4, relay, through-hole | 1 | C163534 | extended | 15,111 | $2.85 |
 | BR1 | MB10S, bridge rectifier | 1 | C2488 | basic | 269,614 | $0.03 |
-| C1 to C3 | VZH101M2ATR-1313, 100 µF 100 V | 3 | C249841 | extended | 1,961 | $0.54 |
+| C1 to C4 | VZH101M2ATR-1313, 100 µF 100 V | 4 | C249841 | extended | 1,961 | $0.54 |
 | D1, D2 | SMBJ48CA (Littelfuse) | 2 | C151264 | extended | 3,483 | $0.16 |
 | D5 | SMBJ15A (Littelfuse) | 1 | C83846 | extended | 44,765 | $0.13 |
 | D6 | PSM712-LF-T7 (ProTek) | 1 | C32677 | basic | 119,784 | $0.33 |
@@ -673,7 +679,7 @@ LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, rea
 | LED | Green 0603, the node's type | 3 | C2986048 | extended | 25,425 | $0.02 |
 
 The inductor of U2, the relay's transistor and its diode, resistors and the remaining capacitors are
-JLCPCB basic parts or are fixed with the bill of materials. Parts for one board come to about $19.
+JLCPCB basic parts or are fixed with the bill of materials. Parts for one board come to about $20.
 Sixteen part types are "extended", for which JLCPCB charges a set-up fee per type and order; the
 estimate before the order has the exact amount. One controller is needed; how many boards are
 assembled is decided with that estimate.
@@ -707,10 +713,10 @@ node's pages left to the controller.
 
 | Point | Answer |
 |---|---|
-| 8 VA transformer | A 40 VA safety transformer; the sum of all loads is 18 VA at most |
+| 8 VA transformer | A 40 VA safety transformer; the sum of all loads is about 20 VA at most |
 | Transformer open-circuit voltage unknown | Required: at most 30 V. The checked type has 27.5 V |
 | Transformer voltage with one valve open | Measured with a multimeter at commissioning |
-| The 24 VAC supply must not deliver more than 30 A into a short at a node, and a larger transformer gets a fuse at the controller | At most 14 A RMS on the board. At a node at most 15 A peak, if the first node is at least 3 m of cable away; see [Transformer](#transformer) |
+| The 24 VAC supply must not deliver more than 30 A into a short at a node, and a larger transformer gets a fuse at the controller | At most 14 A RMS on the board. At a node at most 15 A peak, confirmed by a measurement at the nearest node; see [Transformer](#transformer) |
 | USB supply and step-up converter for 12 V | One converter from the rectified 24 VAC; 10.7 to 12.1 V at the jack at 0.07 A |
 | Termination and bias on the bus | No terminator; 2 × 1 kΩ bias on the board, idle level about 3 V. The measurement at commissioning and the resistors on the old module's perfboard ([`existing-system.md`](existing-system.md#bias-at-the-controller)) end with the old controller |
 | Is R0 bridged on the controller's RS485 module? | The module goes |
@@ -728,16 +734,18 @@ node's pages left to the controller.
 ## What the review changed
 
 Codex reviewed the page on 2026-12-16 against the datasheets, the valve node's pages and its
-firmware, and recommended not to sign it off as it was. Its findings were checked one by one.
+firmware, and recommended not to sign it off as it was. It then reviewed the reworked page a second
+time. Its findings were checked one by one; this table has both rounds.
 
 | Finding | Result |
 |---|---|
 | A contact between a 24 VAC wire and a bus wire burns the TVS diodes | Right. The supply is isolated now (decision 2) |
 | A shorted triac at one valve waters together with the requested one, and the check does not see it | Right. All connected outputs are checked before and during watering |
 | The coil of the 13 V converter saturates at the converter's current limit | Right. The converter module replaced both |
-| 30 A is the triac's limit for one cycle only, and the 13 A were RMS, not peak | Right. C6 uses the triac's curve now, with a minimum cable length to the first node |
+| 30 A is the triac's limit for one cycle only, the 13 A were RMS, not peak, and all of it rests on estimates | Right. C6 uses the triac's curve now, and the loop's resistance is measured before the transformer feeds the cable |
+| The reservoir is too small with aged capacitors and the full load | Right. 400 µF instead of 200 µF |
 | The fuses do not trip in a fixed order, and some only after a while | Right. The fault tables say so now |
-| A silent node that still hears requests keeps its valve open | Right. The controller stops asking it for 70 s |
+| A silent node that still hears requests keeps its valve open, and so does a node whose controller restarted | Right. The controller stops asking a silent node for 70 s, and writes "closed" to all others after every fault and restart |
 | The relay's coil ran above its rated voltage | Right. The rail is 12 V now, not 13 V |
 | The checked transformer is rated to 35 °C only | Was an open point; now a requirement |
 | A hardware timer should switch the relay off when the module hangs | Not adopted. The nodes close their valves after 60 s, and the module's watchdog restarts it |
@@ -752,7 +760,9 @@ firmware, and recommended not to sign it off as it was. Its findings were checke
 | Where the box hangs, the room there, the distance to the transformer and to the end of the bus cable | Enclosure | Owner, before the enclosure is designed |
 | Room on the DIN rail: the checked transformer is 70 mm wide | Transformer | Owner, before buying |
 | Temperature around the transformer in summer; the checked type is rated to 35 °C | Transformer choice | Owner, before buying |
-| Is the first valve box at least 3 m of cable away from the controller? | Short-circuit current at the node | Owner |
+| Resistance of the loop to the nearest node, at least 3.1 Ω, and whether the spare pair is connected in parallel | Short-circuit current at the node | Owner, multimeter and a load resistor, before the new transformer feeds the cable |
+| At least 8.3 V at the farthest node with a valve open and the node answering | Bus voltage | Commissioning. If it is less, F3 becomes the next size with less resistance |
+| Recovery after a short on the 12 V pair, near and far; start with six empty nodes | 12 V output | Bring-up |
 | Does the transformer's protector reset by itself? | Transformer choice | Owner, from the manufacturer, before buying |
 | No-load voltage of the transformer actually bought | TVS diodes on the 24 VAC pair, here and on the nodes | Owner, multimeter, before it is connected; at most 30 V |
 | Does a valve close to the controller tolerate 29 V at high mains voltage? Hunter publishes no limit | Transformer choice | First watering with the new transformer: voltage at the nearest and the farthest valve, whether both open at once, solenoid temperature after 30 min |
