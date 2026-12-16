@@ -1,0 +1,7 @@
+[board]
+name = "controller"
+path = "controller.zen"
+description = "Controller: feeds the buried cable from a 24 VAC transformer, bridges the RS485 bus to Home Assistant."
+
+[dependencies]
+"github.com/sadilek/irrigation_controller/lib" = "0.1.0"

@@ -12,14 +12,15 @@ pin headers, mounting holes, test points, …) behind its generics, e.g. `@stdli
 Anything else is copied from the KiCad installation into a library directory here and referenced with
 `Symbol(library=…)` and `footprint=File(…)`; Zener does not read KiCad's global library tables.
 
-Three fetched footprints are changed by hand, each against the manufacturer's drawing
-([`docs/valve-node-layout.md`](../docs/valve-node-layout.md), "Deviations"). Fetching them again
-with `scripts/fetch-lcsc.sh` overwrites that.
+Four fetched footprints are changed by hand, each against the manufacturer's drawing
+([`docs/valve-node-layout.md`](../docs/valve-node-layout.md), "Deviations"). Fetching any part with
+`scripts/fetch-lcsc.sh` overwrites that; `git checkout -- lib/lcsc` brings it back.
 
 | Footprint | Changed |
 |---|---|
 | `RJ45-TH_RJHSE-5080` | Pads 1.4 mm with 0.9 mm holes (fetched: 1.6 and 1.0); the two pegs are unplated holes of 3.25 mm (fetched: plated, 3.3 mm, no pad); silkscreen ends inside the board edge |
 | `CONN-TH_4P-P5.08_KF142R-5.08-4P` | 3D model turned by 180° and moved so that it matches the pads and Kefa's drawing (fetched: wire openings on the wrong side); silkscreen reduced to two side lines inside the board edge |
+| `CONN-TH_2P-P5.08_KF142R-5.08-2P` | The same two changes as on the four-pole block |
 | `CONN-TH_2P-P5.08_KF2EDGR-5.08-2P` | Silkscreen reduced to the outline behind the board edge, clear of the pads. Not used by a board since the valve node's terminals changed |
 
 A board keeps the footprint it was created with: after changing a footprint file, delete the
@@ -28,9 +29,10 @@ board file as described in `CLAUDE.md`, "Lessons learned".
 ## `kicad/`: copied and renamed symbols
 
 `scripts/copy-kicad.py sym <Library>:<Symbol> [<new name>] [<pin>=<name> ...]` and
-`scripts/copy-kicad.py fp <Library>:<Footprint>`. Four symbols are copies under another name and one has renamed pins,
+`scripts/copy-kicad.py fp <Library>:<Footprint>`. Some symbols are copies under another name or have renamed pins,
 because KiCad has no symbol for the part but one with the same package and pin assignment. Each
-was checked against the part's datasheet ([`docs/valve-node-schematic.md`](../docs/valve-node-schematic.md)).
+was checked against the part's datasheet ([`docs/valve-node-schematic.md`](../docs/valve-node-schematic.md),
+[`docs/controller-schematic.md`](../docs/controller-schematic.md)).
 
 | Symbol | Copied from | Changed |
 |---|---|---|
@@ -39,6 +41,15 @@ was checked against the part's datasheet ([`docs/valve-node-schematic.md`](../do
 | `EL3053` | `Relay_SolidState:MOC3052M` | name; pins 3 and 5 named `NC3` and `NC5`, because Zener joins pins that share a name into one net |
 | `LTV-814S` | `Isolator:LTV-814` | name |
 | `BAV99` | `Diode:BAV99` | pins named `A`, `K`, `COM`; KiCad's names repeat |
+| `MB10S` | `Device:D_Bridge_+-AA` | name; pins named `POS`, `NEG`, `AC1`, `AC2`. Not from KiCad's `MB6S`, which numbers the pins differently from MDD |
+| `URB4812S-6WR3` | `Converter_DCDC:TEC2-4812WI` | name; the pins that stay open named `NC5` and `NC8` |
+| `HF115F-2Z-x4` | `Relay:HF115F-2Z-x4` | pins named after their function (`COM1`, `NO1`, …), names not drawn |
+
+`ESP32-C3-MINI-1` is drawn for this repository after Espressif's datasheet (v2.3, table 3-1), because
+KiCad 10.0.1 has none for this module. Its 14 open pins are hidden pins along the lower edge.
+
+One footprint is changed: `C_1808_4520Metric_Gap3.0mm` is KiCad's `C_1808_4520Metric` with pads moved
+outwards for a gap of 3.0 mm, the distance between the two sides of the controller.
 
 ## `jlcpcb-parts.csv`
 

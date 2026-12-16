@@ -1,0 +1,468 @@
+"""
+Controller: sits in the shed, feeds the buried cable from a 24 VAC transformer and bridges its
+RS485 bus to Home Assistant.
+
+Specification with the reasoning for every part: docs/controller-spec.md.
+What changed between specification and schematic: docs/controller-schematic.md.
+
+Two isolated sides. The 24 VAC side ends at RES_N; the logic side has its own ground, GND. Only
+U1, K1, U5, the drain resistors R_DRAIN_* and the capacitors C_Y1, C_Y2 cross between them.
+
+Every part is populated and soldered by JLCPCB. The one option is the spare pair: two open solder
+jumpers (JP1, JP2). Parts the specification names carry its reference (U1, D5, F2, ...).
+"""
+
+load("../../lib/jlcpcb.zen", "JLCPCB_2L")
+
+Resistor = Module("@stdlib/generics/Resistor.zen")
+Capacitor = Module("@stdlib/generics/Capacitor.zen")
+Led = Module("@stdlib/generics/Led.zen")
+TestPoint = Module("@stdlib/generics/TestPoint.zen")
+MountingHole = Module("@stdlib/generics/MountingHole.zen")
+
+SYM = "../../lib/kicad/symbols/"
+FP = "../../lib/kicad/footprints.pretty/"
+LCSC = "../../lib/lcsc/lcsc.pretty/"
+DEV = "@stdlib/kicad-symbols/Device.kicad_symdir/"
+DIO = "@stdlib/kicad-footprints/Diode_SMD.pretty/"
+
+# --- Nets: 24 VAC side --------------------------------------------------------------------------
+
+AC_IN_A = Net("AC_IN_A")  # from the transformer
+AC_IN_B = Net("AC_IN_B")
+AC_F1 = Net("AC_F1")  # wire a behind F1: the rectifier's
+AC_F2 = Net("AC_F2")  # wire a behind F2: the cable's, before the relay
+AC_A = Net("AC_A")  # to the cable, behind the relay: orange/white, RJ45 pin 1
+AC_B = Net("AC_B")  # orange, RJ45 pin 2
+SPARE_1 = Net("SPARE_1")  # blue, RJ45 pin 4
+SPARE_2 = Net("SPARE_2")  # blue/white, RJ45 pin 5
+RES_P = Power("RES_P", voltage="47V")  # reservoir, 18 to 47 V
+RES_N = Ground("RES_N")  # the 24 VAC side's reference; never joined with GND
+MON_LED = Net("MON_LED")
+DRAIN_1 = Net("DRAIN_1")
+DRAIN_2 = Net("DRAIN_2")
+
+# --- Nets: logic side ---------------------------------------------------------------------------
+
+GND = Ground("GND")
+V12 = Power("+12V", voltage="12V")
+VSYS = Power("VSYS", voltage="12V")  # input of the 3.3 V converter: 12 V through D4 or USB through D7
+V33 = Power("+3V3", voltage="3.3V")
+VBUS = Power("VBUS", voltage="5V")
+
+V12_D3 = Net("V12_D3")
+BUS_12V = Net("BUS_12V")  # RJ45 pin 3, green/white
+BUS_A = Net("BUS_A")  # RJ45 pin 8, brown
+BUS_B = Net("BUS_B")  # RJ45 pin 7, brown/white
+BUS_SENSE = Net("BUS_SENSE")
+
+SW = Net("SW")
+BST = Net("BST")
+SS = Net("SS")
+FB = Net("FB")
+
+RXD = Net("RXD")
+TXD = Net("TXD")
+DIR = Net("DIR")
+RELAY = Net("RELAY")
+RELAY_G = Net("RELAY_G")
+COIL = Net("COIL")
+AC_OK = Net("AC_OK")
+LED = Net("LED")
+EN = Net("EN")
+BOOT = Net("BOOT")
+IO0 = Net("IO0")
+IO2 = Net("IO2")
+IO8 = Net("IO8")
+LOG_RX = Net("LOG_RX")
+LOG_TX = Net("LOG_TX")
+CC1 = Net("CC1")
+CC2 = Net("CC2")
+USB_P = Net("USB_P")
+USB_N = Net("USB_N")
+
+
+def r(name, value, p1, p2, mpn, package="0603"):
+    Resistor(name=name, value=value, package=package, mpn=mpn, manufacturer="UNI-ROYAL", P1=p1, P2=p2)
+
+
+def c(name, value, p1, p2, mpn, manufacturer, package="0603", voltage="50V", dielectric="X7R"):
+    Capacitor(name=name, value=value, package=package, voltage=voltage, dielectric=dielectric, mpn=mpn, manufacturer=manufacturer, P1=p1, P2=p2)
+
+
+def c100n(name, p1, p2):
+    c(name, "100nF", p1, p2, "CC0603KRX7R9BB104", "YAGEO")
+
+
+def c1u(name, p1, p2):
+    c(name, "1uF", p1, p2, "CL10A105KB8NNNC", "Samsung Electro-Mechanics", dielectric="X5R")
+
+
+def c10u(name, p1, p2):
+    c(name, "10uF", p1, p2, "CL31A106KBHNNNE", "Samsung Electro-Mechanics", package="1206", dielectric="X5R")
+
+
+def c22u(name, p1, p2):
+    c(name, "22uF", p1, p2, "CL31A226KAHNNNE", "Samsung Electro-Mechanics", package="1206", voltage="25V", dielectric="X5R")
+
+
+def fuse(name, p1, p2, footprint, mpn, manufacturer, value):
+    Component(
+        name=name,
+        prefix="F",
+        symbol=Symbol(SYM + "Polyfuse.kicad_sym"),
+        footprint=File(FP + footprint),
+        pins={"1": p1, "2": p2},
+        part=Part(mpn=mpn, manufacturer=manufacturer),
+        properties={"value": value},
+    )
+
+
+def schottky(name, anode, cathode):
+    Component(
+        name=name,
+        prefix="D",
+        symbol=Symbol(DEV + "D_Schottky.kicad_sym"),
+        footprint=File(DIO + "D_SMA.kicad_mod"),
+        pins={"A": anode, "K": cathode},
+        part=Part(mpn="SS14", manufacturer="MDD"),
+        properties={"value": "SS14"},
+    )
+
+
+def tvs_48v(name, p1, p2):
+    Component(
+        name=name,
+        prefix="D",
+        symbol=Symbol(DEV + "D_TVS.kicad_sym"),
+        footprint=File(DIO + "D_SMB.kicad_mod"),
+        pins={"A1": p1, "A2": p2},
+        part=Part(mpn="SMBJ48CA", manufacturer="Littelfuse"),
+        properties={"value": "SMBJ48CA"},
+    )
+
+
+# --- 24 VAC input, rectifier, reservoir ---------------------------------------------------------
+
+Component(
+    name="J1",
+    prefix="J",
+    symbol=Symbol(SYM + "Screw_Terminal_01x02.kicad_sym"),
+    footprint=File(LCSC + "CONN-TH_2P-P5.08_KF142R-5.08-2P.kicad_mod"),
+    pins={"Pin_1": AC_IN_A, "Pin_2": AC_IN_B},
+    part=Part(mpn="KF142R-5.08-2P", manufacturer="Cixi Kefa Elec"),
+)
+# F1 takes the electronics off the transformer when anything behind it fails short.
+fuse("F1", AC_IN_A, AC_F1, "Fuse_2920_7451Metric.kicad_mod", "BSMD2920-075-60V", "BHFUSE", "0.75A 60V")
+tvs_48v("D1", AC_F1, AC_IN_B)
+# The maker's pin numbers: 1 +, 2 -, 3 and 4 AC. KiCad's own MB6S symbol numbers them differently.
+Component(
+    name="BR1",
+    prefix="BR",
+    symbol=Symbol(SYM + "MB10S.kicad_sym"),
+    footprint=File(LCSC + "MBS_L4.7-W3.8-P2.40-LS7.0-TL.kicad_mod"),
+    pins={"AC1": AC_F1, "AC2": AC_IN_B, "POS": RES_P, "NEG": RES_N},
+    part=Part(mpn="MB10S-50MIL", manufacturer="MDD"),
+    properties={"value": "MB10S"},
+)
+for name in ("C1", "C2", "C3", "C4"):
+    Component(
+        name=name,
+        prefix="C",
+        symbol=Symbol(SYM + "C_Polarized_Small.kicad_sym"),
+        footprint=File(LCSC + "CAP-SMD_BD12.5-L13.0-W13.0-FD.kicad_mod"),
+        pins={"1": RES_P, "2": RES_N},  # pin 1 is the positive terminal
+        part=Part(mpn="VZH101M2ATR-1313", manufacturer="Lelon"),
+        properties={"value": "100uF 100V"},
+    )
+# Ceramic at U1's input pins for the current the electrolytics are too slow for.
+c("C_RES", "1uF", RES_P, RES_N, "CC1206KKX7R0BB105", "YAGEO", package="1206", voltage="100V")
+
+# --- Isolated 12 V ------------------------------------------------------------------------------
+
+# Remote (pin 3) stays open: the module is on. Pins 5 and 8 must not be connected.
+Component(
+    name="U1",
+    prefix="U",
+    symbol=Symbol(SYM + "URB4812S-6WR3.kicad_sym"),
+    footprint=File(LCSC + "PWRM-TH_YLPTEC_URBXXXXS-6WR3.kicad_mod"),
+    pins={"+Vin": RES_P, "-Vin": RES_N, "Remote": NotConnected(), "+Vout": V12, "-Vout": GND},
+    part=Part(mpn="URB4812S-6WR3", manufacturer="YLPTEC"),
+    properties={"value": "URB4812S-6WR3"},
+)
+for i in (1, 2):
+    c10u("C_12V_%d" % i, V12, GND)
+# Across the barrier: the short way home for the converter's switching noise, which would
+# otherwise leave through the buried cable. The pads keep the 3 mm between the two sides.
+for name, hot, cold in (("C_Y1", RES_P, V12), ("C_Y2", RES_N, GND)):
+    Component(
+        name=name,
+        prefix="C",
+        symbol=Symbol(DEV + "C_Small.kicad_sym"),
+        footprint=File(FP + "C_1808_4520Metric_Gap3.0mm.kicad_mod"),
+        pins={"1": hot, "2": cold},
+        part=Part(mpn="1808B102K202NT", manufacturer="FH"),
+        properties={"value": "1nF 2kV"},
+    )
+
+# --- 24 VAC output ------------------------------------------------------------------------------
+
+fuse("F2", AC_IN_A, AC_F2, "Fuse_2920_7451Metric.kicad_mod", "BSMD2920-075-60V", "BHFUSE", "0.75A 60V")
+# Both wires are switched, by the normally open contacts. The normally closed ones stay open.
+Component(
+    name="K1",
+    prefix="K",
+    symbol=Symbol(SYM + "HF115F-2Z-x4.kicad_sym"),
+    footprint=File(FP + "Relay_DPDT_Hongfa_HF115F-2Z-x4.kicad_mod"),
+    pins={"A1": V12, "A2": COIL, "COM1": AC_F2, "NO1": AC_A, "NC1": NotConnected(), "COM2": AC_IN_B, "NO2": AC_B, "NC2": NotConnected()},
+    part=Part(mpn="HF115F/012-2ZS4", manufacturer="Hongfa"),
+    properties={"value": "HF115F/012-2ZS4"},
+)
+# Relay off during reset, programming and boot.
+r("R_GATE", "1k", RELAY, RELAY_G, "0603WAF1001T5E")
+r("R_GATE_PD", "10k", RELAY_G, GND, "0603WAF1002T5E")
+Component(
+    name="Q1",
+    prefix="Q",
+    symbol=Symbol(SYM + "AO3400A.kicad_sym"),
+    footprint=File(FP + "SOT-23.kicad_mod"),
+    pins={"G": RELAY_G, "S": GND, "D": COIL},
+    part=Part(mpn="AO3400A", manufacturer="Alpha & Omega Semicon"),
+)
+schottky("D8", COIL, V12)
+
+tvs_48v("D2", AC_A, AC_B)
+# "24 VAC present" behind the relay: low in pulses around every peak of the mains half-wave.
+r("R_MON", "15k", AC_A, MON_LED, "0805W8F1502T5E", package="0805")
+Component(
+    name="U5",
+    prefix="U",
+    symbol=Symbol(SYM + "LTV-814S.kicad_sym"),
+    footprint=File(FP + "SMDIP-4_W9.53mm.kicad_mod"),
+    pins={"1": MON_LED, "2": AC_B, "3": GND, "4": AC_OK},
+    part=Part(mpn="LTV-814S-TA1", manufacturer="Lite-On"),
+)
+# Static charge of the 24 VAC side drains into the logic ground: 2 M before the relay, 2 M behind it.
+r("R_DRAIN_1", "1M", AC_IN_B, DRAIN_1, "1206W4F1004T5E", package="1206")
+r("R_DRAIN_2", "1M", DRAIN_1, GND, "1206W4F1004T5E", package="1206")
+r("R_DRAIN_3", "1M", AC_B, DRAIN_2, "1206W4F1004T5E", package="1206")
+r("R_DRAIN_4", "1M", DRAIN_2, GND, "1206W4F1004T5E", package="1206")
+
+# --- 3.3 V --------------------------------------------------------------------------------------
+
+schottky("D4", V12, VSYS)
+schottky("D7", VBUS, VSYS)
+c10u("C_IN", VSYS, GND)
+c100n("C_IN_HF", VSYS, GND)
+# RT open: 500 kHz. EN open: always on.
+Component(
+    name="U2",
+    prefix="U",
+    symbol=Symbol(SYM + "TPS62933.kicad_sym"),
+    footprint=File(FP + "SOT-583-8.kicad_mod"),
+    pins={"VIN": VSYS, "EN": NotConnected(), "RT": NotConnected(), "SS": SS, "GND": GND, "SW": SW, "BST": BST, "FB": FB},
+    part=Part(mpn="TPS62933DRLR", manufacturer="Texas Instruments"),
+    properties={"value": "TPS62933"},
+)
+c100n("C_BST", BST, SW)
+c100n("C_SS", SS, GND)
+# Loses 30 % of its inductance at 7.5 A, above the converter's current limit of 5.8 A at most.
+Component(
+    name="L1",
+    prefix="L",
+    symbol=Symbol(DEV + "L.kicad_sym"),
+    footprint=File(LCSC + "IND-SMD_L7.0-W6.6.kicad_mod"),
+    pins={"1": SW, "2": V33},
+    part=Part(mpn="FXL0630-4R7-M", manufacturer="cjiang"),
+    properties={"value": "4.7uH 7.5A"},
+)
+# 0.8 V x (1 + 47k / 15k) = 3.31 V
+r("R_FB_TOP", "47k", V33, FB, "0603WAF4702T5E")
+r("R_FB_BOT", "15k", FB, GND, "0603WAF1502T5E")
+for i in (1, 2):
+    c22u("C_OUT_%d" % i, V33, GND)
+
+# --- Bus jack: 12 V, RS485, 24 VAC --------------------------------------------------------------
+# T568B: 1 orange/white, 2 orange, 3 green/white, 4 blue, 5 blue/white, 6 green, 7 brown/white, 8 brown.
+
+Component(
+    name="J2",
+    prefix="J",
+    symbol=Symbol(SYM + "8P8C.kicad_sym"),
+    footprint=File(LCSC + "RJ45-TH_RJHSE-5080.kicad_mod"),
+    pins={"1": AC_A, "2": AC_B, "3": BUS_12V, "4": SPARE_1, "5": SPARE_2, "6": GND, "7": BUS_B, "8": BUS_A},
+    part=Part(mpn="RJHSE-5080", manufacturer="Amphenol ICC"),
+)
+# The spare pair can double the 24 VAC pair, as on the nodes. Open by default.
+for name, spare, ac in (("JP1", SPARE_1, AC_A), ("JP2", SPARE_2, AC_B)):
+    Component(
+        name=name,
+        prefix="JP",
+        symbol=Symbol(SYM + "SolderJumper_2_Open.kicad_sym"),
+        footprint=File("@stdlib/kicad-footprints/Jumper.pretty/SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm.kicad_mod"),
+        pins={"A": spare, "B": ac},
+        skip_bom=True,
+    )
+
+schottky("D3", V12, V12_D3)
+fuse("F3", V12_D3, BUS_12V, "Fuse_1812_4532Metric.kicad_mod", "mSMD020-60V", "TECHFUSE", "0.2A 60V")
+# Unidirectional: also clamps a negative surge, at its forward voltage.
+Component(
+    name="D5",
+    prefix="D",
+    symbol=Symbol(DEV + "D_Zener.kicad_sym"),
+    footprint=File(DIO + "D_SMB.kicad_mod"),
+    pins={"K": BUS_12V, "A": GND},
+    part=Part(mpn="SMBJ15A", manufacturer="Littelfuse"),
+    properties={"value": "SMBJ15A"},
+)
+# Bus voltage: 30 V at the jack are 2.5 V at the pin, the end of the converter's range.
+r("R_SENSE_TOP", "220k", BUS_12V, BUS_SENSE, "0603WAF2203T5E")
+r("R_SENSE_BOT", "20k", BUS_SENSE, GND, "0603WAF2002T5E")
+c100n("C_SENSE", BUS_SENSE, GND)
+
+Component(
+    name="D6",
+    prefix="D",
+    symbol=Symbol(SYM + "SM712_SOT23.kicad_sym"),
+    footprint=File(FP + "SOT-23.kicad_mod"),
+    pins={"A1": BUS_A, "A2": BUS_B, "common": GND},
+    part=Part(mpn="PSM712-LF-T7", manufacturer="ProTek Devices"),
+    properties={"value": "PSM712"},
+)
+# Bias of the whole bus. 1206: 12 V on wire B turn 0.15 W into heat here.
+r("R_BIAS_A", "1k", V33, BUS_A, "1206W4F1001T5E", package="1206")
+r("R_BIAS_B", "1k", BUS_B, GND, "1206W4F1001T5E", package="1206")
+Component(
+    name="U4",
+    prefix="U",
+    symbol=Symbol(SYM + "THVD2410DR.kicad_sym"),
+    footprint=File(FP + "SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod"),
+    pins={"RO": RXD, "~{RE}": DIR, "DE": DIR, "DI": TXD, "GND": GND, "A": BUS_A, "B": BUS_B, "VCC": V33},
+    part=Part(mpn="THVD2410DR", manufacturer="Texas Instruments"),
+)
+c100n("C_RS485", V33, GND)
+# Driver off during reset, programming and boot; the receive line idles high while it sends.
+r("R_DIR", "10k", DIR, GND, "0603WAF1002T5E")
+r("R_RXD", "10k", V33, RXD, "0603WAF1002T5E")
+
+# --- Wi-Fi module -------------------------------------------------------------------------------
+
+Component(
+    name="U3",
+    prefix="U",
+    symbol=Symbol(SYM + "ESP32-C3-MINI-1.kicad_sym"),
+    footprint=File(LCSC + "WIFIM-SMD_ESP32-C3-MINI-1.kicad_mod"),
+    pins={
+        "3V3": V33,
+        "GND": GND,
+        "EN": EN,
+        "IO0": IO0,
+        "IO1": BUS_SENSE,
+        "IO2": IO2,
+        "IO3": AC_OK,
+        "IO4": RXD,
+        "IO5": DIR,
+        "IO6": TXD,
+        "IO7": RELAY,
+        "IO8": IO8,
+        "IO9": BOOT,
+        "IO10": LED,
+        "IO18/USB_D-": USB_N,
+        "IO19/USB_D+": USB_P,
+        "IO20/RXD0": LOG_RX,
+        "IO21/TXD0": LOG_TX,
+    },
+    part=Part(mpn="ESP32-C3-MINI-1-H4X", manufacturer="Espressif Systems"),
+    properties={"value": "ESP32-C3-MINI-1-H4X"},
+)
+c10u("C_MOD", V33, GND)
+c100n("C_MOD_HF", V33, GND)
+# 47 ms: holds the module in reset until well after U2 has ramped the 3.3 V up in 15 ms.
+r("R_EN", "47k", V33, EN, "0603WAF4702T5E")
+c1u("C_EN", EN, GND)
+# Boot pins: 2 and 8 high, 9 high unless the button is held.
+r("R_IO2", "10k", V33, IO2, "0603WAF1002T5E")
+r("R_IO8", "10k", V33, IO8, "0603WAF1002T5E")
+r("R_BOOT", "10k", V33, BOOT, "0603WAF1002T5E")
+for name, net in (("SW1", EN), ("SW2", BOOT)):
+    Component(
+        name=name,
+        prefix="SW",
+        symbol=Symbol(SYM + "SW_Push.kicad_sym"),
+        footprint=File(FP + "SW_Push_1P1T_XKB_TS-1187A.kicad_mod"),
+        pins={"1": net, "2": GND},
+        part=Part(mpn="TS-1187A-B-A-B", manufacturer="XKB Connection"),
+        properties={"value": "Reset" if name == "SW1" else "Boot"},
+    )
+
+# --- USB ----------------------------------------------------------------------------------------
+
+Component(
+    name="J3",
+    prefix="J",
+    symbol=Symbol(SYM + "USB_C_Receptacle_USB2.0_16P.kicad_sym"),
+    footprint=File(FP + "USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod"),
+    pins={
+        "VBUS": VBUS,
+        "GND": GND,
+        "SHIELD": GND,
+        "CC1": CC1,
+        "CC2": CC2,
+        "D+": USB_P,
+        "D-": USB_N,
+        "SBU1": NotConnected(),
+        "SBU2": NotConnected(),
+    },
+    part=Part(mpn="TYPE-C-31-M-12", manufacturer="Korean Hroparts Elec"),
+    properties={"value": "USB-C"},
+)
+r("R_CC1", "5.1k", CC1, GND, "0603WAF5101T5E")
+r("R_CC2", "5.1k", CC2, GND, "0603WAF5101T5E")
+# U6 clamps into the 3.3 V, not into VBUS: the module pulls D+ up to 3.3 V all the time, and through
+# U6 that would feed a USB host that is switched off.
+Component(
+    name="U6",
+    prefix="U",
+    symbol=Symbol(SYM + "USBLC6-2SC6.kicad_sym"),
+    footprint=File(FP + "SOT-23-6.kicad_mod"),
+    pins={"I/O1": USB_N, "I/O2": USB_P, "VBUS": V33, "GND": GND},
+    part=Part(mpn="USBLC6-2SC6", manufacturer="STMicroelectronics"),
+)
+c1u("C_VBUS", VBUS, GND)
+# Keeps VBUS near 0 V against the leakage of D7 while the board runs from 24 VAC.
+r("R_VBUS", "1k", VBUS, GND, "0603WAF1001T5E")
+
+# --- LEDs ---------------------------------------------------------------------------------------
+
+LED_PWR = Net("LED_PWR")
+LED_ST = Net("LED_ST")
+LED_REL = Net("LED_REL")
+r("R_LED_PWR", "330", V33, LED_PWR, "0603WAF3300T5E")
+r("R_LED_ST", "330", LED, LED_ST, "0603WAF3300T5E")
+r("R_LED_REL", "4.7k", V12, LED_REL, "0603WAF4701T5E")
+for name, anode, cathode in (("D9", LED_PWR, GND), ("D10", LED_ST, GND), ("D11", LED_REL, COIL)):
+    Led(name=name, package="0603", color="green", mpn="19-21/GHC-YR1S2/4T", manufacturer="Everlight", A=anode, K=cathode)
+
+# --- Test pads and mounting ---------------------------------------------------------------------
+
+for name, net in (
+    ("TP_RES_P", RES_P),
+    ("TP_RES_N", RES_N),
+    ("TP_12V", V12),
+    ("TP_3V3", V33),
+    ("TP_GND", GND),
+    ("TP_A", BUS_A),
+    ("TP_B", BUS_B),
+    ("TP_IO0", IO0),
+    ("TP_IO2", IO2),
+    ("TP_IO8", IO8),
+    ("TP_LOG_RX", LOG_RX),
+    ("TP_LOG_TX", LOG_TX),
+):
+    TestPoint(name=name, variant="Pad_D1.5mm", P1=net)
+
+for i in (1, 2, 3, 4):
+    MountingHole(name="H%d" % i, diameter="M3", plating="Mechanical")
+
+Board(name="controller", path="eda", layers=2, config=JLCPCB_2L, copper_finish="HAL lead-free", schematic=True)

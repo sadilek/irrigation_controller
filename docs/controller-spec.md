@@ -1,9 +1,10 @@
 # Controller: specification
 
 What the controller board has to do, how it is built and why. This is the first of three hold
-points for the board. The schematic does not start before the owner signed this page off.
+points for the board.
 
-Status: written on 2026-12-06, waiting for the owner's sign-off. On 2026-12-07 the owner dropped
+Status: signed off by the owner on 2026-12-16. Written on 2026-12-06. What the schematic added
+since then is in [`controller-schematic.md`](controller-schematic.md). On 2026-12-07 the owner dropped
 the 120 Ω terminator the first version had; see [RS485](#rs485). On 2026-12-16 Codex reviewed the
 page at the owner's request. The supply is isolated since then, and the checks before a valve opens
 are stricter; see [What the review changed](#what-the-review-changed).
@@ -21,9 +22,9 @@ Every rating below is read from the datasheet named in [Sources](#sources) and c
 table. Stock, class and price are from the JLCPCB parts catalogue on 2026-12-16 and have to be
 checked again before an order.
 
-## Decisions the owner is asked to make
+## Decisions the owner was asked to make
 
-Signing this page off accepts these six points. Each one is explained in the section named.
+The owner accepted these six points with the sign-off. Each one is explained in the section named.
 
 1. **A new transformer, 24 V and 40 VA.** The 8 VA transformer cannot feed a valve and the
    controller. The replacement is a short-circuit-proof safety transformer for the DIN rail, bought
@@ -199,7 +200,8 @@ contact it reads megaohms.
 Two pairs of resistors, 2 MΩ in total each, connect the 24 VAC pair to the logic ground, one before
 and one behind the relay. They drain static charge, which nothing else would. Through a fault they
 pass about 20 µA. The converter's datasheet also shows two 1 nF capacitors across the barrier
-against radio interference (p. 4); the schematic stage decides on them.
+against radio interference (p. 4); the schematic has them
+([`controller-schematic.md`](controller-schematic.md#deviations-from-the-specification), number 2).
 
 A second winding or a second transformer would isolate as well and needs more room on the DIN rail.
 Half-wave rectification loads the transformer with direct current.
@@ -260,8 +262,10 @@ The 3.3 V converter runs from 12 V through D4, or from the USB socket through D7
 be programmed on a desk without 24 VAC. The socket has to carry at least 4.35 V then. The bus and
 the relay stay without power, because D4 blocks towards the 12 V rail.
 
-The inductor of U2 (6.8 to 10 µH) and all other capacitors are sized at the schematic stage from the
-datasheets' equations. The inductor must not saturate at the converter's current limit.
+The inductor of U2 and all other capacitors are sized in
+[`controller-schematic.md`](controller-schematic.md#deviations-from-the-specification). The inductor
+must not saturate at the converter's current limit. This page had announced 6.8 to 10 µH; the
+schematic has 4.7 µH, as TI's table recommends.
 
 ### Power budget
 
@@ -535,7 +539,7 @@ antenna area; it would need a bought antenna and is the fallback if reception in
 | GPIO10 | Status LED | |
 | GPIO18, GPIO19 | USB | |
 | GPIO20, GPIO21 | Second serial port on test pads | Boot messages; a second way to program the module |
-| EN | "Reset" button to ground | 10 kΩ pull-up and 1 µF, as the datasheet asks (p. 34) |
+| EN | "Reset" button to ground | Pull-up and 1 µF (p. 34); the schematic has 47 kΩ, see [`controller-schematic.md`](controller-schematic.md#deviations-from-the-specification), number 13 |
 
 The table covers 15 pins; three stay free. The assignment is a proposal. The schematic stage
 checks each pin against the chip's datasheet (levels during power-up, analogue range) and the layout

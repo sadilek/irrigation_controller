@@ -41,9 +41,11 @@ Assistant switches its valve and the monitor reports it at 24 VAC; the watchdog 
 cable entry inserts did not grip the cable (2026-12-01), nor did a stuffing box after them (2026-12-02); the entries now press narrow rings of the
 insert into a cork-like taper and thin noses into sleeves, one after the other so that both carry the same force
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
-The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md),
-2026-12-06, reworked after a Codex review on 2026-12-16) that waits for the owner's sign-off, its
-first hold point; it has no board directory yet.
+The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md)), signed
+off on 2026-12-16, and a schematic with bill of materials
+([`docs/controller-schematic.md`](docs/controller-schematic.md)) that waits for the owner's
+sign-off, its second hold point. It has no layout and no enclosure yet, so of the chain only
+`make apply erc schematic bom BOARD=controller` runs.
 
 ## Rules that are not negotiable
 
@@ -123,6 +125,7 @@ first.
 | Where do the valve node's parts sit, how is 24 VAC kept from the logic, what does an order cost, how is the fit tried? | [`docs/valve-node-layout.md`](docs/valve-node-layout.md) |
 | What does the valve node do on the bus, which registers are new, how is the firmware built, tested and programmed? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
 | What does the controller have to do, how is it powered from 24 VAC, what protects it, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
+| What does the controller's schematic add to the specification, what was checked, what goes to the layout? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
 | Why Zener and not KiCad files? | [`docs/toolchain.md`](docs/toolchain.md) "Schematic format" |
 | How do I add a part and map it to an LCSC number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what, and what blocks publication? | [`docs/license.md`](docs/license.md) |
@@ -189,6 +192,16 @@ first.
   pins `NC`; the board netlist tied pin 3 to pin 5 (the substrate). Give such pins distinct names
   when copying the symbol (`scripts/copy-kicad.py`), and read `eda/default.net` for nets named
   `NC_…` with more than one node.
+- **A KiCad symbol for the same part family can number its pins differently.** KiCad's MB6S has the AC
+  pins on 1 and 2; MDD's MB10S has + and − there. ERC passes either way. Compare symbol, footprint
+  and the maker's drawing by pin number for every part, also for one as plain as a bridge rectifier
+  (2026-12-16).
+- **`scripts/fetch-lcsc.sh` rewrites every file in `lib/lcsc/`**, not only the part it fetches, and
+  undoes the corrections made by hand. After fetching, run `git checkout -- lib/lcsc`; the new
+  files are untracked and stay.
+- **A new board's `.kicad_pro` has no ERC settings.** The first `make erc` then reports
+  `lib_symbol_issues` for every part. Copy the `erc` section from another board's project file; `make
+  apply` keeps it.
 - **Zener's generated schematic is a netlist, not a drawing.** A board that a person has to review
   needs a `schematic.py`. Zener's in-place update of an arranged schematic reformats it and broke
   it once (library symbol renamed, instances dangling), so `make apply` deletes the schematic,

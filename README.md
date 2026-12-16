@@ -132,8 +132,9 @@ places every order.
   is installed and switches its valve from Home Assistant; it is the only node on the cable. The
   old nodes are disconnected, the other new ones not built yet. Still open: a test of the
   watchdog reset, and a test print of the reworked cable seals.
-- **Controller:** specified ([`docs/controller-spec.md`](docs/controller-spec.md)), awaiting
-  sign-off; no schematic yet. Until it exists, the new nodes run behind the existing controller.
+- **Controller:** specification signed off ([`docs/controller-spec.md`](docs/controller-spec.md)),
+  schematic and bill of materials ([`docs/controller-schematic.md`](docs/controller-schematic.md))
+  awaiting sign-off; no layout yet. Until it exists, the new nodes run behind the existing controller.
 
 ## Quick start
 
@@ -162,6 +163,7 @@ KiCad 10 without any of the tools above.
 | Where do the parts sit, how is 24 V AC kept from the logic, what does an order cost? | [`docs/valve-node-layout.md`](docs/valve-node-layout.md) |
 | What does the valve node do on the bus, and how is its firmware built and tested? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
 | What does the controller have to do, how is it powered and protected, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
+| What does the controller's schematic add, and what was checked? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
 | How do I add a part and map it to a JLCPCB part number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what? | [`docs/license.md`](docs/license.md) |
 | Rules and conventions for agents and contributors | [`CLAUDE.md`](CLAUDE.md) |
