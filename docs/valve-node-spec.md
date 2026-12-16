@@ -174,8 +174,8 @@ For the whole cable, with the 26 Ω loop resistance estimated in
 
 The first three cases leave at least 1.5 V above the 8.3 V the node needs. The last case does not,
 and it is the reason for decision 5: with no terminator on the nodes, the fourth line becomes
-99 mA and 9.4 V. With the new controller, which has no terminator either, it is about 70 mA and
-10.2 V ([`controller-spec.md`](controller-spec.md#rs485)). The real cable is shorter than 100 m and the nodes are spread along it, so the
+99 mA and 9.4 V. With the new controller, which has no terminator either, it is about 70 mA,
+and at least 8.9 V arrive in its worst case ([`controller-spec.md`](controller-spec.md#converters)). The real cable is shorter than 100 m and the nodes are spread along it, so the
 real drop is roughly half of each figure. The old nodes pulled the supply down to about 6 V with
 one relay energised (owner's calculation).
 
