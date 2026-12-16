@@ -7,8 +7,9 @@ Sources, read on 2026-11-14: the owner's build notes of 2025-07-01, the ESPHome 
 the controller, the generation-2 node firmware, the Home Assistant automations and scripts (read
 through the Home Assistant API, nothing changed), the Hunter documents cited below, and the
 owner's statements and product listings for transformer, cable and RS485 module (2026-11-14), and
-the owner's measurement of a loose spare RS485 module (2026-11-15). None of the installed hardware
-was opened or measured for this document.
+the owner's measurement of a loose spare RS485 module (2026-11-15). None of the old hardware
+was opened or measured for this document. What changed since the first new node was installed on
+2026-12-05 is under [Current state](#current-state-one-new-node-on-the-bus).
 
 ## Overview
 
@@ -23,27 +24,42 @@ shed (dry)                               buried CAT-6, daisy chain, < 100 m
    Home Assistant
 ```
 
-The drawing shows the bus addresses, not the order of the boxes along the cable.
+The drawing shows the installation with its four old nodes. They are disconnected now, and a new node
+has taken over address 1; the controller in the shed is still the old one. The numbers are the bus
+addresses, not the order of the boxes along the cable.
 
-## Current state: bus down
+## Current state: one new node on the bus
 
-Reported by the owner on 2026-11-14: all four nodes have been offline for several weeks, and the
-receive LED on the controller's RS485 module is lit permanently. A receive LED that never goes
-dark means the bus is held in the active state all the time; a node that transmits without end, a
-damaged module or a fault between the bus wires (moisture at a connection) would each do that.
-Which one it is has not been investigated.
+Since 2026-12-05 the first new valve node runs behind the existing controller, at address 1: Home
+Assistant switches its valve, and the node's monitor reports it
+([`valve-node-firmware.md`](valve-node-firmware.md#what-only-the-hardware-can-show)). It is the
+only node on the bus. All four old nodes are disconnected and stay out, and the other new nodes
+are not built yet, so the valves of addresses 2 to 4 cannot be switched for now. The controller
+still has these addresses configured and reports them as offline; the Modbus settings that keep
+them from holding up node 1 are in [`bus-protocol.md`](bus-protocol.md#controller).
 
-Consequence for commissioning (owner's decision): the old nodes are not repaired and not replaced
-one at a time. All of them are removed, then the new nodes are connected and commissioned one
-after the other. With all nodes removed, the LED shows where the fault is: if it stays lit with
-only the cable connected, the fault is in the cable or the controller's module; if it also stays
-lit with the cable disconnected, it is the module.
+### The outage of the old bus
+
+On 2026-11-14 the owner reported that all four old nodes had been offline for several weeks and
+that the receive LED on the controller's RS485 module was lit permanently. The owner decided not to
+repair the old nodes or replace them one at a time, but to take all of them out and then
+commission the new nodes one after the other.
+
+**The cause is not known.** A receive LED that never goes dark means the bus was held in the active
+state all the time. A node that transmits without end, a damaged module or a fault between the bus
+wires (moisture at a connection) would each do that; none of them was confirmed or ruled out.
+What the LED did once the old nodes were disconnected is not recorded. That the bus works now does
+not name the cause either: a fault in an old node went with it, but one at a connection may have
+gone when the wires were taken off.
+
+If the LED stays lit again, it shows where to look: lit with only the cable connected, the fault is
+in the cable or the controller's module; lit with the cable disconnected as well, it is the module.
 
 ## Controller
 
 - Wemos D1 Mini (ESP8266) running ESPHome with the `modbus_controller` component; UART on pins D1
   (TX) and D2 (RX).
-- TTL-to-RS485 adapter module with automatic direction switching, the same type as in every node
+- TTL-to-RS485 adapter module with automatic direction switching, the same type as in every old node
   (see [RS485 adapter module](#rs485-adapter-module)).
 - USB power supply for the D1 Mini, and from the same supply a step-up converter set to 12 V that
   feeds the nodes over the cable.
@@ -53,20 +69,24 @@ lit with the cable disconnected, it is the module.
   "3", "4.1" and "4.2" (node and valve number), one "Controller *n* offline" sensor per node, and a
   restart switch. The new controller has to offer the same switch names so that the Home Assistant
   side keeps working.
+- Response timeout, retries and request spacing are set in the ESPHome configuration since
+  2026-12-05; before, they were ESPHome's defaults ([`bus-protocol.md`](bus-protocol.md#controller)).
 - The ESPHome configuration contains no interlock, no maximum run time and no schedule. It also
   enables ESPHome's built-in web page, from which every valve can be switched without Home
   Assistant.
 
-## Nodes
+## Old nodes
 
-Four nodes, six valves. Each node sits in a valve box in the ground together with its valves.
+Four nodes for six valves, all disconnected now. Each sat in a valve box in the ground together with
+its valves. The new node that replaces them is described in
+[`valve-node-spec.md`](valve-node-spec.md).
 
 | | Generation 1 | Generation 2 |
 |---|---|---|
-| In use | three nodes | one node |
+| Number | three nodes | one node |
 | Build | modules hand-soldered on perfboard | custom board, corrected by hand after assembly |
 | Microcontroller | Digispark ATtiny85 board, on-board regulator fed from 12 V | bare ATtiny85, 8 MHz internal oscillator |
-| RS485 | adapter module, same type in every node | the same adapter module |
+| RS485 | adapter module, same type in every old node | the same adapter module |
 | Valve outputs | 1 or 2 relay modules | 2 relay outputs on PB0 and PB1 |
 | Serial | software serial | software serial, RX on PB4, TX on PB3 |
 | Extras | soil moisture sensor | none in the firmware |
@@ -76,7 +96,7 @@ Four nodes, six valves. Each node sits in a valve box in the ground together wit
 
 The generation-2 board is deliberately not used as a reference for the new design (owner's
 decision, 2026-11-14): it was a first attempt and its schematic would only anchor the new one.
-What carries over from the existing nodes is the behaviour on the bus, not the circuit.
+What carries over from the old nodes is the behaviour on the bus, not the circuit.
 
 What the generation-2 firmware does, in full: it configures the Modbus library, then in an endless
 loop processes one pending request and sets each relay pin from its setpoint register. There is no
@@ -84,14 +104,16 @@ watchdog, no timeout, no stored state and no fault handling.
 
 ### Known weaknesses
 
-Found by reading the firmware and the notes, and reported by the owner.
+Of the old nodes and their bus, found by reading the firmware and the notes, and reported by the
+owner. What the new node does about each is in
+[`valve-node-spec.md`](valve-node-spec.md#answers-to-the-existing-system).
 
 - **The bus does not tolerate another node or a terminator.** The owner's attempt to convert a
   further node made communication with all nodes collapse, and so did adding a termination
   resistor. What the RS485 modules explain of it, and what not, is under
-  [RS485 adapter module](#rs485-adapter-module). The old nodes are all removed before the first
-  new one is connected, so the new nodes never share the bus with old ones. The controller's
-  module stays until the controller is replaced.
+  [RS485 adapter module](#rs485-adapter-module). The old nodes are all disconnected, so the new
+  nodes never share the bus with old ones. The controller's module stays until the controller is
+  replaced.
 
 - **No close on bus loss.** A node holds an open valve for as long as it has power.
 - **Both outputs can be on at once.** Nothing in the node limits it to one valve.
@@ -138,7 +160,7 @@ The conductor material matters more than the category. Estimate from the cross-s
 
 - These figures are for a valve at the far end of 100 m; the installed cable is shorter. Even so,
   a far valve sees clearly less than 24 V at switch-on, before the sag of an 8 VA transformer is
-  counted. That the valves pull in reliably today is an observation, not a margin.
+  counted. That the valves pulled in reliably with the old nodes is an observation, not a margin.
 - The 12 V supply runs over a pair of the same kind; the estimate matches the owner's calculation
   of a drop to about 6 V at 100 m.
 - CCA strands break more easily than copper when nicked or bent repeatedly and corrode at the
@@ -148,7 +170,7 @@ The conductor material matters more than the category. Estimate from the cross-s
 
 ## RS485 adapter module
 
-Every node and the controller use the same TTL-to-RS485 module with automatic direction switching
+The controller and every old node use the same TTL-to-RS485 module with automatic direction switching
 (board marking HW-0519, sold under several brand names). No schematic of the module is available;
 what follows is read from a product photo and measured on a loose spare module.
 
@@ -168,8 +190,8 @@ Measured by the owner on 2026-11-15, on the spare module without power:
 | B− and GND | 4.1 kΩ | Bias resistor R2; fits 4.7 kΩ read in circuit, with the rest of the module in parallel |
 
 This disproves the earlier hypothesis that every module carries a fixed 120 Ω termination, as far
-as the installed modules are like the spare one. **Not known: whether R0 is bridged on the
-installed modules**, above all the controller's, which stays on the bus for now. A look at the
+as the other modules are like the spare one. **Not known: whether R0 is bridged on the
+controller's module**, the only one left on the bus. A look at the
 controller's module shows it, or the resistance between A+ and B− of that module without power:
 about 120 Ω if R0 is bridged, tens of kΩ if not.
 
@@ -197,13 +219,15 @@ has one.
 
 With the old nodes out, today's controller module is the only one on the bus besides the new
 nodes. If its R0 is bridged, its 120 Ω terminator pulls the idle level into the range where the
-new receivers promise nothing. The owner then adds bias at the controller, once, at
-commissioning:
+new receivers promise nothing. The owner then adds bias at the controller, once. The first new node
+works behind this module since 2026-12-05, but no reading of the idle voltage is recorded, and a
+working bus does not replace it: in that range a receiver may read the idle level correctly by
+chance. The steps:
 
 1. Check that the brown wire is on A+ and brown/white on B−. The module's bias pulls A+ up, so A+
    is the positive wire on an idle bus, and the node expects that one on brown. If not, swap the
    two wires at the module's terminals.
-2. Connect the first new node, power the bus, let it stand idle (no request running).
+2. With the first new node connected, power the bus, let it stand idle (no request running).
 3. Measure the DC voltage between A+ and B− at the module's bus terminals, red probe on A+.
    Above 200 mV: nothing to do (the new receivers read "1" there, TI SLLSF20B, 6.7, p. 6). About
    3 V is expected with R0 open, about 60 mV with R0 bridged.
@@ -285,7 +309,9 @@ Related findings:
 - The run timer survives a Home Assistant restart; the script does not. After a restart in the
   middle of a run the open valve is closed by the timer and the remaining zones are skipped.
 - The maximum run time lives in Home Assistant alone. If Home Assistant, the Wi-Fi link or the
-  controller fails while a valve is open, nothing closes it (see "No close on bus loss" above).
+  controller fails while a valve is open, an old node never closed it (see "No close on bus loss"
+  above). The new node closes it 60 s after the controller's last request, and after 120 min in
+  any case ([`valve-node-firmware.md`](valve-node-firmware.md#behaviour)).
 
 Consequence for the new design: the interlock belongs in the controller, and the bus-loss timeout
 in the node, so that the rule and the run-time limit hold without Home Assistant.
@@ -294,7 +320,7 @@ in the node, so that the rule and the run-time limit hold without Home Assistant
 
 | Point | Needed for | Who |
 |---|---|---|
-| Is R0 bridged on the controller's RS485 module? (The spare module was measured on 2026-11-15, see [RS485 adapter module](#rs485-adapter-module)) | Idle level of the new bus, whether bias resistors go onto the controller's perfboard ([Bias at the controller](#bias-at-the-controller)); the controller's module stays on the bus | Owner, by eye or multimeter, or the idle voltage at commissioning |
+| Is R0 bridged on the controller's RS485 module? (The spare module was measured on 2026-11-15, see [RS485 adapter module](#rs485-adapter-module)) | Idle level of the new bus, whether bias resistors go onto the controller's perfboard ([Bias at the controller](#bias-at-the-controller)); the controller's module stays on the bus | Owner, by eye or multimeter, or by the idle voltage with the first new node connected |
 | Why a sixth old node made the bus collapse | Explains the old fault; the new nodes never share the bus with old ones | Not planned |
 | Loop resistance of the cable | Voltage at the far valve and on the 12 V supply | Short the spare blue pair at the last box and measure at the controller |
 | Open-circuit voltage of the transformer, and its voltage with one valve open | Sizing of the replacement | Measurement |

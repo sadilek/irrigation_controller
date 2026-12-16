@@ -9,7 +9,7 @@
   <img src="docs/images/valve-node-enclosure-open.png" width="760"
        alt="The valve node in its printed enclosure, lid off: the board with two network-style bus jacks and a terminal block, two bus cables and the valve wires entering through sealed cable entries">
 </p>
-<p align="center"><sub>The valve node, lid off. A render of the design files. No board has been made yet.</sub></p>
+<p align="center"><sub>The valve node, lid off. A render of the design files.</sub></p>
 
 ## What it is
 
@@ -39,9 +39,9 @@ flowchart LR
 The four pairs of the cable carry the data bus (RS485, Modbus RTU), 12 V DC for the logic,
 24 V AC for the valves and one spare pair. Up to six boxes share less than 100 m of cable.
 
-**Why new hardware.** The nodes in use today are mostly hobby modules on perfboard. A node keeps
-a valve open for as long as it has power, even when the controller is gone. It cannot tell whether
-a valve opened, and its address is compiled into its firmware. The new node fixes each of these and
+**Why new hardware.** The old nodes were mostly hobby modules on perfboard. Such a node kept
+a valve open for as long as it had power, even when the controller was gone. It could not tell whether
+a valve opened, and its address was compiled into its firmware. The new node fixes each of these and
 is built to survive surges on the buried cable and damp in the valve box.
 
 ## The valve node
@@ -127,13 +127,13 @@ places every order.
 
 ## Status
 
-- **Valve node:** specification, schematic, layout, fabrication data and enclosure are done and
-  were signed off by 2026-11-15. A change made the same day (bus termination moved to the
-  controller, nothing left to solder by hand) awaits sign-off of schematic and
-  layout. The enclosure had a first test print; nothing is ordered yet, and no real board exists. The firmware is not written
-  yet.
+- **Valve node:** specification, schematic, layout and fabrication data are signed off, and JLCPCB
+  made the first five boards. The firmware is written and tested. Since 2026-12-05 the first node
+  is installed and switches its valve from Home Assistant; it is the only node on the cable. The
+  old nodes are disconnected, the other new ones not built yet. Still open: a test of the
+  watchdog reset, and a test print of the reworked cable seals.
 - **Controller:** specified ([`docs/controller-spec.md`](docs/controller-spec.md)), awaiting
-  sign-off; no schematic yet. Until it exists, the new nodes run with the existing controller.
+  sign-off; no schematic yet. Until it exists, the new nodes run behind the existing controller.
 
 ## Quick start
 
