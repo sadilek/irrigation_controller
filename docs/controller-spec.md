@@ -318,7 +318,8 @@ pull-down, so the relay is open during reset, programming and a crash of the mod
 |---|---|
 | Valve wire or solenoid shorted at a node | The node's fuse (0.5 A hold, 1.0 A trip) trips before F2 and the other nodes keep their supply, as the valve node's requirement R10 asks. F2 holds 0.75 A and trips at 1.5 A, so between 1.0 and 1.5 A only the node's fuse acts; above, the smaller one is faster |
 | The 24 VAC pair shorted close to the controller | Up to 13 A flow until F2 trips, within 0.3 s. The jack's contacts are rated 1.5 A (Amphenol, p. 1) and carry it for that time. The transformer's voltage collapses meanwhile and the controller may restart once; a restart opens the relay |
-| The pair shorted far away | The cable limits the current, to 0.9 A at 100 m. That lies between what F2 holds and what trips it: F2 trips after a while when it is warm, or not at all. Until then the transformer carries it (22 VA), the cable turns 21 W into heat over its whole length, and the nodes report "no voltage" with the relay closed |
+| The pair shorted far away | The cable limits the current, to 0.9 A at 100 m. That lies between what F2 holds and what trips it: F2 trips after a while when it is warm, or not at all. Until then the transformer carries it (22 VA) and the cable turns 21 W into heat over its whole length. Voltage is missing at the short and beyond it; nodes closer to the controller still get part of it. The monitors of closed valves at and beyond the short read "no voltage", and the controller opens the relay ([Behaviour](#behaviour-input-for-the-esphome-configuration)). If no monitor shows it, the short ends with the valve's run time |
+| The wires between transformer and board shorted | No fuse on the board sees this current. The transformer's thermal protector acts, and the controller is off until the short is removed |
 | TVS D2 fails short | F2 trips; the controller keeps running |
 | TVS D1 fails short | The transformer's thermal protector acts; the controller is off until D1 is replaced |
 
@@ -498,7 +499,8 @@ them.
 | Entities | The six valve switches and the offline sensors keep their names | Home Assistant's automations stay as they are |
 | One valve at a time | Opening a valve closes the one that is open, in the controller, whoever asked: Home Assistant, the controller's web page or a schedule | C9 |
 | Relay | Closed only while one valve is to be open. It closes about half a second before the node is told to open, and opens a second after the node reports its valve closed | The relay switches without current; the node's monitor needs 100 ms to see the voltage |
-| Check before opening | With the relay closed and the valve still closed, the output's monitor has to read 0; a 2 means no voltage, a broken wire or a shorted triac | Valve node register 5 or 6 |
+| Check before opening | With the relay closed and the valve still closed, the output's monitor has to read 0; a 2 means no voltage, a broken wire or a shorted triac. The valve then stays closed, the relay opens and Home Assistant gets the fault | Valve node register 5 or 6 |
+| Check while a valve is open | The controller keeps reading the monitors of the closed valves. If one changes from 0 to 2, the relay opens and Home Assistant gets the fault | A short on the 24 VAC pair. The open valve's own monitor does not show it: it reads 1 whenever there is no voltage across the triac, with or without 24 VAC |
 | A node stops answering while its valve is open | The relay opens at once | The node itself needs 60 s |
 | Run-time limit | In the controller, independent of Home Assistant; the nodes' 120 min stay behind it | C9 |
 | After a restart | Relay open; the controller writes "closed" to every valve before it accepts commands | A restart must not leave a valve open |
