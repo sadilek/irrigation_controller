@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SIMULATOR = HERE.parent.parent / "build/valve-node/firmware/sim"
-SIM_PORT = "/tmp/valve-node-bustest"
+SIM_PORT = f"/tmp/valve-node-bustest-{os.getpid()}"
 REG_COUNT = 14
 VERSION = 0x0100
 
@@ -40,7 +40,7 @@ def crc16(data: bytes) -> bytes:
 class Bus:
     """A serial line at 9600 baud, 8N1."""
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, simulated: bool = False):
         self.fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
         tty.setraw(self.fd)
         attrs = termios.tcgetattr(self.fd)
@@ -48,6 +48,8 @@ class Bus:
         attrs[4] = attrs[5] = termios.B9600
         termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
         self.response_delay = None
+        self.simulated = simulated
+        self.no_reply_timeout = 0.05 if simulated else 0.3
 
     def close(self):
         os.close(self.fd)
@@ -72,7 +74,7 @@ class Bus:
             received += os.read(self.fd, 256)
             if expect and len(received) >= expect:
                 break
-            deadline = time.monotonic() + 0.02
+            deadline = time.monotonic() + (0.006 if self.simulated else 0.02)
         return received
 
     def request(self, payload: bytes, timeout: float = 0.3, expect: int = 0) -> bytes:
@@ -86,15 +88,17 @@ class Bus:
     def read(self, address: int, start: int, count: int = 1, fast: bool = False) -> list:
         """fast: do not wait for silence after the answer (the test bench at a fast node clock)."""
         payload = bytes([address, 3, start >> 8, start & 0xFF, count >> 8, count & 0xFF])
-        response = self.request(payload, expect=5 + 2 * count if fast else 0)
+        response = self.request(payload, expect=5 + 2 * count if (fast or self.simulated) else 0)
         assert response[:3] == bytes([address, 3, 2 * count]), f"read response {response.hex(' ')}"
         return [response[3 + 2 * i] << 8 | response[4 + 2 * i] for i in range(count)]
 
     def write(self, address: int, register: int, value: int) -> bytes:
         payload = bytes([address, 6, register >> 8, register & 0xFF, value >> 8, value & 0xFF])
-        response = self.request(payload)
         if address:
+            response = self.request(payload, expect=8 if self.simulated else 0)
             assert response == payload, f"write response {response.hex(' ')}"
+        else:
+            response = self.request(payload, timeout=self.no_reply_timeout)
         return response
 
 
@@ -109,7 +113,7 @@ class Simulator:
             if os.path.lexists(SIM_PORT):
                 break
             time.sleep(0.01)
-        self.bus = Bus(SIM_PORT)
+        self.bus = Bus(SIM_PORT, simulated=True)
 
     def __enter__(self) -> Bus:
         return self.bus
@@ -212,12 +216,13 @@ def check_exceptions(bus: Bus, a: int):
 def check_bad_frames(bus: Bus, a: int):
     """A wrong checksum is counted and not answered; another node's frames are neither."""
     errors = bus.read(a, 4)[0]
+    t = bus.no_reply_timeout
     frame = bytes([a, 6, 0, 0, 0, 1])
-    equal(bus.raw(frame + b"\x00\x00"), b"", "answer to a frame with a wrong checksum")
+    equal(bus.raw(frame + b"\x00\x00", timeout=t), b"", "answer to a frame with a wrong checksum")
     other = 14 if a != 14 else 13
     frame = bytes([other, 6, 0, 0, 0, 1])
-    equal(bus.raw(frame + crc16(frame)), b"", "answer to another node's request")
-    equal(bus.raw(frame + b"\x00\x00"), b"", "answer to another node's damaged request")
+    equal(bus.raw(frame + crc16(frame), timeout=t), b"", "answer to another node's request")
+    equal(bus.raw(frame + b"\x00\x00", timeout=t), b"", "answer to another node's damaged request")
     equal(bus.read(a, 0, 5), [0, 0, 0, 0, errors + 1], "valves closed, one error counted")
 
 
@@ -273,26 +278,27 @@ def sim_four_nodes():
             check_documented_frames(bus, a)
         bus.write(2, 2, 0xFFFF)
         equal([bus.read(a, 0, 4) for a in (1, 2, 3, 4)], [[0] * 4, [0, 0, 0xFFFF, 1], [0] * 4, [0] * 4], "only node 2 opened")
-        equal(bus.request(bytes([5, 3, 0, 0, 0, 1])), b"", "answer from an address nobody has")
+        equal(bus.request(bytes([5, 3, 0, 0, 0, 1]), timeout=bus.no_reply_timeout), b"", "answer from an address nobody has")
 
 
 def sim_switch_zero():
     """A node whose switch is at 0 never answers and never opens."""
     with Simulator("--nodes", "0") as bus:
-        equal(bus.request(bytes([0, 6, 0, 0, 0, 1])), b"", "answer to a broadcast")
-        equal(bus.request(bytes([1, 3, 0, 0, 0, 1])), b"", "answer to address 1")
+        equal(bus.request(bytes([0, 6, 0, 0, 0, 1]), timeout=bus.no_reply_timeout), b"", "answer to a broadcast")
+        equal(bus.request(bytes([1, 3, 0, 0, 0, 1]), timeout=bus.no_reply_timeout), b"", "answer to address 1")
 
 
 def sim_bus_loss():
     """Polled every 5 s a valve stays open; 60 s after the last request it closes."""
-    with Simulator("--speed", "60") as bus:  # one second here is one minute for the node
+    speed = 180  # 1/3 s here is one minute for the node
+    with Simulator("--speed", str(speed)) as bus:
         bus.write(1, 0, 0xFFFF)
-        for _ in range(30):  # 150 s for the node
-            time.sleep(5 / 60)
+        for _ in range(15):  # 150 s for the node (polled every 10 s simulated)
+            time.sleep(10 / speed)
             equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 while the controller polls")
-        time.sleep(0.9)  # 54 s of silence
-        equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 after 54 s of silence")
-        time.sleep(1.1)  # 66 s of silence
+        time.sleep(50 / speed)  # 50 s of silence
+        equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 after 50 s of silence")
+        time.sleep(66 / speed)  # 66 s of silence
         equal(bus.read(1, 0, 2), [0, 0], "valve 1 after 66 s of silence")
         equal(bus.read(1, 10)[0], 1, "closed by the bus-loss timeout")
         bus.write(1, 0, 0xFFFF)
@@ -301,7 +307,7 @@ def sim_bus_loss():
 
 def sim_run_time():
     """A valve closes after 120 min although the controller keeps polling."""
-    speed = 600
+    speed = 1200  # 120 min in 6 s; 60 s bus-loss timeout is 50 ms, >5x the ~9 ms poll cycle
     with Simulator("--speed", str(speed)) as bus:
         bus.write(1, 2, 0xFFFF)
         opened = time.monotonic()
@@ -309,7 +315,6 @@ def sim_run_time():
         while bus.read(1, 2)[0]:
             minutes = (time.monotonic() - opened) * speed / 60
             assert minutes < 125, "valve 2 still open after 125 min"
-            time.sleep(0.02)
         closed = (time.monotonic() - opened) * speed / 60
         assert minutes > 115, f"valve 2 closed after {closed:.0f} min"
         equal(bus.read(1, 11)[0], 2, "closed by the run-time limit")
@@ -318,14 +323,14 @@ def sim_run_time():
 
 def sim_monitor_faults():
     """The monitor reports a missing supply, an open wire and a triac that does not fire."""
-    with Simulator("--no-ac") as bus:
-        time.sleep(0.3)
+    with Simulator("--speed", "10", "--no-ac") as bus:
+        time.sleep(0.04)
         equal(bus.read(1, 5, 2), [2, 2], "monitors without 24 VAC")
-    with Simulator("--fault", "1:2:open-wire", "--fault", "1:1:dead-triac") as bus:
-        time.sleep(0.3)
+    with Simulator("--speed", "10", "--fault", "1:2:open-wire", "--fault", "1:1:dead-triac") as bus:
+        time.sleep(0.04)
         equal(bus.read(1, 5, 2), [0, 2], "monitors with an open wire on output 2")
         bus.write(1, 0, 1)
-        time.sleep(0.3)
+        time.sleep(0.04)
         equal(bus.read(1, 5)[0], 3, "monitor of output 1 with a triac that does not fire")
 
 
@@ -347,22 +352,27 @@ def main() -> int:
     parser.add_argument("--port", help="serial device of a USB RS485 adapter; default: start the simulator")
     parser.add_argument("--simulator", help="simulator binary (default: build/valve-node/firmware/sim)")
     parser.add_argument("--address", type=int, default=1, help="address of the node under test (default 1)")
+    parser.add_argument("--only", help="run only the named check (e.g. sim_bus_loss)")
     args = parser.parse_args()
 
     global SIMULATOR
     if args.simulator:
         SIMULATOR = Path(args.simulator).resolve()
+    only = set(args.only.split(",")) if args.only else None
+    common = [c for c in COMMON if only is None or c.__name__ in only]
+    sim_only = [c for c in SIM_ONLY if only is None or c.__name__ in only]
     results = []
     if args.port:
         bus = Bus(args.port)
-        for check in COMMON:
+        for check in common:
             results.append(run(check.__name__, check.__doc__, lambda: check(bus, args.address)))
-        print(f"skipped: {len(SIM_ONLY)} checks that need the simulator")
+        print(f"skipped: {len(sim_only)} checks that need the simulator")
     else:
-        with Simulator("--nodes", str(args.address)) as bus:
-            for check in COMMON:
-                results.append(run(check.__name__, check.__doc__, lambda: check(bus, args.address)))
-        for check in SIM_ONLY:
+        if common:
+            with Simulator("--nodes", str(args.address)) as bus:
+                for check in common:
+                    results.append(run(check.__name__, check.__doc__, lambda: check(bus, args.address)))
+        for check in sim_only:
             results.append(run(check.__name__, check.__doc__, check))
 
     failed = results.count(False)

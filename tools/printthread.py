@@ -12,9 +12,19 @@ that section, each one turned and lifted a little further, gives the thread as o
 smooth surface. A ridge swept along a helix and fused to a core looks simpler, but OpenCascade
 returned invalid solids and wrong volumes for it (build123d 0.13).
 """
+import hashlib
 import math
+import os
+from pathlib import Path
 
-from build123d import Align, BuildLine, BuildSketch, Cylinder, Plane, Spline, loft, make_face
+from build123d import Align, BuildLine, BuildSketch, Cylinder, Part, Plane, Shape, Spline, loft, make_face
+from OCP.BRep import BRep_Builder
+from OCP.BRepTools import BRepTools
+from OCP.TopoDS import TopoDS_Shape
+
+REPO = Path(__file__).resolve().parents[1]
+_CACHE_DIR = REPO / "build" / ".cache" / "threads"
+_SOURCE_HASH = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
 
 PITCH = 2.5
 DEPTH = 1.2  # radial height of the ridge
@@ -44,6 +54,9 @@ def _radius(axial: float, minor_r: float, crest: float, root: float) -> float:
     return minor_r + DEPTH * (root / 2 - a) / (root / 2 - crest / 2)
 
 
+_CACHE = {}
+
+
 def _section(minor_r: float, crest: float, root: float, z: float):
     """The thread's cross-section at height z: the ridge is at angle 360 degrees x z / PITCH.
 
@@ -70,12 +83,39 @@ def _screw(minor_r: float, crest: float, root: float, length: float):
     return loft(sections)
 
 
+def _cached(key, build_fn):
+    """Cache exact native OpenCascade B-Rep in memory and under build/.cache/threads/."""
+    if key in _CACHE:
+        return _CACHE[key]
+    digest = hashlib.sha256(f"{_SOURCE_HASH}:{key!r}".encode()).hexdigest()[:20]
+    path = _CACHE_DIR / f"{digest}.brep"
+    if path.exists():
+        raw = TopoDS_Shape()
+        if BRepTools.Read_s(raw, str(path), BRep_Builder()):
+            shape = Shape.cast(raw)
+            solids = shape.solids()
+            part = Part(solids[0].wrapped) if len(solids) == 1 else shape
+            _CACHE[key] = part
+            return part
+    part = build_fn()
+    try:
+        _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = _CACHE_DIR / f".{digest}.{os.getpid()}.tmp"
+        BRepTools.Write_s(part.wrapped, str(tmp))
+        os.replace(tmp, path)
+    except OSError:
+        pass
+    _CACHE[key] = part
+    return part
+
+
 def external_thread(major_d: float, length: float):
     """Threaded rod, z = 0 .. length."""
-    return _screw(major_d / 2 - DEPTH, CREST, ROOT, length) & Cylinder(major_d / 2 + 1, length, align=_MIN)
+    key = ("ext", major_d, length, STEPS)
+    return _cached(key, lambda: _screw(major_d / 2 - DEPTH, CREST, ROOT, length) & Cylinder(major_d / 2 + 1, length, align=_MIN))
 
 
 def internal_thread(major_d: float, length: float, outer_d: float):
     """Threaded tube of outer diameter `outer_d`, z = 0 .. length: a tube minus a rod grown by PLAY."""
-    cutter = _screw(major_d / 2 - DEPTH + PLAY, CREST + 2 * PLAY, ROOT + 2 * PLAY, length)
-    return Cylinder(outer_d / 2, length, align=_MIN) - cutter
+    key = ("int", major_d, length, outer_d, STEPS)
+    return _cached(key, lambda: Cylinder(outer_d / 2, length, align=_MIN) - _screw(major_d / 2 - DEPTH + PLAY, CREST + 2 * PLAY, ROOT + 2 * PLAY, length))

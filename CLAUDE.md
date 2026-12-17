@@ -84,7 +84,8 @@ third hold point. Nothing of the controller has been printed or ordered.
 ```bash
 make setup                 # once per checkout: pinned tools into .tools/, Python env into .venv/
 make all BOARD=<board>     # whole chain: source -> KiCad files -> ERC -> layout -> DRC -> fab -> enclosure -> collision
-make verify BOARD=<board>  # all checks, no committed file is modified
+make verify BOARD=<board>  # all checks for one board, no committed file is modified
+make verify-changes        # checks scoped to files changed on the current branch/working tree
 make help                  # every target with its output
 make firmware-test         # valve node firmware: unit tests and bus test against the simulator
 ```

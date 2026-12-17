@@ -2,8 +2,8 @@
 
 How a board goes from source text to checked fabrication data and an enclosure that fits, without
 opening KiCad or a CAD program. Verified end to end on `boards/throwaway` (5 V in, 3.3 V regulator,
-LED) on 2026-11-13; the full chain runs in about 15 seconds. The valve node (60 footprints) runs
-through the same chain in about two minutes.
+LED) on 2026-11-13; the full chain runs in about 10 seconds. The valve node (60 footprints) and the
+controller run through the same chain in under a minute each (`make verify` takes 5–20 seconds per board).
 
 ## The chain
 
@@ -45,11 +45,12 @@ Run from the repository root. `BOARD` defaults to `throwaway`.
 | `make render` | `build/<board>/render-top.png`, `render-bottom.png`, `render-angle.png` |
 | `make plots` | `build/<board>/plots/`: copper per side and an assembly drawing with reference designators (SVG), copper coloured by net class (`classes.svg`), and `<board>-1to1.pdf`, the board at true size for a paper test fit |
 | `make fab` | `build/<board>/fab/`: Gerber and drill zip, JLCPCB BOM, JLCPCB placement file (surface-mount and through-hole parts), board STEP |
-| `make enclosure` | `build/<board>/enclosure/`: the enclosure parts as STEP. Throwaway board: STL beside them. Valve node and controller: STL per printed part in `print/` (with `board-dummy.stl` for a test fit), pictures in `views/` (with the real board once `make fab` has run), and `envelope.step` (about 40 s) |
+| `make enclosure` | `build/<board>/enclosure/`: the enclosure parts as STEP. Throwaway board: STL beside them. Valve node and controller: STL per printed part in `print/` (with `board-dummy.stl` for a test fit), pictures in `views/` (with the real board once `make fab` has run), and `envelope.step` (about 15–45 s with views, 5–15 s with `--no-views`) |
 | `make collide` | Overlap volume of the populated board against each enclosure part; fails on overlap. Without a board STEP it uses `envelope.step`: the outline and connectors from `mech.json` as blocks. If the enclosure script wrote `plugs.step` (mated plugs as blocks), those are checked as well. `stand-ins.step` has blocks for populated parts without a 3D model; parts in neither are named, and fail the check if the board has stand-ins |
 | `make all` | All of the above in order |
-| `make verify` | The checks only, without touching committed files (what Obeya runs before landing) |
-| `make selftest` | Lowers the lid into the pin header (throwaway board) and into the parts (valve node, controller), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node and controller), and expects `collide` to fail each time; leaves a populated part out of the controller's collision check and expects it to be missed; makes the hooks of the controller's lid too long and expects the enclosure script to refuse a lid that does not come off; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, into the isolation gap and under a screw head on a copy of both boards and expects DRC to name the rule each time; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
+| `make verify` | The checks for one board without touching committed files (runs `check`, `erc`, `drc`, `fab` in parallel, then `enclosure --no-views` and `collide`) |
+| `make verify-changes` | Runs the private-data check and only the board/firmware checks affected by files changed on the current branch and working tree; runs the full suite when shared files (`tools/`, `lib/`, `scripts/`, `Makefile`) change (what Obeya runs before landing) |
+| `make selftest` | Runs all negative checks in parallel in isolated directories (`tools/selftest.py`): lowers the lid into the pin header (throwaway board) and into the parts (valve node, controller), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node and controller), and expects `collide` to fail each time; leaves a populated part out of the controller's collision check and expects it to be missed; makes the hooks of the controller's lid too long and expects the enclosure script to refuse a lid that does not come off; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, into the isolation gap and under a screw head on a copy of both boards and expects DRC to name the rule each time; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
 | `make firmware`, `firmware-test`, `firmware-sim`, `firmware-bench`, `firmware-upload` | Valve node firmware: hex file, tests on the computer, simulated bus, test bench in the browser, programming. Not part of `make all`; see [`valve-node-firmware.md`](valve-node-firmware.md#build-test-program) |
 
 ## Schematic format: Zener
@@ -137,8 +138,10 @@ and prints the obstacle map around the pads it could not reach.
 
 ## What is installed
 
-`scripts/setup.sh` downloads pinned versions with SHA-256 checks into `.tools/` and changes nothing
-else on the machine (no shell profile edits, no URL handlers, no global packages).
+`scripts/setup.sh` downloads pinned versions with SHA-256 checks into `.tools/`, caches the
+downloads and unpacked runtimes under `$HOME/Library/Caches/irrigation-controller` so fresh
+worktrees finish in under a second, and changes nothing else on the machine (no shell profile
+edits, no URL handlers, no global packages).
 
 | Tool | Version | Role |
 |---|---|---|

@@ -20,7 +20,12 @@ OUT = HERE.parents[1] / "build" / HERE.name / "enclosure"
 
 args = argparse.ArgumentParser()
 args.add_argument("--lid-drop", type=float, default=0.0)
+args.add_argument("--no-views", action="store_true")
+args.add_argument("--no-stl", action="store_true")
+args.add_argument("--out", type=Path, default=None)
 args = args.parse_args()
+if args.out is not None:
+    OUT = args.out / "enclosure"
 
 mech = json.loads((HERE / "mech.json").read_text())
 W, H, T = (mech["board"][k] for k in ("width", "height", "thickness"))
@@ -66,6 +71,7 @@ with BuildPart() as lid:
 OUT.mkdir(parents=True, exist_ok=True)
 for name, part in (("base", base.part), ("lid", lid.part)):
     export_step(part, str(OUT / f"{name}.step"))
-    export_stl(part, str(OUT / f"{name}.stl"))
+    if not args.no_stl:
+        export_stl(part, str(OUT / f"{name}.stl"))
     bb = part.bounding_box()
     print(f"enclosure: {name}: {bb.size.X:.1f} x {bb.size.Y:.1f} x {bb.size.Z:.1f} mm, {part.volume / 1000:.1f} cm3 -> build/{HERE.name}/enclosure/{name}.step, .stl")

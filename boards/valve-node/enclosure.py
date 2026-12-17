@@ -38,7 +38,7 @@ import warnings
 from pathlib import Path
 
 from build123d import (
-    Align, Box, BuildPart, BuildSketch, Circle, Cone, Cylinder, Location, Locations, Mode, Plane, Polygon, Pos,
+    Align, Box, BuildPart, BuildSketch, Circle, Compound, Cone, Cylinder, Location, Locations, Mode, Plane, Polygon, Pos,
     RectangleRounded, Rot, Sphere, Vector, export_step, export_stl, extrude, loft,
 )
 
@@ -55,6 +55,8 @@ args.add_argument("--lid-drop", type=float, default=0.0)
 args.add_argument("--updi-shift", type=float, default=0.0)
 args.add_argument("--no-pockets", action="store_true")
 args.add_argument("--no-views", action="store_true")
+args.add_argument("--no-stl", action="store_true")
+args.add_argument("--out", type=Path, default=None)
 args.add_argument("--thread-steps", type=int, default=printthread.STEPS)
 args = args.parse_args()
 printthread.STEPS = args.thread_steps
@@ -377,6 +379,8 @@ valve_x = 2 * bus_x[1] - bus_x[0]  # the third entry at the same spacing; the va
 ENTRIES = [(bus_x[0], "bus"), (bus_x[1], "bus"), (valve_x, "valve-4")]
 
 # --- Base ---------------------------------------------------------------------------------------
+one_boss = entry_boss()
+one_bore = entry_bore()
 base = slab(WALL, z_bottom, RIM_Z)
 overhang = RIM - WALL
 # The rim stands out beyond the wall. Its underside slopes at 45 degrees, so it prints without support.
@@ -389,12 +393,7 @@ with BuildSketch(Plane.XY.offset(z_rim)) as high:
         RectangleRounded(x1 - x0 + 2 * RIM, y1 - y0 + 2 * RIM, RIM_R)
 rim = loft([low.sketch, high.sketch]) + slab(RIM, z_rim, RIM_Z, RIM_R)
 base = base + rim + pillars(z_bottom, RIM_Z)
-for x, _ in ENTRIES:
-    base = base + entry_frame(x) * entry_boss()
 base = base - slab(0, z_floor, RIM_Z + 1)
-for x, _ in ENTRIES:
-    base = base - entry_frame(x) * entry_bore()
-base = base - ring(GROOVE_IN, GROOVE_IN + GROOVE_W, RIM_Z - GROOVE_DEPTH, RIM_Z + 1)
 for x, y in screw_points():
     base = base - Pos(x, y, RIM_Z - INSERT_HOLE_DEPTH) * Cylinder(INSERT_HOLE_D / 2, INSERT_HOLE_DEPTH + 1, align=ZMIN)
 for x, y in HOLES:
@@ -420,7 +419,7 @@ one_nut = nut()
 # The nut's thread is the boss's grown by PLAY, but the solids are lofts through sections and can
 # come closer than that between the sections. Measured on the solids themselves: a distance works
 # where a boolean between two thread solids does not.
-thread_gap = entry_boss().distance_to(one_nut)
+thread_gap = one_boss.distance_to(one_nut)
 if thread_gap < PLAY - 0.05:
     sys.exit(f"enclosure: nut thread comes within {thread_gap:.2f} mm of the boss thread, play is {PLAY} mm")
 print(f"enclosure: nut thread to boss thread {thread_gap:.2f} mm at the closest point (play {PLAY} mm)")
@@ -436,27 +435,32 @@ if TRAVEL < NEEDED:
 # of their cones: nothing may overlap the base or another part, except the insert in the taper,
 # which it has to fill all round: a thin ring just outside the taper's wall, just behind the
 # insert's lead-in, must lie wholly inside the insert.
-boss_solid = entry_boss() - entry_bore()
+# The seat and taper sit wholly inside the boss's neck cylinder (r <= SEAT_R < THREAD_D/2 - DEPTH),
+# so checking against a plain outer cylinder with the exact same bore is geometrically identical
+# and avoids carrying the lofted thread surface through every boolean.
+boss_seat = Cylinder(THREAD_D / 2, BOSS_END, align=ZMIN) - one_bore
 taper_zone = Pos(0, 0, S_FRONT - 0.1) * Cylinder(SEAT_R + 2, SEAT_START + TAPER_L - S_FRONT + 0.2, align=ZMIN)
 SHIFT = (SQUEEZE - TAPER_SQUEEZE) / TAPER_SLOPE  # the insert moved on to SQUEEZE for this check
 z_ring = S_FRONT - SHIFT + LEAD + 0.1
 r_ring = TAPER_IN_R + TAPER_SLOPE * (z_ring + 0.05 - SEAT_START)  # the taper's wall at the ring's far side
 taper_ring = extrude(teardrop(r_ring + 0.1, z_ring), amount=0.05) - extrude(teardrop(r_ring, z_ring - 0.1), amount=0.25)
+INSERTS = {pattern: insert(pattern) for pattern in PATTERNS}
+PLATES = {pattern: plates(pattern) for pattern in PATTERNS}
 for pattern in PATTERNS:
-    soft, stiff = insert(pattern), plates(pattern)
-    for name, a, b in [("insert", soft - taper_zone, boss_solid)] + [("stiff part", part, boss_solid) for part in stiff] + [("insert", soft, part) for part in stiff]:
+    soft, stiff = INSERTS[pattern], PLATES[pattern]
+    for name, a, b in [("insert", soft - taper_zone, boss_seat)] + [("stiff part", part, boss_seat) for part in stiff] + [("insert", soft, part) for part in stiff]:
         touch = a & b
         if touch is not None and touch.volume > 1e-3:
             sys.exit(f"enclosure: a {pattern} {name} overlaps by {touch.volume:.3f} mm3")
     gap = taper_ring - Pos(0, 0, -SHIFT) * soft
     if gap is not None and gap.volume > 1e-3:
         sys.exit(f"enclosure: a {pattern} insert leaves {gap.volume:.3f} mm3 of the taper's wall untouched")
-    squeezed = (soft & boss_solid).volume
+    squeezed = (soft & boss_seat).volume
     print(f"enclosure: {pattern} insert squeezed by the taper: {squeezed:.1f} mm3")
 print(f"enclosure: nut travel {TRAVEL:.1f} mm from the model, {NEEDED:.1f} mm needed; {NUT_THREAD - PROUD:.1f} mm of thread on the boss when the nut meets the plate; insert and cone plate clear of the boss and of each other")
 nuts = [entry_frame(x) * one_nut for x, _ in ENTRIES]
-cone_plates = [entry_frame(x) * w for x, p in ENTRIES for w in plates(p)]
-inserts = [entry_frame(x) * insert(p) for x, p in ENTRIES]
+cone_plates = [entry_frame(x) * w for x, p in ENTRIES for w in PLATES[p]]
+inserts = [entry_frame(x) * INSERTS[p] for x, p in ENTRIES]
 
 # Test piece: one entry on a piece of wall, to try insert, cone plate and nut without printing the
 # whole base. Boss, seat, shoulder and bore are those of the base, and it prints the same way: axis
@@ -470,7 +474,7 @@ TEST_FOOT = 20.0
 def entry_test():
     plate = Pos(0, (TEST_TOP - FLAT_R) / 2, 0) * Box(2 * TEST_HALF_W, TEST_TOP + FLAT_R, WALL, align=ZMIN)
     foot = Pos(0, -FLAT_R + WALL / 2, -TEST_FOOT) * Box(2 * TEST_HALF_W, WALL, TEST_FOOT, align=ZMIN)
-    return plate + foot + entry_boss() - entry_bore()
+    return plate + foot + one_boss - one_bore
 
 
 test_piece = entry_test()
@@ -568,6 +572,12 @@ def board_support(name: str):
 
 supports = [board_support(name) for name in SUPPORTS]
 base = base + compound(supports)
+# Add the threaded bosses, then cut their bores and the gasket groove (whose outer wall meets the top of each boss).
+for x, _ in ENTRIES:
+    base = base + entry_frame(x) * one_boss
+for x, _ in ENTRIES:
+    base = base - entry_frame(x) * one_bore
+base = base - ring(GROOVE_IN, GROOVE_IN + GROOVE_W, RIM_Z - GROOVE_DEPTH, RIM_Z + 1)
 
 # --- Mated plugs ----------------------------------------------------------------------------------
 # What stands in front of the board's connector edge once the cables are plugged in. Not on the
@@ -605,7 +615,7 @@ def updi_plug(shift: float = 0.0, wire_length: float = UPDI_WIRE_L):
 updi_housing, updi_wires = updi_plug(args.updi_shift)
 
 # --- Output ---------------------------------------------------------------------------------------
-BUILD = REPO / "build" / HERE.name
+BUILD = args.out if args.out is not None else REPO / "build" / HERE.name
 for sub in ("enclosure", "print", "views"):
     (BUILD / sub).mkdir(parents=True, exist_ok=True)
     if sub != "views":
@@ -638,17 +648,17 @@ PRINT = {
 PRINT["board-dummy"] = compound([board_plate.part] + [body for body, _ in blocks])
 for pattern in PATTERNS:
     count = "-2x" if pattern == "bus" else ""  # two bus entries per box
-    PRINT[f"insert-{pattern}-tpu{count}"] = insert(pattern)  # front face down, noses up
+    PRINT[f"insert-{pattern}-tpu{count}"] = INSERTS[pattern]  # front face down, noses up
     if PATTERNS[pattern][2]:
-        PRINT[f"plate-{pattern}-upper{count}"] = flip * cone_plate(pattern, 1)  # outer face down, cones up
-        PRINT[f"plate-{pattern}-lower{count}"] = flip * cone_plate(pattern, -1)
+        PRINT[f"plate-{pattern}-upper{count}"] = flip * PLATES[pattern][0]  # outer face down, cones up
+        PRINT[f"plate-{pattern}-lower{count}"] = flip * PLATES[pattern][1]
     else:
-        PRINT[f"plate-{pattern}"] = flip * cone_plate(pattern)
+        PRINT[f"plate-{pattern}"] = flip * PLATES[pattern][0]
 PRINT["entry-test"] = entry_frame(0) * test_piece  # axis lying, the boss's flat on the bed
-if not args.lid_drop:
+if not args.lid_drop and not args.no_stl:
     for name, part in PRINT.items():
         bb = part.bounding_box()
-        export_stl(Pos(-bb.center().X, -bb.center().Y, -bb.min.Z) * part, str(BUILD / "print" / f"{name}.stl"), tolerance=0.03, angular_tolerance=0.3)
+        export_stl(Pos(-bb.center().X, -bb.center().Y, -bb.min.Z) * part, str(BUILD / "print" / f"{name}.stl"), tolerance=0.03, angular_tolerance=0.5)
     # A valid solid can still give a mesh with open edges where two faces meet; a slicer then drops
     # layers (the test piece of 2026-12-04). Every edge of a closed mesh belongs to an even number of
     # triangles: two, or four where two surfaces touch along a line, as at 14 edges of the nut's
@@ -660,10 +670,13 @@ if not args.lid_drop:
         raw = (BUILD / "print" / f"{name}.stl").read_bytes()
         count = int(np.frombuffer(raw[80:84], dtype="<u4")[0])
         tris = np.frombuffer(raw[84:84 + 50 * count], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"]
-        _, index = np.unique(np.round(tris.reshape(-1, 3), 4), axis=0, return_inverse=True)
-        faces = index.reshape(-1, 3)
-        edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
-        _, uses = np.unique(edges, axis=0, return_counts=True)
+        verts = np.ascontiguousarray(np.rint(tris.reshape(-1, 3) * 1e4).astype(np.int32))
+        _, index = np.unique(verts.view(np.dtype((np.void, 12))).ravel(), return_inverse=True)
+        faces = index.reshape(-1, 3).astype(np.uint64)
+        a = np.concatenate([faces[:, 0], faces[:, 1], faces[:, 2]])
+        b = np.concatenate([faces[:, 1], faces[:, 2], faces[:, 0]])
+        packed = (np.minimum(a, b) << np.uint64(32)) | np.maximum(a, b)
+        _, uses = np.unique(packed, return_counts=True)
         if (uses % 2).any():
             open_meshes.append(f"{name} ({int((uses % 2).sum())} edges)")
     if open_meshes:
@@ -672,7 +685,7 @@ if not args.lid_drop:
     print(f"enclosure: {len(assembly)} STEP files -> build/{HERE.name}/enclosure/, {len(PRINT)} STL files -> build/{HERE.name}/print/")
 
 outer = base.bounding_box()
-with_nuts = (base + compound(nuts)).bounding_box()
+with_nuts = Compound([base] + nuts).bounding_box()
 # The nuts are modelled where everything just touches; tightened, they stand about CLOSE closer to the wall.
 print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y - CLOSE:.0f} x {outer.size.Z + LID_T:.0f} mm over the tightened nuts "
       f"({with_nuts.size.Y:.0f} mm loose), "
@@ -680,7 +693,7 @@ print(f"enclosure: outside {with_nuts.size.X:.0f} x {with_nuts.size.Y - CLOSE:.0
 
 # --- Views ----------------------------------------------------------------------------------------
 if not args.no_views and not args.lid_drop:
-    from render3d import render  # noqa: E402
+    from render3d import cut, render  # noqa: E402
 
     BODY, LID, SOFT, NUT, PLATE = (92, 98, 108), (150, 158, 170), (236, 120, 40), (60, 64, 72), (205, 210, 216)
     PCB, PART, CABLE = (40, 130, 70), (40, 40, 44), (120, 150, 190)
@@ -712,14 +725,6 @@ if not args.no_views and not args.lid_drop:
     _, short = updi_plug(args.updi_shift, wire_length=12)
     updi_items = [(updi_housing, (30, 30, 34))] + [(w, c) for w, c in zip(short, ((230, 200, 40), (200, 60, 50), (40, 40, 44)))]
 
-    def cut(items, keep):
-        out = []
-        for shape, colour in items:
-            part = shape & keep
-            if part is not None and part.volume > 1e-6:
-                out.append((part, colour))
-        return out
-
     V = BUILD / "views"
     inside = [(base, BODY), (gasket, SOFT)] + entry_items + board_items + cable_items + updi_items
     render([(base, BODY), (lid, LID)] + entry_items + cable_items, V / "closed.png", view=(-0.7, -1.3, 0.9))
@@ -739,8 +744,8 @@ if not args.no_views and not args.lid_drop:
     # One bus entry taken apart along its axis, seen from outside, in the order the parts go in:
     # insert, the two halves of the cone plate, nut. Each part moves out by the same gap.
     frame = entry_frame(bus_x[0])
-    halves = plates("bus")
-    order = [(insert("bus"), SOFT), (halves[0] + halves[1], PLATE), (one_nut, NUT)]
+    halves = PLATES["bus"]
+    order = [(INSERTS["bus"], SOFT), (halves[0] + halves[1], PLATE), (one_nut, NUT)]
     apart, end = [], BOSS_END
     for part, colour in order:
         bb = part.bounding_box()
@@ -754,7 +759,7 @@ if not args.no_views and not args.lid_drop:
     tf = entry_frame(0)
     half = Pos(PATTERNS["valve-4"][1][1][0] + 50, 0, 0) * Box(100, 200, 200)
     valve_wires = [Pos(u, v, -25) * Cylinder(VALVE_WIRE_D / 2, 70, align=ZMIN) for u, v in PATTERNS["valve-4"][1]]
-    test_items = [(test_piece, BODY), (one_nut, NUT), (insert("valve-4"), SOFT)] + [(w, PLATE) for w in plates("valve-4")]
+    test_items = [(test_piece, BODY), (one_nut, NUT), (INSERTS["valve-4"], SOFT)] + [(w, PLATE) for w in PLATES["valve-4"]]
     test_items += [(w, (200, 60, 50)) for w in valve_wires]
     # The wall piece itself is cut through its axis: OpenCascade returned an empty solid for it cut
     # through the wires' plane.

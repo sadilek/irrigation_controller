@@ -21,31 +21,130 @@ Reports the overlapping volume per enclosure part and per board solid, and exits
 exceeds the tolerance. Faces that merely touch (board resting on its standoffs) have zero volume
 and pass. It does not check clearances: a part 0.05 mm from a wall passes.
 """
+import argparse
 import csv
 import json
 import re
 import sys
 from pathlib import Path
 
-from build123d import import_step
+import numpy as np
+from build123d import Compound, import_step
+from OCP.Bnd import Bnd_Box
+from OCP.BRep import BRep_Tool
+from OCP.BRepBndLib import BRepBndLib
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.TopAbs import TopAbs_IN, TopAbs_ON, TopAbs_VERTEX
+from OCP.TopExp import TopExp_Explorer
+from OCP.TopoDS import TopoDS
 
 TOLERANCE_MM3 = 0.01
 REPO = Path(__file__).resolve().parents[1]
 
 
-def overlaps(solids, part):
-    """(volume, index, centre) for each solid that overlaps `part` by more than the tolerance."""
-    pbb = part.bounding_box()
-    hits = []
-    for i, solid in enumerate(solids):
-        sbb = solid.bounding_box()
-        if (sbb.max.X < pbb.min.X or sbb.min.X > pbb.max.X or sbb.max.Y < pbb.min.Y or sbb.min.Y > pbb.max.Y
-                or sbb.max.Z < pbb.min.Z or sbb.min.Z > pbb.max.Z):
+def _bbox(shape_wrapped):
+    """Axis-aligned bounding box (xmin, ymin, zmin, xmax, ymax, zmax) via BRepBndLib."""
+    b = Bnd_Box()
+    BRepBndLib.Add_s(shape_wrapped, b, False)
+    c0, c1 = b.CornerMin(), b.CornerMax()
+    return (c0.X(), c0.Y(), c0.Z(), c1.X(), c1.Y(), c1.Z())
+
+
+def solid_bboxes(solids):
+    """Precompute an (N, 6) array of bounding boxes for `solids`."""
+    if not solids:
+        return np.empty((0, 6), dtype=float)
+    return np.array([_bbox(s.wrapped) for s in solids], dtype=float)
+
+
+def _first_point(shape_wrapped):
+    exp = TopExp_Explorer(shape_wrapped, TopAbs_VERTEX)
+    if exp.More():
+        return BRep_Tool.Pnt_s(TopoDS.Vertex(exp.Current()))
+    return None
+
+
+def _candidates(solids, sbbs, part):
+    """Indices of solids that can possibly intersect `part`: exact face-bbox + containment filter."""
+    if len(solids) == 0:
+        return []
+    pbb = _bbox(part.wrapped)
+    hit_pbb = (
+        (sbbs[:, 3] >= pbb[0]) & (sbbs[:, 0] <= pbb[3]) &
+        (sbbs[:, 4] >= pbb[1]) & (sbbs[:, 1] <= pbb[4]) &
+        (sbbs[:, 5] >= pbb[2]) & (sbbs[:, 2] <= pbb[5])
+    )
+    idxs = np.nonzero(hit_pbb)[0]
+    if len(idxs) == 0:
+        return []
+    faces = part.faces()
+    if not faces:
+        return [int(i) for i in idxs]
+    fbbs = np.array([_bbox(f.wrapped) for f in faces], dtype=float)
+    s = sbbs[idxs]
+    ov = (
+        (s[:, None, 3] >= fbbs[None, :, 0]) & (s[:, None, 0] <= fbbs[None, :, 3]) &
+        (s[:, None, 4] >= fbbs[None, :, 1]) & (s[:, None, 1] <= fbbs[None, :, 4]) &
+        (s[:, None, 5] >= fbbs[None, :, 2]) & (s[:, None, 2] <= fbbs[None, :, 5])
+    ).any(axis=1)
+    cands = []
+    part_solids = None
+    classifiers = None
+    for k, i in enumerate(idxs):
+        i = int(i)
+        if ov[k]:
+            cands.append(i)
             continue
-        common = solid.intersect(part)
+        # No boundary boxes overlap: can only intersect if one solid strictly contains the other.
+        if part_solids is None:
+            part_solids = part.solids()
+            classifiers = [BRepClass3d_SolidClassifier(ps.wrapped) for ps in part_solids]
+        pt = _first_point(solids[i].wrapped)
+        contained = False
+        if pt is not None:
+            for cl in classifiers:
+                cl.Perform(pt, 1e-5)
+                if cl.State() in (TopAbs_IN, TopAbs_ON):
+                    contained = True
+                    break
+        if not contained:
+            # Check reverse containment only if solid's bbox encloses part's bbox.
+            sb = sbbs[i]
+            if sb[0] <= pbb[0] and sb[1] <= pbb[1] and sb[2] <= pbb[2] and sb[3] >= pbb[3] and sb[4] >= pbb[4] and sb[5] >= pbb[5]:
+                scl = BRepClass3d_SolidClassifier(solids[i].wrapped)
+                for ps in part_solids:
+                    ppt = _first_point(ps.wrapped)
+                    if ppt is not None:
+                        scl.Perform(ppt, 1e-5)
+                        if scl.State() in (TopAbs_IN, TopAbs_ON):
+                            contained = True
+                            break
+        if contained:
+            cands.append(i)
+    return cands
+
+
+def overlaps(solids, part, sbbs=None):
+    """(volume, index, centre) for each solid that overlaps `part` by more than the tolerance."""
+    if not solids:
+        return []
+    if sbbs is None:
+        sbbs = solid_bboxes(solids)
+    cands = _candidates(solids, sbbs, part)
+    if not cands:
+        return []
+    # Check all candidates in one boolean call first; only drill down when an overlap exists.
+    if len(cands) > 1:
+        common = Compound([solids[i] for i in cands]).intersect(part)
+        total = sum(s.volume for s in common.solids()) if common is not None else 0.0
+        if total <= TOLERANCE_MM3:
+            return []
+    hits = []
+    for i in cands:
+        common = solids[i].intersect(part)
         volume = sum(s.volume for s in common.solids()) if common is not None else 0.0
         if volume > TOLERANCE_MM3:
-            hits.append((volume, i, sbb.center()))
+            hits.append((volume, i, solids[i].bounding_box().center()))
     return hits
 
 
@@ -60,34 +159,35 @@ def report(name, hits, what):
     return True
 
 
-def main(name: str) -> int:
+def main(name: str, enclosure_dir: Path = None) -> int:
     build = REPO / "build" / name
+    enc_root = enclosure_dir if enclosure_dir is not None else build
     board_step = build / "fab" / f"{name}.step"
-    parts = sorted((build / "enclosure").glob("*.step"))
-    if not board_step.exists() and (build / "envelope.step").exists():
-        board_step = build / "envelope.step"
+    parts = sorted((enc_root / "enclosure").glob("*.step"))
+    if not board_step.exists() and (enc_root / "envelope.step").exists():
+        board_step = enc_root / "envelope.step"
         print(f"collide: no board STEP yet, checking against the envelope from mech.json ({board_step.relative_to(REPO)})")
     if not board_step.exists() or not parts:
-        sys.exit(f"collide: need {board_step.relative_to(REPO)} and build/{name}/enclosure/*.step (run `make fab enclosure`)")
+        sys.exit(f"collide: need {board_step.relative_to(REPO)} and {enc_root}/enclosure/*.step (run `make fab enclosure`)")
 
     board = import_step(str(board_step))
     board_solids = board.solids()
     solids = list(board_solids)
     bb = board.bounding_box()
     print(f"collide: board {len(solids)} solids, x {bb.min.X:.1f}..{bb.max.X:.1f}, y {bb.min.Y:.1f}..{bb.max.Y:.1f}, z {bb.min.Z:.1f}..{bb.max.Z:.1f} mm")
-    plugs_step = build / "plugs.step"
+    plugs_step = enc_root / "plugs.step"
     if plugs_step.exists():  # mated plugs, written by the enclosure script: not on the board, but in the box
         plugs = import_step(str(plugs_step)).solids()
         solids += list(plugs)
-        print(f"collide: plus {len(plugs)} plug solids from {plugs_step.relative_to(REPO)}")
+        print(f"collide: plus {len(plugs)} plug solids from {plugs_step}")
     failed = False
     stand_ins = []
     on_board = list(board_solids)
-    if (build / "stand-ins.step").exists():
-        extra = import_step(str(build / "stand-ins.step")).solids()
+    if (enc_root / "stand-ins.step").exists():
+        extra = import_step(str(enc_root / "stand-ins.step")).solids()
         solids += list(extra)
         on_board += list(extra)
-        stand_ins = json.loads((build / "stand-ins.json").read_text())
+        stand_ins = json.loads((enc_root / "stand-ins.json").read_text())
         print(f"collide: plus {len(extra)} blocks for parts without a 3D model: {', '.join(stand_ins)}")
     placement = build / "fab" / f"{name}-cpl-jlcpcb.csv"
     if placement.exists() and board_step.parent == placement.parent:
@@ -96,22 +196,29 @@ def main(name: str) -> int:
         if missing:
             print(f"collide: populated parts without a 3D model, not checked: {', '.join(missing)}")
             failed = bool(stand_ins)
-    open_step = build / "plugs-lid-open.step"
+    open_step = enc_root / "plugs-lid-open.step"
     open_plugs = []
     if open_step.exists():
         open_plugs = list(import_step(str(open_step)).solids())
-        print(f"collide: plus {len(open_plugs)} solids from {open_step.relative_to(REPO)}, lid off")
+        print(f"collide: plus {len(open_plugs)} solids from {open_step}, lid off")
 
+    solids_bb = solid_bboxes(solids)
+    open_bb = solid_bboxes(open_plugs)
+    on_board_bb = solid_bboxes(on_board)
     for path in parts:
         part = import_step(str(path))
-        hits = overlaps(solids, part)
+        hits = overlaps(solids, part, solids_bb)
         if path.stem != "lid":
-            hits += [(v, len(solids) + i, c) for v, i, c in overlaps(open_plugs, part)]
+            hits += [(v, len(solids) + i, c) for v, i, c in overlaps(open_plugs, part, open_bb)]
         failed |= report(path.stem, hits, "board or plug solid(s)")
     for i, plug in enumerate(open_plugs):
-        failed |= report(f"lid-off plug solid {i} against the board", overlaps(on_board, plug), "board solid(s)")
+        failed |= report(f"lid-off plug solid {i} against the board", overlaps(on_board, plug, on_board_bb), "board solid(s)")
     return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    parser = argparse.ArgumentParser(description="Collision check between board STEP and enclosure parts.")
+    parser.add_argument("board")
+    parser.add_argument("--enclosure-dir", type=Path, default=None, help="directory holding enclosure/, plugs.step, stand-ins.step (default: build/<board>)")
+    args = parser.parse_args()
+    sys.exit(main(args.board, args.enclosure_dir))

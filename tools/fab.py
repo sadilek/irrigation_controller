@@ -101,13 +101,20 @@ def main(name):
         w.writerows(cpl)
 
     layers = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
-    cli("pcb", "export", "gerbers", "--layers", layers, "--use-drill-file-origin", "--no-protel-ext", "-o", gerbers + "/", pcb)
-    cli("pcb", "export", "drill", "--format", "excellon", "--drill-origin", "plot", "--excellon-units", "mm",
-        "--excellon-separate-th", "--generate-map", "--map-format", "gerberx2", "-o", gerbers + "/", pcb)
+    jobs = [
+        ("gerbers", ["pcb", "export", "gerbers", "--layers", layers, "--use-drill-file-origin", "--no-protel-ext", "-o", gerbers + "/", pcb]),
+        ("drill", ["pcb", "export", "drill", "--format", "excellon", "--drill-origin", "plot", "--excellon-units", "mm",
+                   "--excellon-separate-th", "--generate-map", "--map-format", "gerberx2", "-o", gerbers + "/", pcb]),
+        ("step", ["pcb", "export", "step", "--drill-origin", "--subst-models", "--force", "-o", os.path.join(out, name + ".step"), pcb]),
+    ]
+    procs = [(label, args, subprocess.Popen([KICAD_CLI] + args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)) for label, args in jobs]
+    for label, args, p in procs:
+        stdout, _ = p.communicate()
+        if p.returncode != 0:
+            sys.exit("fab: kicad-cli %s failed:\n%s" % (" ".join(args[:3]), stdout))
     with zipfile.ZipFile(os.path.join(out, name + "-gerbers.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for fn in sorted(os.listdir(gerbers)):
             z.write(os.path.join(gerbers, fn), fn)
-    cli("pcb", "export", "step", "--drill-origin", "--subst-models", "--force", "-o", os.path.join(out, name + ".step"), pcb)
 
     unverified = sorted(r for e in bom.values() if e["class"] == "unverified" for r in e["refs"])
     print("fab: %d BOM lines, %d placements, %d Gerber/drill files, STEP -> %s" % (len(bom), len(cpl), len(os.listdir(gerbers)), os.path.relpath(out, REPO)))

@@ -27,10 +27,10 @@ ORTH, DIAG, BEND, VIA_COST = 10, 14, 4, 150
 
 
 class Router:
-    def __init__(self, layout, region, clearance=0.2, via=(0.6, 0.3), guided=0.0, bottom=1.0):
+    def __init__(self, layout, region, clearance=0.2, via=(0.6, 0.3), guided=1.0, bottom=1.0):
         """`guided`: search towards the targets first (A*), with this weight on the distance left.
-        0 is the plain shortest path. From 1 on a large region takes a fraction of the time; above 1
-        the path found may be up to that factor longer than the shortest.
+        1.0 is exact A* (admissible octile heuristic: same shortest path as 0, much faster);
+        above 1 the path found may be up to that factor longer than the shortest.
         `bottom`: price of a step on the bottom layer, to keep a ground zone there in one piece."""
         self.L = layout
         self.guided, self.bottom = guided, bottom
@@ -290,81 +290,184 @@ class Router:
 
     def _search(self, code, tree, targets, wide, via_cost, box):
         nx, ny = self.nx, self.ny
-        # What this net may enter, per layer, as one byte per node.
-        ok = {l: bytearray(1 if v == 0 or v == code else 0 for v in self.occ[l]) for l in self.layers}
-        memo_wide, memo_via = {l: {} for l in self.layers}, {}
+        ncells = nx * ny
+        l0, l1 = self.layers
+        occ0, occ1 = self.occ[l0], self.occ[l1]
+        occs = (occ0, occ1)
+        novia = self.novia
+        via_wide = self.via_wide
+        own_vias = self.own_vias
+        bx0, by0, bx1, by1 = box if box else (0, 0, nx - 1, ny - 1)
+        if bx0 < 0:
+            bx0 = 0
+        if by0 < 0:
+            by0 = 0
+        if bx1 >= nx:
+            bx1 = nx - 1
+        if by1 >= ny:
+            by1 = ny - 1
 
-        def free(l, i, j):
-            if not (0 <= i < nx and 0 <= j < ny):
+        memo_wide = ({}, {})
+        memo_via = {}
+
+        def block_ok(occ_l, i, j, r):
+            if i < r or j < r or i + r >= nx or j + r >= ny:
                 return False
-            k = j * nx + i
-            if wide == 0:
-                return ok[l][k]
-            m = memo_wide[l]
-            if k not in m:
-                m[k] = self._block(ok[l], i, j, wide)
-            return m[k]
+            for jj in range(j - r, j + r + 1):
+                base = jj * nx + i - r
+                for kk in range(base, base + 2 * r + 1):
+                    v = occ_l[kk]
+                    if v and v != code:
+                        return False
+            return True
 
-        def via_ok(i, j):
-            k = j * nx + i
-            if k not in memo_via:
-                memo_via[k] = not self.novia[k] and all(self._block(ok[l], i, j, self.via_wide) for l in self.layers)
-            return memo_via[k]
+        def free_wide(li, i, j, k):
+            m = memo_wide[li]
+            res = m.get(k)
+            if res is None:
+                res = block_ok(occs[li], i, j, wide)
+                m[k] = res
+            return res
 
-        price = {self.layers[0]: 1.0, self.layers[1]: self.bottom}
-        if self.guided:  # least cost from a node to the targets' bounding box
-            ti0, ti1 = min(n[1] for n in targets), max(n[1] for n in targets)
-            tj0, tj1 = min(n[2] for n in targets), max(n[2] for n in targets)
+        def via_ok(i, j, k):
+            res = memo_via.get(k)
+            if res is None:
+                res = (not novia[k]) and block_ok(occ0, i, j, via_wide) and block_ok(occ1, i, j, via_wide)
+                memo_via[k] = res
+            return res
 
-            def rest(i, j):
-                a, b = max(ti0 - i, i - ti1, 0), max(tj0 - j, j - tj1, 0)
-                return self.guided * (ORTH * max(a, b) + (DIAG - ORTH) * min(a, b))
+        # Precompute allowed transitions per incoming direction d in 0..8 and layer li in (0, 1).
+        price = (1.0, self.bottom)
+        trans = [[[] for _ in range(9)] for _ in range(2)]
+        for li in (0, 1):
+            p_l = price[li]
+            for d in range(9):
+                lst = trans[li][d]
+                for nd, (di, dj) in enumerate(DIRS):
+                    turn = 0 if d == 8 else min((nd - d) % 8, (d - nd) % 8)
+                    if turn > 2:
+                        continue
+                    step = DIAG if (di and dj) else ORTH
+                    sc = (step if p_l == 1.0 else step * p_l) + turn * BEND
+                    lst.append((nd, di, dj, dj * nx + di, sc, di != 0 and dj != 0))
+
+        guided = self.guided
+        if guided:
+            ti0 = min(n[1] for n in targets)
+            ti1 = max(n[1] for n in targets)
+            tj0 = min(n[2] for n in targets)
+            tj1 = max(n[2] for n in targets)
+            g_orth = guided * ORTH
+            g_diag = guided * (DIAG - ORTH)
         else:
-            def rest(i, j):
-                return 0
+            ti0 = ti1 = tj0 = tj1 = 0
+            g_orth = g_diag = 0.0
 
+        # Pack (li, k, d) into one int: ((li * ncells + k) << 4) | d
+        target_nodes = {(0 if n[0] == l0 else 1) * ncells + n[2] * nx + n[1] for n in targets}
+        own_via_ks = {j * nx + i for i, j in own_vias}
+
+        heappush = heapq.heappush
+        heappop = heapq.heappop
         heap, best, back = [], {}, {}
         for n in sorted(tree):
-            s = (n[0], n[1], n[2], 8)
-            best[s] = 0
-            heapq.heappush(heap, (rest(n[1], n[2]), s))
+            li = 0 if n[0] == l0 else 1
+            i, j = n[1], n[2]
+            k = j * nx + i
+            s = ((li * ncells + k) << 4) | 8
+            best[s] = 0.0
+            if guided:
+                a = ti0 - i if i < ti0 else (i - ti1 if i > ti1 else 0)
+                b = tj0 - j if j < tj0 else (j - tj1 if j > tj1 else 0)
+                h = g_orth * a + g_diag * b if a >= b else g_orth * b + g_diag * a
+            else:
+                h = 0.0
+            heappush(heap, (h, 0.0, s))
+
+        INF = 1e30
+        best_get = best.get
         while heap:
-            estimate, s = heapq.heappop(heap)
-            cost = best[s]
-            if estimate > cost + rest(s[1], s[2]) + 1e-6:
+            est, cost, s = heappop(heap)
+            if cost > best[s]:
                 continue
-            l, i, j, d = s
-            if (l, i, j) in targets:
-                path = [(l, i, j)]
-                while s in back:
-                    s = back[s]
-                    if path[-1] != s[:3]:
-                        path.append(s[:3])
-                return path[::-1]
-            for nd, (di, dj) in enumerate(DIRS):
-                turn = 0 if d == 8 else min((nd - d) % 8, (d - nd) % 8)
-                if turn > 2:
-                    continue  # no acute bends
-                ni, nj = i + di, j + dj
-                if box and not (box[0] <= ni <= box[2] and box[1] <= nj <= box[3]):
+            node = s >> 4
+            if node in target_nodes:
+                path = []
+                cur = s
+                prev_node = -1
+                while True:
+                    cn = cur >> 4
+                    if cn != prev_node:
+                        cli = 0 if cn < ncells else 1
+                        ck = cn - (ncells if cli else 0)
+                        path.append((self.layers[cli], ck % nx, ck // nx))
+                        prev_node = cn
+                    if cur not in back:
+                        break
+                    cur = back[cur]
+                path.reverse()
+                return path
+            d = s & 15
+            if node < ncells:
+                li = 0
+                k = node
+            else:
+                li = 1
+                k = node - ncells
+            j, i = divmod(k, nx)
+            occ_l = occs[li]
+            base_node = li * ncells
+            for nd, di, dj, dk, sc, is_diag in trans[li][d]:
+                ni = i + di
+                if ni < bx0 or ni > bx1:
                     continue
-                if not free(l, ni, nj):
+                nj = j + dj
+                if nj < by0 or nj > by1:
                     continue
-                if di and dj and not (free(l, ni, j) and free(l, i, nj)):
-                    continue
-                step = DIAG if di and dj else ORTH
-                c = cost + (step if self.bottom == 1.0 else step * price[l]) + turn * BEND
-                t = (l, ni, nj, nd)
-                if c < best.get(t, 1 << 60):
-                    best[t], back[t] = c, s
-                    heapq.heappush(heap, (c + rest(ni, nj), t))
-            mine = (i, j) in self.own_vias
-            if mine or via_ok(i, j):
-                other = self.layers[1] if l == self.layers[0] else self.layers[0]
-                t, c = (other, i, j, 8), cost + (0 if mine else via_cost)
-                if c < best.get(t, 1 << 60):
-                    best[t], back[t] = c, s
-                    heapq.heappush(heap, (c + rest(i, j), t))
+                nk = k + dk
+                if wide == 0:
+                    v = occ_l[nk]
+                    if v and v != code:
+                        continue
+                    if is_diag:
+                        v1 = occ_l[k + di]
+                        if v1 and v1 != code:
+                            continue
+                        v2 = occ_l[k + dj * nx]
+                        if v2 and v2 != code:
+                            continue
+                else:
+                    if not free_wide(li, ni, nj, nk):
+                        continue
+                    if is_diag and not (free_wide(li, ni, j, k + di) and free_wide(li, i, nj, k + dj * nx)):
+                        continue
+                nc = cost + sc
+                t = ((base_node + nk) << 4) | nd
+                if nc < best_get(t, INF):
+                    best[t] = nc
+                    back[t] = s
+                    if guided:
+                        a = ti0 - ni if ni < ti0 else (ni - ti1 if ni > ti1 else 0)
+                        b = tj0 - nj if nj < tj0 else (nj - tj1 if nj > tj1 else 0)
+                        h = g_orth * a + g_diag * b if a >= b else g_orth * b + g_diag * a
+                        heappush(heap, (nc + h, nc, t))
+                    else:
+                        heappush(heap, (nc, nc, t))
+            mine = k in own_via_ks
+            if mine or via_ok(i, j, k):
+                oli = 1 - li
+                t = ((oli * ncells + k) << 4) | 8
+                nc = cost if mine else cost + via_cost
+                if nc < best_get(t, INF):
+                    best[t] = nc
+                    back[t] = s
+                    if guided:
+                        a = ti0 - i if i < ti0 else (i - ti1 if i > ti1 else 0)
+                        b = tj0 - j if j < tj0 else (j - tj1 if j > tj1 else 0)
+                        h = g_orth * a + g_diag * b if a >= b else g_orth * b + g_diag * a
+                        heappush(heap, (nc + h, nc, t))
+                    else:
+                        heappush(heap, (nc, nc, t))
         return None
 
     def _block(self, ok, i, j, r):

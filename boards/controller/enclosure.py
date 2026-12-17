@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 from build123d import (
-    Align, Axis, Box, BuildPart, BuildSketch, Circle, Cylinder, Location, Locations, Mode, Plane, Polygon, Pos,
+    Align, Axis, Box, BuildPart, BuildSketch, Circle, Compound, Cylinder, Location, Locations, Mode, Plane, Polygon, Pos,
     RectangleRounded, Rot, Text, Vector, export_step, export_stl, extrude, import_step,
 )
 
@@ -50,6 +50,8 @@ args = argparse.ArgumentParser()
 args.add_argument("--lid-drop", type=float, default=0.0)
 args.add_argument("--no-pockets", action="store_true")
 args.add_argument("--no-views", action="store_true")
+args.add_argument("--no-stl", action="store_true")
+args.add_argument("--out", type=Path, default=None)
 args.add_argument("--hook", type=float, default=1.2)
 args = args.parse_args()
 
@@ -266,6 +268,7 @@ for name in LEDS:
 for name in LEDS:
     x, y = CONNECTORS[name]["at"]
     lid = lid - Pos(x, -y, TUBE_Z - 1) * Cylinder(TUBE_BORE / 2, lid_low + LID_T - WINDOW - TUBE_Z + 1, align=ZMIN)
+lid_plain = lid  # before subtracting the outer-face engravings: strict superset of lid_closed, ~50x fewer faces
 ENGRAVE = 0.6
 
 
@@ -380,23 +383,40 @@ for i, solid in enumerate(board_solids):
     if solid.bounding_box().max.Z > T + 0.1:  # not the plate and what only hangs below it
         still[f"board solid {i}"] = solid
 if not args.lid_drop and not args.no_pockets:
+    from collide import _candidates, solid_bboxes  # noqa: E402
+
+    still_names = list(still.keys())
+    still_parts = list(still.values())
+    still_sbbs = solid_bboxes(still_parts)
     worst = 0.0
     for angle in (0, 1, 2, 4, 6, 9, 12, 16, 20, 24, 28):
-        tipped = lid_closed.rotate(pivot, -angle) if angle else lid_closed
-        for name, part in still.items():
-            if name.startswith("board") and part.bounding_box().max.Z < TUBE_Z and angle == 0:
-                continue  # lower than anything on the lid
-            common = tipped & part
-            volume = common.volume if common is not None else 0.0
-            worst = max(worst, volume)
-            if volume > 0.5:
-                sys.exit(f"enclosure: the lid meets the {name} with {volume:.1f} mm3 when tipped by {angle} degrees")
+        tipped = lid_plain.rotate(pivot, -angle) if angle else lid_plain
+        cand_idxs = [i for i in _candidates(still_parts, still_sbbs, tipped)
+                     if not (still_names[i].startswith("board") and still_sbbs[i, 5] < TUBE_Z and angle == 0)]
+        if not cand_idxs:
+            continue
+        # Test all candidates together first against the plain (un-engraved) lid; only if anything
+        # exceeds the threshold do we check individually (and confirm against the engraved lid).
+        all_common = tipped & Compound([still_parts[i] for i in cand_idxs])
+        total_vol = all_common.volume if all_common is not None else 0.0
+        worst = max(worst, total_vol)
+        if total_vol > 0.5:
+            tipped_exact = lid_closed.rotate(pivot, -angle) if angle else lid_closed
+            for i in cand_idxs:
+                name, part = still_names[i], still_parts[i]
+                common = tipped & part
+                volume = common.volume if common is not None else 0.0
+                if volume > 0.5:
+                    exact = tipped_exact & part
+                    volume = exact.volume if exact is not None else 0.0
+                    if volume > 0.5:
+                        sys.exit(f"enclosure: the lid meets the {name} with {volume:.1f} mm3 when tipped by {angle} degrees")
     depth = (HOOK - LIP_PLAY)  # ridge behind the wall's face
     TILT_FREE = math.degrees(math.asin(min(1.0, depth / (RIM_Z - HOOK_Z))))
     print(f"enclosure: the lid tips open about its upper edge without meeting anything (largest overlap {worst:.2f} mm3); its hooks are free from about {TILT_FREE:.0f} degrees")
 
 # --- Output ---------------------------------------------------------------------------------------
-BUILD = REPO / "build" / HERE.name
+BUILD = args.out if args.out is not None else REPO / "build" / HERE.name
 for sub in ("enclosure", "print", "views"):
     (BUILD / sub).mkdir(parents=True, exist_ok=True)
     if sub != "views":
@@ -422,7 +442,7 @@ PRINT = {
     "clamp-bar-2x": Rot(180, 0, 0) * one_bar,  # ridges up
     "board-dummy": compound([board_plate.part] + [body for body, _ in blocks]),
 }
-if not args.lid_drop:
+if not args.lid_drop and not args.no_stl:
     import numpy as np  # noqa: E402
 
     for name, part in PRINT.items():
@@ -434,10 +454,13 @@ if not args.lid_drop:
         raw = (BUILD / "print" / f"{name}.stl").read_bytes()
         count = int(np.frombuffer(raw[80:84], dtype="<u4")[0])
         tris = np.frombuffer(raw[84:84 + 50 * count], dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]))["v"]
-        _, index = np.unique(np.round(tris.reshape(-1, 3), 4), axis=0, return_inverse=True)
-        faces = index.reshape(-1, 3)
-        edges = np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1)
-        _, uses = np.unique(edges, axis=0, return_counts=True)
+        verts = np.ascontiguousarray(np.rint(tris.reshape(-1, 3) * 1e4).astype(np.int32))
+        _, index = np.unique(verts.view(np.dtype((np.void, 12))).ravel(), return_inverse=True)
+        faces = index.reshape(-1, 3).astype(np.uint64)
+        a = np.concatenate([faces[:, 0], faces[:, 1], faces[:, 2]])
+        b = np.concatenate([faces[:, 1], faces[:, 2], faces[:, 0]])
+        packed = (np.minimum(a, b) << np.uint64(32)) | np.maximum(a, b)
+        _, uses = np.unique(packed, return_counts=True)
         if (uses % 2).any():
             open_meshes.append(f"{name} ({int((uses % 2).sum())} edges)")
     if open_meshes:
@@ -449,7 +472,7 @@ print(f"enclosure: outside {outer.size.X:.0f} x {y1 - y0 + 2 * WALL:.0f} mm ({ou
 
 # --- Views ------------------------------------------------------------------------------------------
 if not args.no_views and not args.lid_drop:
-    from render3d import render  # noqa: E402
+    from render3d import cut, render  # noqa: E402
 
     BODY, LID, BARC = (92, 98, 108), (160, 168, 180), (236, 120, 40)
     PCB, PART, CABLE, WHITE, RED, METAL = (40, 130, 70), (40, 40, 44), (120, 150, 190), (225, 225, 225), (200, 60, 50), (175, 178, 184)
@@ -466,14 +489,6 @@ if not args.no_views and not args.lid_drop:
             screws.append((Pos(c.x + side * CLAMP_SCREW_X, y0 + CLAMP_L / 2, c.bar_z + BAR[2]) * Cylinder(2.75, 2.0, align=ZMIN), METAL))
     for x, y in HOLES:
         screws.append((Pos(x, y, T) * Cylinder(2.75, 2.0, align=ZMIN), METAL))
-
-    def cut(items, keep):
-        out = []
-        for shape, colour in items:
-            part = shape & keep
-            if part is not None and part.volume > 1e-6:
-                out.append((part, colour))
-        return out
 
     V = BUILD / "views"
     UP = (0, 1, 0)  # on the wall, y is up
