@@ -4,7 +4,8 @@ The third of three hold points for the controller, together with the box
 ([`controller-enclosure.md`](controller-enclosure.md)). Only the owner orders, and only after the test
 fit.
 
-Status: waiting for the owner's sign-off. Written on 2026-12-17. **Not to be ordered as it is:** the fuses F1 and
+Status: waiting for the owner's sign-off. Written on 2026-12-17, [routed anew](#routed-anew-with-the-current-router)
+the same day. **Not to be ordered as it is:** the fuses F1 and
 F2 have to be replaced first, which changes this layout
 ([`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).
 
@@ -114,6 +115,60 @@ grid router ([`toolchain.md`](toolchain.md), "Routing") connects the rest.
 - Transmit, receive, driver enable and relay run as **four lanes on the bottom layer** around the
   converter. The two slow inputs, bus voltage and 24 VAC monitor, run down the left side.
 - **No pin of the module was swapped**; the specification's assignment stands.
+
+## Routed anew with the current router
+
+The owner decided on 2026-12-17 that the controller is routed with the current `tools/gridroute.py`. Commit
+ac05d56 had rewritten the router's search for speed. Costs and rules are the same as before, but among paths
+it rates equally it looks at another one first. `layout.py` did not change, yet `make all` no longer produced the
+committed board. The board is now the output of the current router; nothing was moved by hand. Proof of the cause:
+the old router with only the new order among equals draws exactly the new board.
+
+Compared through pcbnew, old board against new:
+
+| | Before | Now |
+|---|---|---|
+| Footprints, pads, nets, silkscreen, solder mask, paste, zone outlines, BOM, placement file | | the same |
+| 24 VAC side: tracks, vias, zone fills | | the same |
+| Track segments | 658 | 662: 18 gone, 22 new |
+| Vias | 139 | 140: 4 gone, 5 new |
+| Ground fill, top | 1,875.8 mm² | 1,871.7 mm² |
+| Ground fill, bottom | 2,532.5 mm² | 2,534.2 mm², still one piece |
+
+Three nets changed, in two places, both on the logic side:
+
+| Net | What changed | Consequence |
+|---|---|---|
+| +3V3 at the transceiver U4 | The supply ran on the top layer up to pin 8. It now dives to the bottom layer for 1.8 mm, over the vias (35.8, 48.1) and (36.8, 49.1), and comes back up 1 mm before the pin | Two vias more in the supply of U4. Its capacitor C16 still sits on the pin, on the top layer, unchanged |
+| BUS_A | The branch from U4 to test pad A ran on the bottom layer. It now runs on the top layer for most of its way. In the line from U4 to the TVS D6 one via moved by 0.4 mm | The way from U4 to the jack is as long as before |
+| LED | The via below the module's pin 16 moved by 0.6 mm, to 0.28 mm from the USB pair (0.69 mm before) | 2.3 mm² of ground on the top layer between the module's vias and the USB pair are gone: a strip of 5 mm whose only connection was where the via is now. The ground under the pair is as before |
+
+![The changed copper, before and now](images/controller-layout-reroute.png)
+
+Distances, measured between the copper outlines of both boards:
+
+| Distance | Rule | Before | Now |
+|---|---|---|---|
+| 24 VAC to logic | 3.0 mm | 3.00 mm (pads of C20 and C21) | the same |
+| 24 VAC to logic inside the jack | 0.4 mm | 0.64 mm | the same |
+| Middle nets of the drain resistors to either side | 1.5 mm | 1.50 mm | the same |
+| Changed copper to the nearest 24 VAC copper | 3.0 mm | 10.5 mm | 10.5 mm |
+| Changed copper to other nets | 0.2 mm | 0.20 mm (ground zone) | 0.20 mm (ground zone; via (36.8, 49.1) to the ground track at U4) |
+
+KiCad's DRC reports 0 violations and 0 unconnected pads.
+
+Codex (`codex exec`, read-only) compared both boards on 2026-12-17 and recommends keeping the new routing:
+
+| Finding | Result |
+|---|---|
+| Two more vias in the supply of U4 in front of C16; the way from C16 to pin 8 is uninterrupted on the top layer | Accepted |
+| BUS_A runs 4.9 mm more on the top layer, at the same total length | Accepted, 9600 baud |
+| LED via closer to the USB pair, 0.28 mm | Accepted, the rule is 0.2 mm |
+| Two parallel +3V3 tracks beside the module (x = 9.20 and 9.75 mm, y = 10.5 to 13.6 mm) are 0.15 mm apart, at the bend above 0.06 mm. JLCPCB asks for 0.25 mm on the same net | Right, and older than this change. Harmless if the gap closes, since both are +3V3. In [Open points](#open-points) |
+
+Deleting the board and running `make all BOARD=controller` twice gave the same board both times: pads, tracks, vias
+and the area of every zone. The valve node, whose boards are ordered, was checked the same way: the current router
+reproduces its committed board exactly, so nothing changed there.
 
 ## Silkscreen
 
@@ -262,6 +317,7 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 | Point | Needed for | Who, when |
 |---|---|---|
 | Replacement of F1 and F2, then schematic and layout again ([decided](controller-schematic.md#replacement)) | Order | Before the order |
+| Two +3V3 tracks beside the module 0.06 to 0.15 mm apart ([found](#routed-anew-with-the-current-router)): join or separate them | Tidiness, not function | With the new layout for F1 and F2 |
 | Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
 | How many boards to assemble | Order | Owner |
 | Turns in JLCPCB's preview | Order | Owner, while ordering |

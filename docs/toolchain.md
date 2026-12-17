@@ -218,6 +218,13 @@ Found while running the chain. Ordered by how much they matter for the real boar
    every board and then hangs. The jar with a Java runtime works; setup installs a private JRE.
 10. **Layout output is not byte-stable.** Every `make layout` assigns new UUIDs, so the committed
     `.kicad_pcb` changes in git even when nothing moved. Commit it only after intended changes.
+    What has to stay the same is the content: the grid router gives the same copper on every run.
+    A change to `tools/gridroute.py` can still change it, even one meant for speed only: since
+    ac05d56 it drew three nets of the controller differently, and no check noticed
+    ([`controller-layout.md`](controller-layout.md#routed-anew-with-the-current-router)). After such
+    a change delete each real board's `.kicad_pcb`, run `make all BOARD=<board>` and compare pads,
+    tracks, vias and zone areas through `pcbnew`. Gerber files do not serve for that: their
+    aperture numbers change with every rebuild.
 11. **The collision check finds overlap, not clearance.** A part 0.05 mm from a wall passes. It
     also reports solids by position, not by reference designator. Minimum-distance checking and
     names are small additions for the enclosure work. It is also blind where two thread solids

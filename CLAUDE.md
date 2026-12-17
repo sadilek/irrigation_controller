@@ -365,3 +365,8 @@ on the committed files of the valve node and the controller; after changing a la
   diode against a surge that arrives while a fuse is tripped, and a further card on the valve node. The
   owner called it overengineered (2026-12-17). Name what has to coincide for the fault, and prefer swapping a part over
   adding one.
+- **A change to the router can change the boards.** Commit ac05d56 sped up `tools/gridroute.py` without changing a cost or a
+  rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
+  DRC, `make verify` and `make selftest` all passed (found 2026-12-17). After a change there rebuild both real boards
+  and compare the copper (`docs/toolchain.md`, "What does not hold up", 10). The valve node is ordered: if its
+  board comes out differently, tell the owner instead of committing it.
