@@ -46,8 +46,8 @@ off on 2026-12-16, and a schematic with bill of materials
 ([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
 fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
 ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
-third hold point. The fuses F1 and F2 have to be replaced before an order; the owner's decision is open
-([`docs/controller-schematic.md`](docs/controller-schematic.md), "F1 and F2 at 24 VAC"). Nothing of the
+third hold point. The fuses F1 and F2 are to be replaced before an order (owner, 2026-12-17;
+[`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
 controller has been printed or ordered.
 
 ## Rules that are not negotiable
@@ -360,5 +360,8 @@ on the committed files of the valve node and the controller; after changing a la
 - **A clamp behind a fuse does not protect the fuse.** Once F1 of the controller has tripped, its TVS diode is cut
   off from the source, and nothing limits the surge across the fuse; between two clamped ends the levels
   add up (2026-12-17). Work out the voltage across the open or tripped fuse for a surge from either side, and take
-  its AC rating from the datasheet. "60 V" on a resettable fuse usually means DC. A diode directly across a resettable fuse limits the voltage in every
-  case, at the price of bridging the fuse if it fails short.
+  its AC rating from the datasheet. "60 V" on a resettable fuse usually means DC.
+- **Weigh how likely a fault is before adding a part against it.** The analysis of F1 and F2 ended in a third
+  diode against a surge that arrives while a fuse is tripped, and a further card on the valve node. The
+  owner called it overengineered (2026-12-17). Name what has to coincide for the fault, and prefer swapping a part over
+  adding one.

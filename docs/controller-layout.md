@@ -261,7 +261,7 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Replacement of F1 and F2, then schematic and layout again ([proposal](controller-schematic.md#proposed-replacement)) | Order | Owner decides |
+| Replacement of F1 and F2, then schematic and layout again ([decided](controller-schematic.md#replacement)) | Order | Before the order |
 | Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
 | How many boards to assemble | Order | Owner |
 | Turns in JLCPCB's preview | Order | Owner, while ordering |
