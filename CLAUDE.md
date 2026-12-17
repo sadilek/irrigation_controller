@@ -46,7 +46,9 @@ off on 2026-12-16, and a schematic with bill of materials
 ([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
 fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
 ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
-third hold point. Nothing of the controller has been printed or ordered.
+third hold point. The fuses F1 and F2 have to be replaced before an order; the owner's decision is open
+([`docs/controller-schematic.md`](docs/controller-schematic.md), "F1 and F2 at 24 VAC"). Nothing of the
+controller has been printed or ordered.
 
 ## Rules that are not negotiable
 
@@ -355,3 +357,8 @@ on the committed files of the valve node and the controller; after changing a la
   thermal pad and join them with short wide copper.
 - **A part without a 3D model is missing in the collision check without a word.** `tools/collide.py` names such
   parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`).
+- **A clamp behind a fuse does not protect the fuse.** Once F1 of the controller has tripped, its TVS diode is cut
+  off from the source, and nothing limits the surge across the fuse; between two clamped ends the levels
+  add up (2026-12-17). Work out the voltage across the open or tripped fuse for a surge from either side, and take
+  its AC rating from the datasheet. "60 V" on a resettable fuse usually means DC. A diode directly across a resettable fuse limits the voltage in every
+  case, at the price of bridging the fuse if it fails short.

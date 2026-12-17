@@ -235,9 +235,11 @@ Electrolytic capacitors are excluded on the valve node, which lies in the ground
 being looked at. Here the reservoir needs 400 µF at 100 V, which no other kind offers at this size;
 the parts are rated 5000 h at 105 °C and will see 60 °C at most.
 
-F1 and F2 are rated 60 V DC. Tripped, they carry the 34 to 47 V peak of the pair, and in a surge up
-to the clamp level of 77 V. Both have to come together, a short that has tripped the fuse and a
-large surge before it is repaired. The valve node accepts the same for its fuse with 72 V.
+F1 and F2 are rated 60 V DC, without a value for AC. Tripped, they carry the 34 to 47 V peak of the pair.
+This page had put the voltage in a surge at the clamp level of 77 V at most and accepted that. That was wrong: D1
+and D2 sit behind the fuses, so nothing limits a surge on a tripped F1, and on F2 two clamp levels can add up to about
+160 V. The maker advises against such a use. Both fuses have to be replaced before an order; the calculation and
+the proposal are in [`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac).
 
 ### Converters
 

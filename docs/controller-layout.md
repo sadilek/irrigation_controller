@@ -4,7 +4,9 @@ The third of three hold points for the controller, together with the box
 ([`controller-enclosure.md`](controller-enclosure.md)). Only the owner orders, and only after the test
 fit.
 
-Status: waiting for the owner's sign-off. Written on 2026-12-17.
+Status: waiting for the owner's sign-off. Written on 2026-12-17. **Not to be ordered as it is:** the fuses F1 and
+F2 have to be replaced first, which changes this layout
+([`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).
 
 The circuit is in [`controller-spec.md`](controller-spec.md) and
 [`controller-schematic.md`](controller-schematic.md). This page says where the parts sit and why, how
@@ -259,6 +261,7 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 | Point | Needed for | Who, when |
 |---|---|---|
+| Replacement of F1 and F2, then schematic and layout again ([proposal](controller-schematic.md#proposed-replacement)) | Order | Owner decides |
 | Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
 | How many boards to assemble | Order | Owner |
 | Turns in JLCPCB's preview | Order | Owner, while ordering |

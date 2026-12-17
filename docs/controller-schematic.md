@@ -6,7 +6,8 @@ signed this page off, together with the schematic PDF and the bill of materials.
 Status: signed off by the owner on 2026-12-17. Written on 2026-12-16, the day the owner signed the
 specification off. After the sign-off the transceiver changed its package ([deviation
 14](#deviations-from-the-specification)); nothing else in the circuit changed. The layout is in
-[`controller-layout.md`](controller-layout.md).
+[`controller-layout.md`](controller-layout.md). **F1 and F2 have to be replaced before an order**; the owner's
+decision is open ([F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
 
 The circuit and the reason for every part are in [`controller-spec.md`](controller-spec.md). This
 page says what the schematic adds to it, where it deviates, what was checked and what is handed to
@@ -158,23 +159,114 @@ one by one.
 | The inductor should be 6.8 to 10 µH, as specified | Not adopted, see deviation 1 |
 | +12 V on a bus wire: up to 12.1 V on a TVS rated for 12.0 V stand-off | No change. The TVS breaks down at 13.3 V at least at 25 °C (ProTek, p. 2), by estimate 12.7 V at −20 °C; the supply has at most 12.36 V. The current stays below 1 mA. On wire A about 9 mA flow through R1 into the 3.3 V, less than the module draws |
 | On USB alone, 4.35 V at the socket leave no margin at the diode's largest drop | No change. 0.55 V is the drop at 1 A. At the 0.3 A the board draws it is about 0.5 V, which leaves 3.85 V, above the 3.8 V at which U2 starts at the latest; it then runs down to 3.5 V. USB is for the desk, and most ports deliver 4.75 V or more |
-| F1 and F2 are rated for DC, not for AC | No change, see [below](#no-datasheet-value-for-ac). The bring-up tries a short behind each fuse |
+| F1 and F2 are rated for DC, not for AC | Was left unchanged; a second check on 2026-12-17 showed that they have to be replaced, see [below](#f1-and-f2-at-24-vac) |
 
-### No datasheet value for AC
+### F1 and F2 at 24 VAC
 
-F1 and F2 have no AC value in their datasheet: BHFUSE gives 60 V and 40 A in a column headed Vdc
-(BSMD2920 series, p. 1) and says nothing about AC. The other surface-mount types of this size that
-were looked at (Littelfuse, Schurter) are rated for DC only as well (2026-12-17).
+Checked again on 2026-12-17, before the order. **The two fuses are not shown to be suitable for AC, and
+credible surges on a tripped one exceed their 60 V. The order waits until the owner has decided on the
+replacement below.** The circuit in `controller.zen` is unchanged. An earlier version of this section took
+the DC rating as a safe limit for the peak of an AC voltage, because other series carry one number for both.
+That does not hold; see "What the makers say".
 
-Resettable fuses with an AC rating exist for mains voltage, as through-hole parts. They fit worse
-here. The 0.75 A types interrupt 5 to 7.5 A at most and may take 6 to 18 s to trip at 3.75 A
-(Fuzetec catalogue 2020, series FRV and FRVL, 240 and 120 VAC/DC). A short on the board drives up
-to 14 A RMS ([specification](controller-spec.md#transformer)); F1 and F2 are rated for 40 A and trip
-within 0.3 s at 8 A.
+**What BHFUSE says.** 60 V in a column headed Vdc, 40 A, nothing about AC (BSMD2920 series, revision 2025,
+p. 1). The part "should not be used in an application where the maximum voltage or maximum current can
+be exceeded in a fault condition"; beyond the ratings it may arc and burn (p. 10, warning 3).
 
-Those series carry one number for AC and DC, 240 V for both, so the same part stands a peak of 340 V
-in AC use. That supports reading a DC rating as a safe limit for the peak of an AC voltage; here the
-peak is 47 V at most against 60 V. It is an argument, not a guarantee by BHFUSE.
+**The voltage across the tripped fuse.** D1 and D2 sit behind F1 and F2. A tripped fuse sees the difference
+between its two ends, not the clamp level of one diode. 47 V is the peak at the highest voltage the
+specification allows (33 V RMS). 77.4 V at 7.8 A is the diode's clamp level for a 10/1000 µs pulse at 25 °C
+(Littelfuse SMBJ series, p. 1 and 2).
+
+| Case | Across the fuse | Against 60 V DC |
+|---|---|---|
+| F1 or F2 tripped, no surge | 47 V peak; on F2 only while the relay is closed | Below, but AC is not specified |
+| F1 tripped by a short behind it, surge from the transformer | 47 V plus the surge. **Nothing limits it:** F1 has cut off D1, and without its supply the relay opens, so D2 is cut off too | Exceeded from 13 V of surge on |
+| F2 tripped by a short on the cable, surge from the transformer | D1 through F1: 77.4 V + 7.8 A × 1 Ω = 85 V. 1 Ω is the highest resistance of F1 an hour after a trip | Exceeded |
+| F2 tripped, short far away or gone, surge on the cable against the polarity of the transformer | D2 plus the transformer's peak: 77.4 + 47 = 124 V | Exceeded |
+| The same with opposite surges on both sides | D1 and D2 add up: about 160 V | Exceeded |
+| F2 tripped, relay still closed, F1 or D1 open | As F1: nothing limits a surge from the transformer | Exceeded |
+
+The rows with a number are examples at 7.8 A through each healthy diode, not upper limits. A warm diode
+breaks down about 3.5 % higher at 60 °C (0.101 %/K, p. 2) and stands less pulse power; its clamp level when warm is not in the
+datasheet. How large a surge through the transformer gets is not known. At the turns ratio of 27.5 to 230 V,
+2 kV on the mains would be 240 V; leakage inductance and winding capacitance change that.
+
+F1 stays tripped, with the voltage on it, until the transformer is switched off. What trips it is, among
+others, a D1 that a surge has destroyed, so the next surge of the same thunderstorm meets the tripped
+fuse. On F2 the voltage ends when the relay opens, within about 3 s if the controller works and detects the
+fault; a short that no monitor sees lasts for the valve's run time.
+
+**What the makers say about AC.** They do not agree, so nothing follows for a maker that is silent.
+Littelfuse gives the RXEF series the same 72 V as DC and as AC RMS value and 40 A for each (RXEF series,
+2018, p. 2). Bel Fuse wants even the peak-to-peak value below the rated voltage (0ZRE series, April 2023,
+cautionary note 5); here that is 94 V. No surface-mount resettable fuse with an AC rating and 0.5 A or more
+was found at JLCPCB.
+
+#### Proposed replacement
+
+| | F1 | F2 |
+|---|---|---|
+| Part | Littelfuse 0443001.DR, slow-blow fuse, 1 A, surface-mount, C95352 | Littelfuse RXEF075, resettable, through-hole, C469015, **and a third SMBJ48CA directly across it** |
+| Rating | 250 V AC, interrupts 50 A at 250 V AC (443 series, 2016, p. 1) | 72 V AC RMS, 40 A AC RMS (RXEF series, p. 2) |
+| Against this circuit | 33 V RMS; by estimate at most 20 A into a short (33 V into 1.5 Ω + 0.18 Ω) | 33 V RMS; by estimate at most 19 A (1.5 Ω + 0.25 Ω), 13 A with the checked transformer |
+| Kind | One-time. A short behind F1 means a broken part on the board, which needs repair anyway | Has to reset after a short on the cable (requirement C8). Holds 0.75 A and trips at 1.5 A at 20 °C; today's part has the same values at 25 °C |
+| Surge while open or tripped | Still without a clamp. The rating covers more than seven times the circuit's RMS voltage; a figure for impulses is not in the datasheet | The diode across it limits it to 77.4 V at 7.8 A through this diode, whether D1, D2 and F1 are intact or not. That is below the 102 V peak that 72 V AC bring in every half-wave. It holds as long as the surge stays within the diode's pulse rating (600 W, 10/1000 µs, 25 °C) |
+| Load | 0.16 A RMS typically, 0.55 A with U1 at full load and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
+| Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of the 10.2 A²s that melt it (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). Today's part: 0.3 s at 8 A in the table, less on its average curve (p. 1 and 4) |
+| Stock, price (2026-12-17) | 1,611, $0.96 | 3,037, $0.30; SMBJ48CA $0.16, already on the board twice |
+
+JLCPCB assembles all of them in its Economic service, the RXEF075 by wave soldering like the relay.
+
+What stays open:
+
+- **A shorted 12 V pair must not blow F1.** If U1 kept 12 V up to its highest overload limit, about 1.4 A RMS would flow through F1. The
+  average curve of the 1 A fuse needs about 2.2 A to open in 100 s, and F3 trips from 0.4 A, below U1's
+  lowest limit of 0.55 A. How U1 behaves while it retries is not in its datasheet. The bring-up measures F1's
+  current with a short on the 12 V pair, near and far.
+- **If the diode across F2 fails short, it bridges F2, and nothing reports it.** It conducts only while F2 is tripped
+  or tripping. If a surge destroys it then, the short that tripped F2 draws its full current again, until the relay opens or the
+  transformer's protector acts; a short that no monitor sees lasts longer. Today's circuit does not have this fault. It
+  takes a short on the cable and a surge beyond the diode's rating at the same time.
+- **The jack's and the relay's contacts have no pulse rating** for a short close to the controller
+  ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with today's part; the bring-up measures it.
+
+What it changes:
+
+- **Specification and schematic:** two other parts and one more diode, no new net. Both are signed off, so both need
+  the owner's sign-off again.
+- **Layout:** F1 gets the land pattern of the 443 series (body 10.1 × 3.1 mm) at its place. F2 is 10.2 × 3.0 mm and
+  15.2 mm high (RXEF, p. 5); with its diode it goes to the place of today's F2 and the free area left of it. The tracks there
+  are drawn again, fabrication data and the turn check are redone. This has not been tried.
+- **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
+  check has to confirm it with the new parts. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
+- **Cost:** $1.18 more parts per board, one more extended type ($3.07), two more through-hole joints: about
+  $6 for two assembled boards, $9 for five.
+
+Alternatives for F2:
+
+| Alternative | For | Against |
+|---|---|---|
+| RXEF075 without the diode | One part less, nothing can bridge F2 | In a surge up to the 124 V and 160 V above, outside what the datasheet covers |
+| LVR055S (C1562081, $1.00) | Higher voltage: 240 V AC/DC in operation, 20 A at 135 V (SCD25565, 2016, p. 1) | Holds 0.55 A and may take 26 s at 2.75 A. 21.7 mm high: the box grows from 31 to 38 mm (a trial with a block passed the collision check). Codex found a later series sheet that gives this type only 120 V; it could not be fetched here |
+| A one-time fuse as well | Flat, rated 250 V AC | A short on the cable near the shed ends with a soldering iron: against C8 |
+| Keep the BSMD2920 and test it | No change | A test shows how one part behaves, not what the series is rated for |
+
+#### Review of this section
+
+Codex checked the calculation and the first proposal against the datasheets on 2026-12-17. It confirmed the
+topology, the case of opposite surges and that the order has to wait.
+
+| Finding | Result |
+|---|---|
+| LVR055S, first proposed for F2: too slow, conflicting voltage ratings, 20 A limit too close | Right. The RXEF075 with a diode replaced it |
+| AC ratings were turned into impulse ratings | Right, removed. For F2 the surge now stays below a voltage the part sees in normal AC use; for F1 the gap is stated |
+| The temperature coefficient of the TVS belongs to the breakdown voltage, not to the clamp level | Right, corrected |
+| Missing case: F1 or D1 open while F2 is tripped | Right, added. The diode across F2 does not depend on either |
+| A short on the 12 V pair may blow the one-time F1 | Open, a test at the bring-up. By estimate F3 trips first |
+| Second round: trip times read from the wrong curve; the diode across F2 can let an existing short flow again | Right, corrected. Codex calls the proposal a reasonable basis for the decision |
+| 3 s hold only for faults the controller detects | Right, corrected |
+| The fuse of the node and F2 do not trip in a guaranteed order; a short far away with the spare pair in parallel draws 2 A, not 0.9 A | Right, and true of the signed-off design too. With the RXEF075 both concerns stay. Its hold and trip currents are today's, its trip times are not, so the order can change |
 
 ## Handed to the layout
 
@@ -213,7 +305,8 @@ handed over.
 
 | Point | Needed for | Who, when |
 |---|---|---|
+| Replacement of F1 and F2 ([proposal](#proposed-replacement)) | Order | Owner, before the order |
 | Stock of the converter module U1, 272 pieces | Order | Before the order. The second source needs a pin comparison first ([specification](controller-spec.md#part-selection)) |
 | Do the two capacitors across the barrier keep the noise on the bus cable low enough? The maker's circuit also has a choke, which the board does not | RS485, Wi-Fi reception | Bring-up, with an oscilloscope |
-| Do F1 and F2 trip and reset with a short on 24 VAC? | 24 VAC side | Bring-up |
+| Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? | 24 VAC side | Bring-up, with the replaced fuses |
 | The points listed in the specification's "Open points" | | unchanged |
