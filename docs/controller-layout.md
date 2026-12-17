@@ -166,6 +166,7 @@ board and found no defect that stands against the order; what it left open is in
 | 5 | Module footprint as fetched | Silkscreen around the antenna removed | It was drawn over the notch, outside the board |
 | 6 | USB socket, KiCad's footprint | Silkscreen ends inside the board edge; the socket stands 0.45 mm over it | DRC; the maker's drawing puts the edge 5.79 mm from the pegs |
 | 7 | F1, F2, BR1, L1, U1, J1: land patterns differ from the maker's ([schematic](controller-schematic.md#handed-to-the-layout)) | Kept | Differences of 0.1 to 0.3 mm. KiCad's are the IPC patterns for reflow; the fetched ones are the patterns JLCPCB's library uses for the same part. The holes of U1 and J1 are larger than the pins need, not smaller |
+| 8 | Footprint of the rectifier as fetched | 3D model turned by 180° (rotation 270° instead of 90°) | The model showed + and − at the lower edge, away from pins 1 and 2 and the silkscreen dot (MDD MB1S thru MB10S, Rev. 2024A2, p. 1). Pads, silkscreen and the placement file were right and did not change |
 
 ## Fabrication data
 
@@ -204,7 +205,7 @@ At jlcpcb.com, by the owner:
    | U5 optocoupler | Pin 1 at the lower right, at the dot |
    | U3 module | Antenna at the upper edge, over the notch |
    | U2, U4, U6, Q1 | Pins on the pads, pin 1 at the mark |
-   | BR1 rectifier | + and − pins up, the mark at + |
+   | BR1 rectifier | Seen with the terminal block and the jack at the lower edge: the two pins on the upper side are + (upper right, beside the silkscreen dot) and − (upper left); the two AC pins (~) are on the lower side. The + on the body and JLCPCB's pin 1 mark sit at the upper right. + at the lower left with ~ on top is the part turned by 180° |
    | C1 to C4 | Bevelled corners of the base at the +: down on C1 to C3, up on C4. The black band on the can is − |
    | D3, D4, D7, D8, D5 | Band at the bar of the silkscreen |
    | D6 | Single pin up |
