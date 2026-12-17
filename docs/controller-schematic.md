@@ -155,7 +155,23 @@ one by one.
 | The inductor should be 6.8 to 10 µH, as specified | Not adopted, see deviation 1 |
 | +12 V on a bus wire: up to 12.1 V on a TVS rated for 12.0 V stand-off | No change. The TVS breaks down at 13.3 V at least at 25 °C (ProTek, p. 2), by estimate 12.7 V at −20 °C; the supply has at most 12.36 V. The current stays below 1 mA. On wire A about 9 mA flow through R1 into the 3.3 V, less than the module draws |
 | On USB alone, 4.35 V at the socket leave no margin at the diode's largest drop | No change. 0.55 V is the drop at 1 A. At the 0.3 A the board draws it is about 0.5 V, which leaves 3.85 V, above the 3.8 V at which U2 starts at the latest; it then runs down to 3.5 V. USB is for the desk, and most ports deliver 4.75 V or more |
-| F1 and F2 are rated for DC, not for AC | No change. A resettable fuse trips by heat and has no polarity, and the peak of the 24 VAC is below its 60 V. The nodes use the same kind. The bring-up tries a short behind each fuse |
+| F1 and F2 are rated for DC, not for AC | No change, see [below](#no-datasheet-value-for-ac). The bring-up tries a short behind each fuse |
+
+### No datasheet value for AC
+
+F1 and F2 have no AC value in their datasheet: BHFUSE gives 60 V and 40 A in a column headed Vdc
+(BSMD2920 series, p. 1) and says nothing about AC. The other surface-mount types of this size that
+were looked at (Littelfuse, Schurter) are rated for DC only as well (2026-12-17).
+
+Resettable fuses with an AC rating exist for mains voltage, as through-hole parts. They fit worse
+here. The 0.75 A types interrupt 5 to 7.5 A at most and may take 6 to 18 s to trip at 3.75 A
+(Fuzetec catalogue 2020, series FRV and FRVL, 240 and 120 VAC/DC). A short on the board drives up
+to 14 A RMS ([specification](controller-spec.md#transformer)); F1 and F2 are rated for 40 A and trip
+within 0.3 s at 8 A.
+
+Those series carry one number for AC and DC, 240 V for both, so the same part stands a peak of 340 V
+in AC use. That supports reading a DC rating as a safe limit for the peak of an AC voltage; here the
+peak is 47 V at most against 60 V. It is an argument, not a guarantee by BHFUSE.
 
 ## Handed to the layout
 
