@@ -32,7 +32,7 @@ board and two changes for printing followed from it. The same day a check before
 equivalents and fixed the placement file ([`docs/valve-node-layout.md`](docs/valve-node-layout.md),
 "Check before the order"). The owner did the test fit with a paper print of the board the same
 day: it fits. The owner ordered five assembled boards from JLCPCB on 2026-11-16. The whole chain runs for
-both boards (`make all BOARD=valve-node`, about two minutes). The valve node's firmware is written
+every board (`make all BOARD=valve-node`, about two minutes). The valve node's firmware is written
 and tested against a simulated bus ([`docs/valve-node-firmware.md`](docs/valve-node-firmware.md));
 the boards arrived. On the first one (2026-11-27) fuses, LED patterns, the serial port in RS-485
 mode and the address switch are verified, and the bus test passes except for the monitor, which
@@ -43,9 +43,10 @@ insert into a cork-like taper and thin noses into sleeves, one after the other s
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md)), signed
 off on 2026-12-16, and a schematic with bill of materials
-([`docs/controller-schematic.md`](docs/controller-schematic.md)) that waits for the owner's
-sign-off, its second hold point. It has no layout and no enclosure yet, so of the chain only
-`make apply erc schematic bom BOARD=controller` runs.
+([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
+fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
+([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
+third hold point. Nothing of the controller has been printed or ordered.
 
 ## Rules that are not negotiable
 
@@ -91,8 +92,8 @@ make firmware-test         # valve node firmware: unit tests and bus test agains
 One target per output; the table is in [`docs/toolchain.md`](docs/toolchain.md). `BOARD` defaults
 to `throwaway`, the smoke-test board: after changing a tool version or anything in `tools/`, run
 `make all && make selftest` on it before touching a real board. `make selftest` also runs checks
-on the valve node's committed files; after changing its layout, run `make all BOARD=valve-node`
-first.
+on the committed files of the valve node and the controller; after changing a layout, run
+`make all BOARD=<board>` first.
 
 ## Layout
 
@@ -126,6 +127,8 @@ first.
 | What does the valve node do on the bus, which registers are new, how is the firmware built, tested and programmed? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
 | What does the controller have to do, how is it powered from 24 VAC, what protects it, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
 | What does the controller's schematic add to the specification, what was checked, what goes to the layout? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
+| What does the controller's box look like, how do cables, plugs and lid go in and out, what is printed? | [`docs/controller-enclosure.md`](docs/controller-enclosure.md) |
+| Where do the controller's parts sit and why, how is it ordered, what does it cost? | [`docs/controller-layout.md`](docs/controller-layout.md) |
 | Why Zener and not KiCad files? | [`docs/toolchain.md`](docs/toolchain.md) "Schematic format" |
 | How do I add a part and map it to an LCSC number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what, and what blocks publication? | [`docs/license.md`](docs/license.md) |
@@ -147,8 +150,8 @@ first.
 - Net classes and custom design rules of a board are written by its `layout.py`
   (`kilayout.write_rules`) into `eda/<board>.kicad_pro` and `eda/<board>.kicad_dru`. `pcb apply`
   keeps them but resets the `Default` class from `lib/jlcpcb.zen`.
-- Two routers. The throwaway board is routed by Freerouting (`Layout.autoroute`), the valve node
-  by coordinates plus `tools/gridroute.py` (`Layout.router`). Why: `docs/toolchain.md`,
+- Two routers. The throwaway board is routed by Freerouting (`Layout.autoroute`), the two real
+  boards by coordinates plus `tools/gridroute.py` (`Layout.router`). Why: `docs/toolchain.md`,
   "Routing".
 - Firmware logic lives in `firmware/valve-node/core/` and has no hardware access, so it
   runs in the simulator and the tests unchanged. Anything that touches a pin or a peripheral goes
@@ -219,7 +222,8 @@ first.
   the gap instead of trusting the construction.
 - **A fetched 3D model can sit turned on a correct footprint.** The valve terminal block's pads
   matched the manufacturer's drawing; its model stood turned by 180° and 2.8 mm off (offset and
-  rotation as `scripts/fetch-lcsc.sh` left them). The collision check passed with it. After
+  rotation as `scripts/fetch-lcsc.sh` left them). The collision check passed with it, and
+  later with an electrolytic capacitor of the controller that lay on its side. After
   fetching a part, compare the model's outline in the board STEP with the drawing and look at a
   render: which way does the opening face?
 - **A connector is not finished without its mating half.** The valve node's pluggable screw
@@ -332,3 +336,21 @@ first.
   closed the circuit, and the current would have burnt the TVS diodes, which stand a surge of a
   millisecond and no more. Codex found it (2026-12-16). Draw the loop of each fault and name what limits
   its current.
+- **A net gets the rules of every net class pattern it matches.** The controller's logic net `AC_OK`
+  matched `AC_*` as well as its own class, and KiCad held it to the 3 mm of the 24 VAC side: 80
+  violations with the right copper. Name the nets of a class narrowly (`AC_?`, `AC_IN_?`)
+  (2026-12-17).
+- **Change a footprint in `lib/`, not on the board.** A helper in the layout script that trimmed silkscreen on
+  the board made DRC report `lib_footprint_mismatch`. Edit the file in `lib/`, then rebuild the board as
+  described above ("Zener does not refresh a footprint").
+- **Draw the long signals by hand before the router runs.** On the controller the grid router needed
+  minutes and found no way for the last nets. With the supplies, the USB pair and four lanes
+  drawn by coordinates it takes 18 seconds in all.
+- **A zone's own clearance beats its net class, and DRC stays silent.** The controller's reservoir zones kept
+  KiCad's default of 0.15 mm although their class asks for 0.6 mm, and copper of opposite poles came
+  within 0.25 mm with a clean report (Codex, 2026-12-17). Give every zone of a class with a larger
+  clearance `SetLocalClearance`, and write the distance as a custom rule; a custom rule beats the zone.
+- **Never put an open via into a pad that gets solder paste.** It draws the solder away. Put the vias beside the
+  thermal pad and join them with short wide copper.
+- **A part without a 3D model is missing in the collision check without a word.** `tools/collide.py` names such
+  parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`).

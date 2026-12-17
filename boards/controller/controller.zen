@@ -333,13 +333,15 @@ Component(
 # Bias of the whole bus. 1206: 12 V on wire B turn 0.15 W into heat here.
 r("R_BIAS_A", "1k", V33, BUS_A, "1206W4F1001T5E", package="1206")
 r("R_BIAS_B", "1k", BUS_B, GND, "1206W4F1001T5E", package="1206")
+# The node's transceiver in its smaller package: the SOIC-8 was out of stock at JLCPCB. Pins 1 to 8
+# are the same; pin 9 is the thermal pad, on ground.
 Component(
     name="U4",
     prefix="U",
-    symbol=Symbol(SYM + "THVD2410DR.kicad_sym"),
-    footprint=File(FP + "SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod"),
+    symbol=Symbol(SYM + "THVD2410DRB.kicad_sym"),
+    footprint=File(FP + "VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm.kicad_mod"),
     pins={"RO": RXD, "~{RE}": DIR, "DE": DIR, "DI": TXD, "GND": GND, "A": BUS_A, "B": BUS_B, "VCC": V33},
-    part=Part(mpn="THVD2410DR", manufacturer="Texas Instruments"),
+    part=Part(mpn="THVD2410DRBR", manufacturer="Texas Instruments"),
 )
 c100n("C_RS485", V33, GND)
 # Driver off during reset, programming and boot; the receive line idles high while it sends.

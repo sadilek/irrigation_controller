@@ -37,10 +37,10 @@ CC0603KRX7R9BB104,YAGEO,C14663,basic,smt,0,,100 nF 50 V X7R 0603
 0805W8F1502T5E,UNI-ROYAL,C17475,basic,smt,0,,15 k 1 % 0805
 TAJA106K016RNJ,Kyocera AVX,C7171,basic,smt,0,,10 uF 16 V tantalum case A
 URB4812S-6WR3,YLPTEC,C18212315,extended,tht,0,,isolated 12 V 6 W converter module SIP-8
-TPS62933DRLR,Texas Instruments,C3200405,extended,smt,0,,30 V 3 A synchronous step-down converter SOT-583
+TPS62933DRLR,Texas Instruments,C3200405,extended,smt,180,,30 V 3 A synchronous step-down converter SOT-583
 ESP32-C3-MINI-1-H4X,Espressif Systems,C41349510,extended,smt,0,,Wi-Fi module with board antenna
-USBLC6-2SC6,STMicroelectronics,C7519,extended,smt,0,,USB ESD protection SOT-23-6
-HF115F/012-2ZS4,Hongfa,C163534,extended,tht,0,,12 V relay two changeover contacts 8 A
+USBLC6-2SC6,STMicroelectronics,C7519,extended,smt,270,,USB ESD protection SOT-23-6
+HF115F/012-2ZS4,Hongfa,C163534,extended,tht,90,,12 V relay two changeover contacts 8 A
 MB10S-50MIL,MDD,C2488,basic,smt,0,,bridge rectifier 1000 V 1 A MBS
 VZH101M2ATR-1313,Lelon,C249841,extended,smt,0,,100 uF 100 V aluminium electrolytic 12.5 x 13.5 mm
 SMBJ15A,Littelfuse,C83846,extended,smt,0,,TVS 15 V unidirectional SMB
@@ -49,7 +49,7 @@ BSMD2920-075-60V,BHFUSE,C960031,extended,smt,0,,resettable fuse 0.75 A 60 V 2920
 KF142R-5.08-2P,Cixi Kefa Elec,C475144,extended,tht,0,,2-pole spring terminal 5.08 mm with push buttons; wire parallel to the board
 TYPE-C-31-M-12,Korean Hroparts Elec,C165948,extended,smt,0,,USB-C socket 16 contacts USB 2.0; four through-hole tabs on the shell
 TS-1187A-B-A-B,XKB Connection,C318884,basic,smt,0,,push button 5.1 x 5.1 mm
-AO3400A,Alpha & Omega Semicon,C20917,basic,smt,0,,N-channel MOSFET 30 V 5.7 A SOT-23
+AO3400A,Alpha & Omega Semicon,C20917,basic,smt,180,,N-channel MOSFET 30 V 5.7 A SOT-23
 FXL0630-4R7-M,cjiang,C167220,extended,smt,0,,inductor 4.7 uH 7.5 A saturation 7.0 x 6.6 mm
 1808B102K202NT,FH,C81332,extended,smt,0,,1 nF 2 kV X7R 1808
 CC1206KKX7R0BB105,YAGEO,C70463,extended,smt,0,,1 uF 100 V X7R 1206
@@ -64,3 +64,4 @@ CL10A105KB8NNNC,Samsung Electro-Mechanics,C15849,basic,smt,0,,1 uF 50 V X5R 0603
 0603WAF2203T5E,UNI-ROYAL,C22961,basic,smt,0,,220 k 1 % 0603
 1206W4F1001T5E,UNI-ROYAL,C4410,basic,smt,0,,1 k 1 % 0.25 W 1206
 1206W4F1004T5E,UNI-ROYAL,C17927,basic,smt,0,,1 M 1 % 1206
+THVD2410DRBR,Texas Instruments,C5215923,extended,smt,0,,RS485 transceiver VSON-8 3 x 3 mm; same chip as the THVD2410DR

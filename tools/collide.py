@@ -13,10 +13,17 @@ If it wrote build/<board>/plugs-lid-open.step (plugs that are plugged and pulled
 such as a programming plug), those are checked against every enclosure part except the lid, and
 against the board itself: such a plug stands among the board's parts.
 
+If it wrote build/<board>/stand-ins.step, those blocks stand for populated parts that have no 3D model and
+are missing in the board STEP; stand-ins.json names them. The check then fails if a part of the placement
+file is in neither. Without stand-ins it names the missing parts and goes on.
+
 Reports the overlapping volume per enclosure part and per board solid, and exits 1 if any overlap
 exceeds the tolerance. Faces that merely touch (board resting on its standoffs) have zero volume
 and pass. It does not check clearances: a part 0.05 mm from a wall passes.
 """
+import csv
+import json
+import re
 import sys
 from pathlib import Path
 
@@ -73,13 +80,28 @@ def main(name: str) -> int:
         plugs = import_step(str(plugs_step)).solids()
         solids += list(plugs)
         print(f"collide: plus {len(plugs)} plug solids from {plugs_step.relative_to(REPO)}")
+    failed = False
+    stand_ins = []
+    on_board = list(board_solids)
+    if (build / "stand-ins.step").exists():
+        extra = import_step(str(build / "stand-ins.step")).solids()
+        solids += list(extra)
+        on_board += list(extra)
+        stand_ins = json.loads((build / "stand-ins.json").read_text())
+        print(f"collide: plus {len(extra)} blocks for parts without a 3D model: {', '.join(stand_ins)}")
+    placement = build / "fab" / f"{name}-cpl-jlcpcb.csv"
+    if placement.exists() and board_step.parent == placement.parent:
+        modelled = set(re.findall(r"NEXT_ASSEMBLY_USAGE_OCCURRENCE\('[^']*','([^']*)'", board_step.read_text(errors="ignore")))
+        missing = sorted({row["Designator"] for row in csv.DictReader(placement.open())} - modelled - set(stand_ins))
+        if missing:
+            print(f"collide: populated parts without a 3D model, not checked: {', '.join(missing)}")
+            failed = bool(stand_ins)
     open_step = build / "plugs-lid-open.step"
     open_plugs = []
     if open_step.exists():
         open_plugs = list(import_step(str(open_step)).solids())
         print(f"collide: plus {len(open_plugs)} solids from {open_step.relative_to(REPO)}, lid off")
 
-    failed = False
     for path in parts:
         part = import_step(str(path))
         hits = overlaps(solids, part)
@@ -87,7 +109,7 @@ def main(name: str) -> int:
             hits += [(v, len(solids) + i, c) for v, i, c in overlaps(open_plugs, part)]
         failed |= report(path.stem, hits, "board or plug solid(s)")
     for i, plug in enumerate(open_plugs):
-        failed |= report(f"lid-off plug solid {i} against the board", overlaps(board_solids, plug), "board solid(s)")
+        failed |= report(f"lid-off plug solid {i} against the board", overlaps(on_board, plug), "board solid(s)")
     return 1 if failed else 0
 
 

@@ -27,8 +27,13 @@ ORTH, DIAG, BEND, VIA_COST = 10, 14, 4, 150
 
 
 class Router:
-    def __init__(self, layout, region, clearance=0.2, via=(0.6, 0.3)):
+    def __init__(self, layout, region, clearance=0.2, via=(0.6, 0.3), guided=0.0, bottom=1.0):
+        """`guided`: search towards the targets first (A*), with this weight on the distance left.
+        0 is the plain shortest path. From 1 on a large region takes a fraction of the time; above 1
+        the path found may be up to that factor longer than the shortest.
+        `bottom`: price of a step on the bottom layer, to keep a ground zone there in one piece."""
         self.L = layout
+        self.guided, self.bottom = guided, bottom
         self.x0, self.y0, x1, y1 = [int(round(v * 1000)) for v in region]
         self.nx = (x1 - self.x0) // STEP + 1
         self.ny = (y1 - self.y0) // STEP + 1
@@ -110,6 +115,8 @@ class Router:
         r = self.reach + (50 if net == -2 else 0)  # hole clearance is 0.25 mm
         self._rect(layers, net, lx - r, ly - r, hx + r, hy + r)
         v = int(self.via_d * 500) + 50
+        if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+            v = max(v, int(self.via_drill * 500) + 500)  # 0.5 mm from hole to hole
         self._rect(layers, net, lx - v, ly - v, hx + v, hy + v, novia=True)
 
     def _track(self, t):
@@ -304,14 +311,27 @@ class Router:
                 memo_via[k] = not self.novia[k] and all(self._block(ok[l], i, j, self.via_wide) for l in self.layers)
             return memo_via[k]
 
+        price = {self.layers[0]: 1.0, self.layers[1]: self.bottom}
+        if self.guided:  # least cost from a node to the targets' bounding box
+            ti0, ti1 = min(n[1] for n in targets), max(n[1] for n in targets)
+            tj0, tj1 = min(n[2] for n in targets), max(n[2] for n in targets)
+
+            def rest(i, j):
+                a, b = max(ti0 - i, i - ti1, 0), max(tj0 - j, j - tj1, 0)
+                return self.guided * (ORTH * max(a, b) + (DIAG - ORTH) * min(a, b))
+        else:
+            def rest(i, j):
+                return 0
+
         heap, best, back = [], {}, {}
         for n in sorted(tree):
             s = (n[0], n[1], n[2], 8)
             best[s] = 0
-            heapq.heappush(heap, (0, s))
+            heapq.heappush(heap, (rest(n[1], n[2]), s))
         while heap:
-            cost, s = heapq.heappop(heap)
-            if cost > best.get(s, 1 << 60):
+            estimate, s = heapq.heappop(heap)
+            cost = best[s]
+            if estimate > cost + rest(s[1], s[2]) + 1e-6:
                 continue
             l, i, j, d = s
             if (l, i, j) in targets:
@@ -332,18 +352,19 @@ class Router:
                     continue
                 if di and dj and not (free(l, ni, j) and free(l, i, nj)):
                     continue
-                c = cost + (DIAG if di and dj else ORTH) + turn * BEND
+                step = DIAG if di and dj else ORTH
+                c = cost + (step if self.bottom == 1.0 else step * price[l]) + turn * BEND
                 t = (l, ni, nj, nd)
                 if c < best.get(t, 1 << 60):
                     best[t], back[t] = c, s
-                    heapq.heappush(heap, (c, t))
+                    heapq.heappush(heap, (c + rest(ni, nj), t))
             mine = (i, j) in self.own_vias
             if mine or via_ok(i, j):
                 other = self.layers[1] if l == self.layers[0] else self.layers[0]
                 t, c = (other, i, j, 8), cost + (0 if mine else via_cost)
                 if c < best.get(t, 1 << 60):
                     best[t], back[t] = c, s
-                    heapq.heappush(heap, (c, t))
+                    heapq.heappush(heap, (c + rest(i, j), t))
         return None
 
     def _block(self, ok, i, j, r):

@@ -4,7 +4,9 @@ What the controller board has to do, how it is built and why. This is the first 
 points for the board.
 
 Status: signed off by the owner on 2026-12-16. Written on 2026-12-06. What the schematic added
-since then is in [`controller-schematic.md`](controller-schematic.md). On 2026-12-07 the owner dropped
+since then is in [`controller-schematic.md`](controller-schematic.md), what the layout and the box
+added in [`controller-layout.md`](controller-layout.md) and
+[`controller-enclosure.md`](controller-enclosure.md). On 2026-12-07 the owner dropped
 the 120 Ω terminator the first version had; see [RS485](#rs485). On 2026-12-16 Codex reviewed the
 page at the owner's request. The supply is isolated since then, and the checks before a valve opens
 are stricter; see [What the review changed](#what-the-review-changed).
@@ -587,7 +589,9 @@ script in the configuration, with tests against the node simulator in `firmware/
 ## Outline and connectors
 
 The enclosure is designed in its own step, together with the layout, and decides the final
-outline. This is the board's input to it.
+outline. This is the board's input to it. The layout has the two sides the other
+way round, 24 VAC on the right, because of the order of the jack's contacts
+([`controller-layout.md`](controller-layout.md#where-the-parts-sit)).
 
 ```
                       antenna, at the upper edge, no copper under it
@@ -643,6 +647,7 @@ These rules go into the layout script before routing.
 | Rule | Value |
 |---|---|
 | Net class "AC": 24 VAC input, rectifier, reservoir, converter input, both fuses, relay contacts, jack contacts 1 and 2, the LED side of U5; also jack contacts 4 and 5 and their solder jumpers | Track width 0.8 mm, 0.6 mm clearance inside the class |
+| Exception inside the class | At the jack, spare wire 2 passes contact 1 at 0.35 mm, and the open jumpers have 0.3 mm ([`controller-layout.md`](controller-layout.md#exceptions)) |
 | Clearance between class "AC" and every other net | 3.0 mm, as on the node. Exceptions: at the jack the pin spacing sets it, and under U1 its pins |
 | Isolation gap | No copper on either layer under U1, U5 and the relay between their two sides, and none in a 3 mm strip along the boundary |
 | Net class "bus power": 12 V to the jack, ground return | Track width 0.8 mm |
@@ -664,7 +669,7 @@ LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, rea
 | U1 | URB4812S-6WR3 (YLPTEC), isolated 12 V converter, SIP-8, through-hole | 1 | C18212315 | extended | 272 | $6.11 |
 | U2 | TPS62933DRLR, 30 V converter, SOT-583 | 1 | C3200405 | extended | 13,508 | $0.47 |
 | U3 | ESP32-C3-MINI-1-H4X, Wi-Fi module | 1 | C41349510 | extended | 4,396 | $3.11 |
-| U4 | THVD2410DR, RS485 transceiver, SOIC-8 | 1 | C1849398 | extended | 3,035 | $0.85 |
+| U4 | THVD2410DR, RS485 transceiver, SOIC-8; since 2026-12-17 [another package](controller-schematic.md#deviations-from-the-specification) | 1 | C1849398 | extended | 3,035 | $0.85 |
 | U5 | LTV-814S-TA1, AC optocoupler | 1 | C125118 | extended | 24,290 | $0.14 |
 | U6 | USBLC6-2SC6, USB protection, SOT-23-6 | 1 | C7519 | extended | 26,250 | $0.16 |
 | K1 | HF115F/012-2ZS4, relay, through-hole | 1 | C163534 | extended | 15,111 | $2.85 |
@@ -761,7 +766,8 @@ time. Its findings were checked one by one; this table has both rounds.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Where the box hangs, the room there, the distance to the transformer and to the end of the bus cable | Enclosure | Owner, before the enclosure is designed |
+| Where the box hangs, the room there | Enclosure | Answered on 2026-12-17: on the wall, cables downwards, enough room ([`controller-enclosure.md`](controller-enclosure.md)) |
+| Distance to the transformer and to the end of the bus cable | Installation | Owner, before the box is screwed on |
 | Room on the DIN rail: the checked transformer is 70 mm wide | Transformer | Owner, before buying |
 | Temperature around the transformer in summer; the checked type is rated to 35 °C | Transformer choice | Owner, before buying |
 | Resistance of the loop to the nearest node, at least 3.1 Ω, and whether the spare pair is connected in parallel | Short-circuit current at the node | Owner, multimeter and a load resistor, before the new transformer feeds the cable |

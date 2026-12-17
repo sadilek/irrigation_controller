@@ -3,8 +3,10 @@
 The second of three hold points for the controller. The layout does not start before the owner
 signed this page off, together with the schematic PDF and the bill of materials.
 
-Status: waiting for the owner's sign-off. Written on 2026-12-16, the day the owner signed the
-specification off.
+Status: signed off by the owner on 2026-12-17. Written on 2026-12-16, the day the owner signed the
+specification off. After the sign-off the transceiver changed its package ([deviation
+14](#deviations-from-the-specification)); nothing else in the circuit changed. The layout is in
+[`controller-layout.md`](controller-layout.md).
 
 The circuit and the reason for every part are in [`controller-spec.md`](controller-spec.md). This
 page says what the schematic adds to it, where it deviates, what was checked and what is handed to
@@ -68,7 +70,7 @@ Parts the specification names carry the same reference in the schematic. New one
 ## Deviations from the specification
 
 Two values differ from what the specification says: the inductor (number 1) and the reset pull-up
-(number 13). The others fill in what it left to this stage. None changes a decision of the owner.
+(number 13). Number 14 is another package of the same chip. The others fill in what it left to this stage. None changes a decision of the owner.
 
 | # | Specification | Schematic | Reason |
 |---|---|---|---|
@@ -85,6 +87,7 @@ Two values differ from what the specification says: the inductor (number 1) and 
 | 11 | USB: "two resistors and a protection part" | 5.1 kΩ on each CC contact, USBLC6-2SC6, 1 µF and 1 kΩ from VBUS to ground, shell to ground. U6 clamps into the 3.3 V, not into VBUS | A USB-C source switches its 5 V on only if it sees the resistors and VBUS is near 0 V. While the board runs from 24 VAC, D7 leaks 1.5 µA at 25 °C and 0.1 mA at 75 °C into VBUS (MDD, figure 2), which the 1 kΩ (R25) drains. The module pulls D+ up to 3.3 V; with U6 on VBUS that would have fed it too |
 | 12 | LED currents not stated | 2 to 2.4 mA each | Below the 3 mA the LED may carry at 85 °C ([`valve-node-schematic.md`](valve-node-schematic.md#deviations-from-the-specification), deviation 6) |
 | 13 | EN: 10 kΩ pull-up and 1 µF | 47 kΩ (R11) and 1 µF | The module must stay in reset until its supply is stable (Espressif, p. 15; below 0.25 × VDD it is surely in reset, p. 22). 10 kΩ is the maker's starting value, to be adapted to the supply (p. 34). With the 15 ms ramp of U2 it would have let EN reach 47 % of the supply at the end of the ramp; with 47 kΩ it is 14 %, and below 25 % also with the slowest ramp and a capacitor 30 % too small |
+| 14 | Transceiver THVD2410DR, SO-8 | THVD2410DRBR, VSON-8 of 3 × 3 mm, C5215923 | Changed on 2026-12-17, after the sign-off: JLCPCB had no THVD2410DR left. The same chip with the same pin numbers; its thermal pad goes to ground (TI SLLSF20B, pin functions). The valve node's boards have the SO-8 |
 
 ## Pins of the module
 
@@ -110,8 +113,8 @@ and bus jack J2. The parts for one board cost about $19 at the lowest quantity t
 The specification counted 16 extended types. The inductor, the 1 µF 100 V capacitor and the 1 nF
 2 kV capacitor come on top; JLCPCB has no basic part for them.
 
-Placement rotations are zero in `lib/jlcpcb-parts.csv` for all new parts. They are determined at the
-layout stage against JLCPCB's own footprints.
+The turns of the parts in JLCPCB's placement were determined at the layout stage
+([`controller-layout.md`](controller-layout.md#fabrication-data)).
 
 ## Checked against datasheets
 
@@ -122,7 +125,7 @@ Pin assignment of each part, read from the maker's document.
 | URB4812S-6WR3 | 1 −Vin, 2 +Vin, 3 Ctrl (open: on), 5 and 8 not to be connected, 6 +Vout, 7 −Vout; no pin 4 | YLPTEC URB_S-6WR3, p. 2 and 5 |
 | TPS62933DRLR | 1 RT, 2 EN, 3 VIN, 4 GND, 5 SW, 6 BST, 7 SS, 8 FB | TI SLUSEA4D, p. 3 and 4 |
 | ESP32-C3-MINI-1-H4X | All 53 pads | Espressif ESP32-C3-MINI-1 v2.3, table 3-1 |
-| THVD2410DR, LTV-814S-TA1, PSM712-LF-T7, RJHSE-5080 | As on the valve node | [`valve-node-schematic.md`](valve-node-schematic.md#checked-against-datasheets) |
+| THVD2410DRBR (number by number as the THVD2410DR), LTV-814S-TA1, PSM712-LF-T7, RJHSE-5080 | As on the valve node | [`valve-node-schematic.md`](valve-node-schematic.md#checked-against-datasheets) |
 | HF115F/012-2ZS4 | Coil, common, normally open and normally closed contacts by position; hole pattern. The drawing has no pin numbers, 11 to 24 are the symbol's | Hongfa HF115F, 2023 Rev. 2.01, p. 3 and 4 |
 | MB10S | 1 +, 2 −, 3 and 4 AC | MDD MB1S thru MB10S, Rev. 2024A2 |
 | USBLC6-2SC6 | 1 and 6 first line, 3 and 4 second line, 2 ground, 5 VBUS | STMicroelectronics USBLC6-2 |
@@ -174,6 +177,9 @@ in AC use. That supports reading a DC rating as a safe limit for the peak of an 
 peak is 47 V at most against 60 V. It is an argument, not a guarantee by BHFUSE.
 
 ## Handed to the layout
+
+What became of each point is in [`controller-layout.md`](controller-layout.md); this is the list as it was
+handed over.
 
 - Net classes, the 3 mm between the sides and the isolation gap
   ([specification, "Layout rules"](controller-spec.md#layout-rules)) are not in the source yet.

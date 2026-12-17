@@ -1,0 +1,29 @@
+{
+  "_comment": "Mechanical interface between enclosure.py and layout.py. Millimetres. Origin: top-left corner of the board's bounding rectangle, x right, y down (KiCad). STEP exports use the same origin with y up. Reasons for every number: docs/controller-enclosure.md and docs/controller-layout.md.",
+  "board": {"width": 100.0, "height": 70.0, "corner_radius": 3.0, "thickness": 1.6,
+            "notch": {"_comment": "Cut out of the top-left corner: the module's antenna stands out over it, 15 mm of it clear to the right.", "width": 34.8, "height": 5.3, "inner_radius": 1.0}},
+  "mounting_holes": {"H1": [4.0, 26.0], "H2": [96.0, 4.0], "H3": [4.0, 66.0], "H4": [96.0, 66.0]},
+  "clearance_to_enclosure": 2.0,
+  "connectors": {
+    "_comment": "Keyed by the part's name in the Zener source. `at` is the footprint origin, `rotation` is KiCad's (counter-clockwise, degrees), `faces` is the board edge the cable or plug comes over, or `top` for what is used or seen through the lid.",
+    "J3": {"at": [14.0, 66.81], "rotation": 0, "faces": "bottom"},
+    "J2": {"at": [50.0, 61.49], "rotation": 0, "faces": "bottom"},
+    "J1": {"at": [84.5, 61.41], "rotation": 0, "faces": "bottom"},
+    "D9": {"at": [9.0, 34.5], "rotation": 0, "faces": "top"},
+    "D10": {"at": [16.0, 34.5], "rotation": 0, "faces": "top"},
+    "D11": {"at": [23.0, 34.5], "rotation": 0, "faces": "top"},
+    "SW1": {"at": [9.0, 42.0], "rotation": 0, "faces": "top"},
+    "SW2": {"at": [23.0, 42.0], "rotation": 0, "faces": "top"}
+  },
+  "keepouts": [
+    {"name": "screw head H1", "side": "top", "shape": "circle", "at": [4.0, 26.0], "diameter": 7.0},
+    {"name": "screw head H2", "side": "top", "shape": "circle", "at": [96.0, 4.0], "diameter": 7.0},
+    {"name": "screw head H3", "side": "top", "shape": "circle", "at": [4.0, 66.0], "diameter": 7.0},
+    {"name": "screw head H4", "side": "top", "shape": "circle", "at": [96.0, 66.0], "diameter": 7.0},
+    {"name": "standoff H1", "side": "bottom", "shape": "circle", "at": [4.0, 26.0], "diameter": 9.0},
+    {"name": "standoff H2", "side": "bottom", "shape": "circle", "at": [96.0, 4.0], "diameter": 9.0},
+    {"name": "standoff H3", "side": "bottom", "shape": "circle", "at": [4.0, 66.0], "diameter": 9.0},
+    {"name": "standoff H4", "side": "bottom", "shape": "circle", "at": [96.0, 66.0], "diameter": 9.0}
+  ],
+  "height_limits": {"top": 18.0, "bottom": 4.0}
+}

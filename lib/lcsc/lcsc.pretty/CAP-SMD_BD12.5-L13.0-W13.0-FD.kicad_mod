@@ -61,8 +61,8 @@
 	(attr smd)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_line
-		(start -6.58 -3.9)
-		(end -6.58 -1.03)
+		(start -6.46 -3.9)
+		(end -6.46 -1.03)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -71,8 +71,8 @@
 		(uuid "590ab850-4b24-4cb1-a582-288e94fd44f8")
 	)
 	(fp_line
-		(start -6.58 3.9)
-		(end -6.58 1.03)
+		(start -6.46 3.9)
+		(end -6.46 1.03)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -81,8 +81,8 @@
 		(uuid "16d725ae-aa2e-4e85-848f-f0f342753361")
 	)
 	(fp_line
-		(start -3.9 -6.58)
-		(end -6.58 -3.9)
+		(start -3.9 -6.46)
+		(end -6.46 -3.9)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -91,8 +91,8 @@
 		(uuid "418347e6-4724-4b07-b8d7-c6c2bf74a245")
 	)
 	(fp_line
-		(start -3.9 6.58)
-		(end -6.58 3.9)
+		(start -3.9 6.46)
+		(end -6.46 3.9)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -101,8 +101,8 @@
 		(uuid "87cc3129-4517-454b-9c2c-6e777186768f")
 	)
 	(fp_line
-		(start 6.58 -6.58)
-		(end -3.9 -6.58)
+		(start 6.46 -6.46)
+		(end -3.9 -6.46)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -111,8 +111,8 @@
 		(uuid "025a3289-d786-452c-ab73-fe5a289dff9b")
 	)
 	(fp_line
-		(start 6.58 -1.03)
-		(end 6.58 -6.58)
+		(start 6.46 -1.03)
+		(end 6.46 -6.46)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -121,8 +121,8 @@
 		(uuid "d9d56392-ee5d-4192-98df-ea90c7d0062c")
 	)
 	(fp_line
-		(start 6.58 1.03)
-		(end 6.58 6.58)
+		(start 6.46 1.03)
+		(end 6.46 6.46)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -131,25 +131,14 @@
 		(uuid "a1f3bb1a-b8eb-4b55-b5d4-7d4ffe666e0c")
 	)
 	(fp_line
-		(start 6.58 6.58)
-		(end -3.9 6.58)
+		(start 6.46 6.46)
+		(end -3.9 6.46)
 		(stroke
 			(width 0.15)
 			(type solid)
 		)
 		(layer "F.SilkS")
 		(uuid "51d7728f-c142-4da5-bdd2-e54021f31a6d")
-	)
-	(fp_circle
-		(center -7.51 -6.47)
-		(end -7.48 -6.47)
-		(stroke
-			(width 0.06)
-			(type solid)
-		)
-		(fill no)
-		(layer "F.SilkS")
-		(uuid "a7fe6306-ada3-402f-9e15-53a0049def6c")
 	)
 	(fp_poly
 		(pts
@@ -2442,13 +2431,13 @@
 	)
 	(model "kicad-embed://CAP-SMD_D12.5-L13.0-W13.0-H13.5.step"
 		(offset
-			(xyz -4.84 0.125 6.501)
+			(xyz 0 0 0)
 		)
 		(scale
 			(xyz 1 1 1)
 		)
 		(rotate
-			(xyz 0 -90 0)
+			(xyz 0 0 270)
 		)
 	)
 )

@@ -12,8 +12,9 @@ pin headers, mounting holes, test points, …) behind its generics, e.g. `@stdli
 Anything else is copied from the KiCad installation into a library directory here and referenced with
 `Symbol(library=…)` and `footprint=File(…)`; Zener does not read KiCad's global library tables.
 
-Four fetched footprints are changed by hand, each against the manufacturer's drawing
-([`docs/valve-node-layout.md`](../docs/valve-node-layout.md), "Deviations"). Fetching any part with
+Six fetched footprints are changed by hand, each against the manufacturer's drawing
+([`docs/valve-node-layout.md`](../docs/valve-node-layout.md) and
+[`docs/controller-layout.md`](../docs/controller-layout.md), "Deviations"). Fetching any part with
 `scripts/fetch-lcsc.sh` overwrites that; `git checkout -- lib/lcsc` brings it back.
 
 | Footprint | Changed |
@@ -22,6 +23,8 @@ Four fetched footprints are changed by hand, each against the manufacturer's dra
 | `CONN-TH_4P-P5.08_KF142R-5.08-4P` | 3D model turned by 180° and moved so that it matches the pads and Kefa's drawing (fetched: wire openings on the wrong side); silkscreen reduced to two side lines inside the board edge |
 | `CONN-TH_2P-P5.08_KF142R-5.08-2P` | The same two changes as on the four-pole block |
 | `CONN-TH_2P-P5.08_KF2EDGR-5.08-2P` | Silkscreen reduced to the outline behind the board edge, clear of the pads. Not used by a board since the valve node's terminals changed |
+| `CAP-SMD_BD12.5-L13.0-W13.0-FD` | 3D model set upright (fetched: lying on its side); silkscreen outline drawn in by 0.1 mm, clear of the pads; a stray circle removed |
+| `WIFIM-SMD_ESP32-C3-MINI-1` | Silkscreen around the antenna removed: that part of the module stands out over the board edge |
 
 A board keeps the footprint it was created with: after changing a footprint file, delete the
 board file as described in `CLAUDE.md`, "Lessons learned".
@@ -37,6 +40,7 @@ was checked against the part's datasheet ([`docs/valve-node-schematic.md`](../do
 | Symbol | Copied from | Changed |
 |---|---|---|
 | `THVD2410DR` | `Interface_UART:THVD1450DR` | name |
+| `THVD2410DRB` | `THVD2410DR` above | name; the thermal pad as pin 9 on `GND` |
 | `T410-600B` | `Triac_Thyristor:BT136-600` | name |
 | `EL3053` | `Relay_SolidState:MOC3052M` | name; pins 3 and 5 named `NC3` and `NC5`, because Zener joins pins that share a name into one net |
 | `LTV-814S` | `Isolator:LTV-814` | name |
@@ -48,7 +52,8 @@ was checked against the part's datasheet ([`docs/valve-node-schematic.md`](../do
 `ESP32-C3-MINI-1` is drawn for this repository after Espressif's datasheet (v2.3, table 3-1), because
 KiCad 10.0.1 has none for this module. Its 14 open pins are hidden pins along the lower edge.
 
-One footprint is changed: `C_1808_4520Metric_Gap3.0mm` is KiCad's `C_1808_4520Metric` with pads moved
+Two footprints are changed: `USB_C_Receptacle_HRO_TYPE-C-31-M-12` has silkscreen that ends inside the
+board edge with the socket 0.45 mm over it, and `C_1808_4520Metric_Gap3.0mm` is KiCad's `C_1808_4520Metric` with pads moved
 outwards for a gap of 3.0 mm, the distance between the two sides of the controller.
 
 ## `jlcpcb-parts.csv`

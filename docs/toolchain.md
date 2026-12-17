@@ -45,11 +45,11 @@ Run from the repository root. `BOARD` defaults to `throwaway`.
 | `make render` | `build/<board>/render-top.png`, `render-bottom.png`, `render-angle.png` |
 | `make plots` | `build/<board>/plots/`: copper per side and an assembly drawing with reference designators (SVG), copper coloured by net class (`classes.svg`), and `<board>-1to1.pdf`, the board at true size for a paper test fit |
 | `make fab` | `build/<board>/fab/`: Gerber and drill zip, JLCPCB BOM, JLCPCB placement file (surface-mount and through-hole parts), board STEP |
-| `make enclosure` | `build/<board>/enclosure/`: the enclosure parts as STEP. Throwaway board: STL beside them. Valve node: STL per printed part in `print/` (with `board-dummy.stl` for a test fit), pictures in `views/` (with the real board once `make fab` has run), and `envelope.step` (about 40 s) |
-| `make collide` | Overlap volume of the populated board against each enclosure part; fails on overlap. Without a board STEP it uses `envelope.step`: the outline and connectors from `mech.json` as blocks. If the enclosure script wrote `plugs.step` (mated plugs as blocks), those are checked as well |
+| `make enclosure` | `build/<board>/enclosure/`: the enclosure parts as STEP. Throwaway board: STL beside them. Valve node and controller: STL per printed part in `print/` (with `board-dummy.stl` for a test fit), pictures in `views/` (with the real board once `make fab` has run), and `envelope.step` (about 40 s) |
+| `make collide` | Overlap volume of the populated board against each enclosure part; fails on overlap. Without a board STEP it uses `envelope.step`: the outline and connectors from `mech.json` as blocks. If the enclosure script wrote `plugs.step` (mated plugs as blocks), those are checked as well. `stand-ins.step` has blocks for populated parts without a 3D model; parts in neither are named, and fail the check if the board has stand-ins |
 | `make all` | All of the above in order |
 | `make verify` | The checks only, without touching committed files (what Obeya runs before landing) |
-| `make selftest` | Lowers the lid into the pin header (throwaway board) and into the bus jacks (valve node), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node), and expects `collide` to fail each time; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, under an optocoupler and under a screw head on a copy of the valve node board and expects DRC to name the rule each time; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
+| `make selftest` | Lowers the lid into the pin header (throwaway board) and into the parts (valve node, controller), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node and controller), and expects `collide` to fail each time; leaves a populated part out of the controller's collision check and expects it to be missed; makes the hooks of the controller's lid too long and expects the enclosure script to refuse a lid that does not come off; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, into the isolation gap and under a screw head on a copy of both boards and expects DRC to name the rule each time; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
 | `make firmware`, `firmware-test`, `firmware-sim`, `firmware-bench`, `firmware-upload` | Valve node firmware: hex file, tests on the computer, simulated bus, test bench in the browser, programming. Not part of `make all`; see [`valve-node-firmware.md`](valve-node-firmware.md#build-test-program) |
 
 ## Schematic format: Zener
@@ -118,14 +118,18 @@ all in [`tools/kilayout.py`](../tools/kilayout.py):
 | | What | Used for |
 |---|---|---|
 | `track()`, `via()`, `zone()` | Copper drawn by coordinates | Everything where the path matters: 24 VAC, the bus pass-through, surge paths, copper areas |
-| `router()` | [`tools/gridroute.py`](../tools/gridroute.py): a grid router of this repository. 0.1 mm grid, two layers, 45° bends, shortest path first, one net after the other in the order given, no second attempt. `fanout()` leads the pins of a fine-pitch package out to twice their pitch first | The logic side of the valve node |
+| `router()` | [`tools/gridroute.py`](../tools/gridroute.py): a grid router of this repository. 0.1 mm grid, two layers, 45° bends, shortest path first, one net after the other in the order given, no second attempt. `fanout()` leads the pins of a fine-pitch package out to twice their pitch first. `guided` searches towards the target first and is much faster on a large board, for tracks up to that factor longer; `bottom` makes the bottom layer dearer, to keep a ground zone there in one piece | The logic side of the valve node and of the controller |
 | `autoroute()` | Freerouting round trip (Specctra DSN out, session in). Scripted tracks are exported as fixed and put back as drawn | The throwaway board |
 
 Design rules belong to the board, not to the script that routes it. `write_rules()` puts net
 classes and their net-name patterns into the KiCad project and custom rules into
 `<board>.kicad_dru`; `kicad-cli pcb drc` then checks them, whoever drew the copper. The valve
 node's 3 mm between 24 VAC and logic is such a rule, with a named area for the one exception
-([`valve-node-layout.md`](valve-node-layout.md)).
+([`valve-node-layout.md`](valve-node-layout.md)). In KiCad 10.0.1 a zone's own clearance
+goes before its net class, so a zone with the default setting (0.15 mm) undercuts the class and DRC does not
+report it: set the zone's clearance, and write a custom rule for the distance inside the class too. A net gets the values of every class whose
+pattern it matches, not of the first one: the controller's `AC_OK`, a logic net, matched `AC_*` and was
+held to the 3 mm. Write patterns that match nothing else.
 
 The grid router knows one clearance and no custom rules. A board keeps it away from copper with a
 larger clearance through the region it hands over. It stops the build when a net finds no way
@@ -233,8 +237,9 @@ Found while running the chain. Ordered by how much they matter for the real boar
     deleted and `make apply layout` has run. `pcb apply` also resets the `Default` net class of
     the KiCad project from `lib/jlcpcb.zen` on every run; other classes survive.
 16. **Silkscreen from fetched footprints crosses pads and board edges, and a fetched 3D model
-    can sit turned.** Three connector footprints were corrected by hand
-    ([`lib/README.md`](../lib/README.md)). The turned model passed the collision check.
+    can sit turned.** [`lib/README.md`](../lib/README.md) lists the
+    corrected ones. The turned model passed the collision check, and so did a capacitor that lay
+    on its side on the controller.
 17. **The collision check knows only what is modelled.** The valve node's pluggable terminals
     passed it while their plugs had no room; nobody had modelled a plug. Mated plugs are now
     blocks the enclosure script writes, for the connectors that have them.

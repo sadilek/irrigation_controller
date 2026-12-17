@@ -83,7 +83,7 @@ plots: ## Flat drawings: copper per side, copper by net class, assembly drawing,
 fab: ## Gerbers + drill (zip), JLCPCB BOM and placement file, board STEP -> build/<board>/fab/
 	@$(KIPY) tools/fab.py $(BOARD) $(FILTER)
 
-enclosure: ## Enclosure parts as STEP and STL (valve node: also pictures) -> build/<board>/enclosure/, print/, views/
+enclosure: ## Enclosure parts as STEP and STL, for the real boards also pictures -> build/<board>/enclosure/, print/, views/
 	uv run python $(SRC)/enclosure.py
 
 collide: ## Collision check: board STEP against the enclosure parts
@@ -113,7 +113,7 @@ verify: check erc ## All checks without modifying committed files (zones as last
 	$(KICAD) pcb drc --severity-all --exit-code-violations -o $(OUT)/drc.rpt $(EDA)/$(BOARD).kicad_pcb $(QUIET)
 	@$(MAKE) --no-print-directory fab enclosure collide BOARD=$(BOARD)
 
-selftest: ## Prove the checks can fail: a lowered lid (both enclosures), a misplaced programming plug, board supports without pin pockets, a thread with too little play, a changed schematic, a logic track near 24 VAC, a wrong firmware timeout
+selftest: ## Prove the checks can fail: a lowered lid (every enclosure), a lid that cannot be taken off, a misplaced programming plug, board supports without pin pockets, a thread with too little play, a changed schematic, a logic track near 24 VAC, a wrong firmware timeout
 	uv run python boards/throwaway/enclosure.py --lid-drop 6 >/dev/null
 	@if uv run python tools/collide.py throwaway >/dev/null; then echo "selftest: collision NOT detected"; exit 1; else echo "selftest: collision detected as expected"; fi
 	uv run python boards/throwaway/enclosure.py >/dev/null
@@ -130,6 +130,20 @@ selftest: ## Prove the checks can fail: a lowered lid (both enclosures), a mispl
 	@$(KIPY) tools/selftest-drc.py valve-node GND F.Cu 60.0 31.0 60.0 33.0 "24 VAC to logic" $(FILTER)
 	@$(KIPY) tools/selftest-drc.py valve-node GND B.Cu 62.0 10.0 66.0 10.0 "no copper under the optocouplers" $(FILTER)
 	@$(KIPY) tools/selftest-drc.py valve-node GND F.Cu 6.5 2.0 6.5 6.0 "screw heads and standoffs" $(FILTER)
+	uv run python boards/controller/enclosure.py --no-views --lid-drop 4 >/dev/null
+	@if uv run python tools/collide.py controller >/dev/null; then echo "selftest: controller collision NOT detected"; exit 1; else echo "selftest: controller collision detected as expected"; fi
+	uv run python boards/controller/enclosure.py --no-views --no-pockets >/dev/null
+	@if uv run python tools/collide.py controller >/dev/null; then echo "selftest: controller board support on the pins NOT detected"; exit 1; else echo "selftest: controller board support on the pins detected as expected"; fi
+	@echo '["J3"]' > build/controller/stand-ins.json
+	@if uv run python tools/collide.py controller >/dev/null; then echo "selftest: populated part missing in the collision check NOT detected"; exit 1; else echo "selftest: populated part missing in the collision check detected as expected"; fi
+	@if uv run python boards/controller/enclosure.py --no-views --hook 2.5 >/dev/null 2>&1; then echo "selftest: lid that cannot be taken off NOT detected"; exit 1; else echo "selftest: lid that cannot be taken off detected as expected"; fi
+	uv run python boards/controller/enclosure.py --no-views >/dev/null
+	@# A ground track 2.3 mm from a 24 VAC jumper pad, one across the isolation gap, one under a screw head.
+	@$(KIPY) tools/selftest-drc.py controller GND F.Cu 48.3 52.0 48.3 54.0 "24 VAC to logic" $(FILTER)
+	@# The reservoir's minus wire on the copper of its plus: a zone's own clearance hides it from the net class.
+	@$(KIPY) tools/selftest-drc.py controller RES_N F.Cu 63.8 24.0 65.0 24.0 "inside the 24 VAC side" $(FILTER)
+	@$(KIPY) tools/selftest-drc.py controller GND B.Cu 48.0 26.0 50.0 26.0 "no copper in the isolation gap" $(FILTER)
+	@$(KIPY) tools/selftest-drc.py controller GND F.Cu 1.5 24.0 1.5 28.0 "screw heads and standoffs" $(FILTER)
 	@$(MAKE) --no-print-directory -C $(FW) selftest-sim >/dev/null
 	@if uv run python $(FW)/bustest.py --simulator $(FWOUT)/sim-selftest >/dev/null; then echo "selftest: wrong bus-loss timeout NOT detected"; exit 1; else echo "selftest: wrong bus-loss timeout detected as expected"; fi
 

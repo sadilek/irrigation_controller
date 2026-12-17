@@ -133,8 +133,10 @@ places every order.
   old nodes are disconnected, the other new ones not built yet. Still open: a test of the
   watchdog reset, and a test print of the reworked cable seals.
 - **Controller:** specification signed off ([`docs/controller-spec.md`](docs/controller-spec.md)),
-  schematic and bill of materials ([`docs/controller-schematic.md`](docs/controller-schematic.md))
-  awaiting sign-off; no layout yet. Until it exists, the new nodes run behind the existing controller.
+  schematic and bill of materials too ([`docs/controller-schematic.md`](docs/controller-schematic.md)).
+  Layout, fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and a printed
+  box ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) await the sign-off. Until it
+  exists, the new nodes run behind the existing controller.
 
 ## Quick start
 
@@ -144,6 +146,7 @@ Requires macOS on Apple Silicon, KiCad 10 in `/Applications`, [`uv`](https://doc
 make setup                  # pinned tools into .tools/, nothing installed system-wide
 make all                    # throwaway board: schematic -> checks -> layout -> fabrication data -> enclosure -> collision check
 make all BOARD=valve-node   # the same for the valve node, about two minutes
+make all BOARD=controller   # the same for the controller
 make help                   # one command per output
 ```
 
@@ -164,6 +167,8 @@ KiCad 10 without any of the tools above.
 | What does the valve node do on the bus, and how is its firmware built and tested? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
 | What does the controller have to do, how is it powered and protected, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
 | What does the controller's schematic add, and what was checked? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
+| What does the controller's box look like, how do cables and lid go in? | [`docs/controller-enclosure.md`](docs/controller-enclosure.md) |
+| Where do the controller's parts sit, what does an order cost? | [`docs/controller-layout.md`](docs/controller-layout.md) |
 | How do I add a part and map it to a JLCPCB part number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what? | [`docs/license.md`](docs/license.md) |
 | Rules and conventions for agents and contributors | [`CLAUDE.md`](CLAUDE.md) |

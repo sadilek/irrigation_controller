@@ -107,16 +107,27 @@ class Layout:
     def outline_from_mech(self):
         m = self.mech["board"]
         w, h, r = m["width"], m["height"], m["corner_radius"]
-        self._line(r, 0, w - r, 0)
+        n = m.get("notch")  # a rectangle cut out of the top-left corner
+        self._line(n["width"] + min(r, n["height"] - n["inner_radius"]) if n else r, 0, w - r, 0)
         self._line(w, r, w, h - r)
         self._line(w - r, h, r, h)
-        self._line(0, h - r, 0, r)
+        self._line(0, h - r, 0, (n["height"] if n else 0) + r)
         # arcs: start, mid, end (clockwise in KiCad's y-down frame)
         k = r * (1 - 0.7071067811865476)
         self._arc((w - r, 0), (w - k, k), (w, r))
         self._arc((w, h - r), (w - k, h - k), (w - r, h))
         self._arc((r, h), (k, h - k), (0, h - r))
-        self._arc((0, r), (k, k), (r, 0))
+        if not n:
+            self._arc((0, r), (k, k), (r, 0))
+            return
+        nw, nh, q = n["width"], n["height"], n["inner_radius"]  # the router needs a round inner corner
+        j, o = q * (1 - 0.7071067811865476), min(r, nh - q)
+        i = o * (1 - 0.7071067811865476)
+        self._arc((0, nh + r), (k, nh + k), (r, nh))
+        self._line(r, nh, nw - q, nh)
+        self._arc((nw - q, nh), (nw - j, nh - j), (nw, nh - q))
+        self._line(nw, nh - q, nw, o)
+        self._arc((nw, o), (nw + i, i), (nw + o, 0))
 
     def _shape(self, layer=pcbnew.Edge_Cuts):
         s = pcbnew.PCB_SHAPE(self.board)

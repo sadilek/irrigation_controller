@@ -56,6 +56,10 @@ def main(name):
     for layer, dy, title in ((pcbnew.F_Cu, pad, "Top layer"), (pcbnew.B_Cu, pad + H + gap, "Bottom layer, seen through the board")):
         x0, y0 = pad * SCALE, dy * SCALE
         out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="#f4f1e8" stroke="#555" stroke-width="2"/>' % (x0, y0, W * SCALE, H * SCALE, m["corner_radius"] * SCALE))
+        if "notch" in m:  # cut out of the top-left corner: drawn over the plate, with its two inner edges
+            nw, nh = m["notch"]["width"] * SCALE, m["notch"]["height"] * SCALE
+            out.append('<rect x="%d" y="%d" width="%d" height="%d" fill="white"/>' % (x0 - 2, y0 - 2, nw + 2, nh + 2))
+            out.append('<path d="M%d %d V%d H%d" fill="none" stroke="#555" stroke-width="2"/>' % (x0 + nw, y0, y0 + nh, x0))
         out.append('<text x="%d" y="%d" font-size="22" fill="#333">%s</text>' % (x0, y0 - 8, title))
         for z in board.Zones():
             if z.GetIsRuleArea() or not z.IsOnLayer(layer):
