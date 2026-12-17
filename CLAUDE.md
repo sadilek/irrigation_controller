@@ -68,7 +68,10 @@ first hold point; it has no board directory yet.
   can be pulled out with the board installed.
 - **Hold points.** A board's next stage does not start before the owner signed off the previous
   one. Each hold point shows the reasoning, not just the result; the hard part of this project is
-  switching 24 VAC and surviving surges on a long buried cable, not routing.
+  switching 24 VAC and surviving surges on a long buried cable, not routing. Before a hold point
+  goes to the owner, a model other than the one that did the work reviews the design (Codex or
+  Gemini when Claude did it); the hold point lists the findings and what was changed because of
+  them.
 - **Do not edit generated files by hand.** `boards/*/eda/` is written by `make apply`,
   `make arrange`, `make layout` and `make drc`. Change the `.zen` source, `schematic.py`,
   `layout.py` or `mech.json` instead.
@@ -314,5 +317,5 @@ first.
   specification fed the logic from the 24 VAC pair through a rectifier and called a contact between
   a 24 VAC wire and a bus wire harmless, because every part withstood the voltage. The rectifier
   closed the circuit, and the current would have burnt the TVS diodes, which stand a surge of a
-  millisecond and no more. Codex found it (2026-12-16). Draw the loop of each fault, name what limits
-  its current, and have a specification reviewed before it goes to the owner.
+  millisecond and no more. Codex found it (2026-12-16). Draw the loop of each fault and name what limits
+  its current.
