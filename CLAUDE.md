@@ -51,7 +51,7 @@ third hold point. Nothing of the controller has been printed or ordered.
 ## Rules that are not negotiable
 
 - **English only.** Everything that stays in the repository is English: docs, code, comments,
-  commit messages, file names, schematic and board annotations. The project may be published.
+  commit messages, file names, schematic and board annotations. The repository is public.
 - **No private data.** No IP addresses, Wi-Fi names, credentials, document IDs, personal names,
   home directory paths or garden layout beyond what the design needs. Firmware secrets go through
   ESPHome `!secret` and stay out of git. Before committing, run
@@ -131,7 +131,7 @@ on the committed files of the valve node and the controller; after changing a la
 | Where do the controller's parts sit and why, how is it ordered, what does it cost? | [`docs/controller-layout.md`](docs/controller-layout.md) |
 | Why Zener and not KiCad files? | [`docs/toolchain.md`](docs/toolchain.md) "Schematic format" |
 | How do I add a part and map it to an LCSC number? | [`lib/README.md`](lib/README.md) |
-| Which license covers what, and what blocks publication? | [`docs/license.md`](docs/license.md) |
+| Which license covers what, and what is left out of the open licenses? | [`docs/license.md`](docs/license.md) |
 
 ## Cross-cutting facts
 

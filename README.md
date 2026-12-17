@@ -176,4 +176,6 @@ KiCad 10 without any of the tools above.
 ## License
 
 Hardware: [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt). Software: [MIT](LICENSES/MIT.txt).
-Documentation: [CC-BY-4.0](LICENSES/CC-BY-4.0.txt). Details and exceptions in [`docs/license.md`](docs/license.md).
+Documentation: [CC-BY-4.0](LICENSES/CC-BY-4.0.txt). Footprints and 3D models fetched from EasyEDA/LCSC
+(`lib/lcsc/` and their copies in `boards/*/eda/`) are not covered by these licenses. Details and
+exceptions in [`docs/license.md`](docs/license.md).

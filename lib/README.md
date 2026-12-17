@@ -3,7 +3,7 @@
 | Path | Content |
 |---|---|
 | `kicad/` | Symbols (`symbols/`, one file each) and footprints (`footprints.pretty/`) copied from the KiCad installation with `scripts/copy-kicad.py`. First choice for anything KiCad's library has: the pin types are right, so ERC means something. 3D models stay references into the KiCad installation. |
-| `lcsc/` | Symbols and footprints fetched from LCSC/EasyEDA with `scripts/fetch-lcsc.sh C<number>`. STEP models are embedded in the footprint files, so there are no model paths to configure. Zener package (`pcb.toml`). |
+| `lcsc/` | Symbols and footprints fetched from LCSC/EasyEDA with `scripts/fetch-lcsc.sh C<number>`. STEP models are embedded in the footprint files, so there are no model paths to configure. Zener package (`pcb.toml`). Not covered by the repository's open licenses ([`docs/license.md`](../docs/license.md), "Publication", point 1); prefer KiCad's library. |
 | `jlcpcb.zen` | Design rules and net classes for the JLCPCB two-layer process; boards pass it as `Board(config=JLCPCB_2L)`. |
 | `jlcpcb-parts.csv` | The mapping from manufacturer part number to LCSC number that `make fab` uses for the JLCPCB BOM and placement file. |
 

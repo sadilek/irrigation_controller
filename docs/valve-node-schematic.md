@@ -158,8 +158,8 @@ and logic" and "Deviations".
 - The tantalum capacitor is polarised: pad 1 is the positive terminal.
 - Pins may be swapped among outputs, monitors and address switch if routing asks for it; the
   specification says which ones are fixed.
-- The bus jack and the valve terminal footprints are fetched LCSC data, the point that
-  [`license.md`](license.md) lists before publication.
+- The bus jack and the valve terminal footprints are fetched LCSC data, which the open licenses
+  do not cover ([`license.md`](license.md), "Publication", point 1).
 
 ## Open points
 
