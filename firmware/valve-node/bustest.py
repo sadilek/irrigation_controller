@@ -3,7 +3,11 @@
 
 Without arguments it starts the simulator (sim/sim.cpp; `make firmware-test` builds it) and
 tests the firmware core on a pseudo-terminal. With --port it tests a real node through a USB
-RS485 adapter; the checks that need the simulator's fast clock or its injected faults are skipped.
+RS485 adapter; the checks that need the simulator's clock or its injected faults are skipped.
+
+Against the simulator the test steps the nodes' clock and waits for the simulator's confirmations
+(--step and sync in sim/sim.cpp), never for a time, so it passes however busy the computer is;
+why: docs/valve-node-firmware.md, "What the tests check".
 
     bustest.py                                  # against the simulator
     bustest.py --port /dev/cu.usbserial-XXXX --address 1   # against a board
@@ -49,20 +53,27 @@ class Bus:
         termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
         self.response_delay = None
         self.simulated = simulated
-        self.no_reply_timeout = 0.05 if simulated else 0.3
+        # The simulator confirms that a frame got no answer (sync), and its answers are awaited by
+        # their length; so a timeout costs nothing when it answers and only has to outlast the
+        # longest a busy computer may hold the simulator up.
+        self.sync = None
+        self.no_reply_timeout = 0.0 if simulated else 0.3
+        self.reply_timeout = 30.0 if simulated else 0.3
 
     def close(self):
         os.close(self.fd)
 
-    def raw(self, frame: bytes, timeout: float = 0.3, expect: int = 0) -> bytes:
+    def raw(self, frame: bytes, timeout: float = None, expect: int = 0) -> bytes:
         """Sends bytes as they are and returns what comes back until the line falls silent.
 
         With expect, it returns as soon as that many bytes arrived, without waiting for silence.
         """
+        if timeout is None:
+            timeout = self.reply_timeout
         time.sleep(0.005)  # more than 3.5 characters since the last frame
         termios.tcflush(self.fd, termios.TCIFLUSH)
+        sent = time.monotonic()  # before writing, so that a hold-up here cannot shorten the delay
         os.write(self.fd, frame)
-        sent = time.monotonic()
         received = b""
         deadline = sent + timeout
         while time.monotonic() < deadline:
@@ -75,9 +86,13 @@ class Bus:
             if expect and len(received) >= expect:
                 break
             deadline = time.monotonic() + (0.006 if self.simulated else 0.02)
+        if not received and self.sync:
+            self.sync()  # the simulator has handled the frame: an answer would be here now
+            if select.select([self.fd], [], [], 0)[0]:
+                received = os.read(self.fd, 256)
         return received
 
-    def request(self, payload: bytes, timeout: float = 0.3, expect: int = 0) -> bytes:
+    def request(self, payload: bytes, timeout: float = None, expect: int = 0) -> bytes:
         """Sends address, function and data with a checksum; returns the response without checksum."""
         response = self.raw(payload + crc16(payload), timeout, expect)
         if not response:
@@ -103,17 +118,39 @@ class Bus:
 
 
 class Simulator:
-    def __init__(self, *args: str):
+    """The simulator on a pseudo-terminal. With step=True the nodes' clock moves only by advance().
+
+    Every wait on the simulator is for its confirmation, never for a time: the checks give the same
+    result however busy the computer is.
+    """
+
+    def __init__(self, *args: str, step: bool = False):
         if not SIMULATOR.exists():
             sys.exit(f"{SIMULATOR} is missing: run `make firmware-test`, which builds it")
         if os.path.lexists(SIM_PORT):
             os.unlink(SIM_PORT)
-        self.process = subprocess.Popen([str(SIMULATOR), "--port", SIM_PORT, *args], stdout=subprocess.DEVNULL)
-        for _ in range(200):
-            if os.path.lexists(SIM_PORT):
-                break
-            time.sleep(0.01)
+        command = [str(SIMULATOR), "--port", SIM_PORT, *args] + (["--step"] if step else [])
+        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.process.stdout.readline()  # "bus: ...", printed once the line is there
         self.bus = Bus(SIM_PORT, simulated=True)
+        self.bus.advance = self.advance
+        self.bus.sync = self.sync
+
+    def command(self, command: str, answer: str):
+        self.process.stdin.write(command + "\n")
+        self.process.stdin.flush()
+        for line in self.process.stdout:  # the simulator also logs valves that open or close
+            if line.startswith(answer):
+                return
+        raise AssertionError(f"simulator stopped before answering {command}")
+
+    def advance(self, seconds: float):
+        """Moves the nodes' clock on and returns once every node has seen the new time."""
+        self.command(f"advance {round(seconds * 1000)}", "clock ")
+
+    def sync(self):
+        """Returns once the simulator has handled every frame sent so far."""
+        self.command("sync", "sync")
 
     def __enter__(self) -> Bus:
         return self.bus
@@ -122,6 +159,9 @@ class Simulator:
         self.bus.close()
         self.process.terminate()
         self.process.wait()
+        for stream in (self.process.stdin, self.process.stdout):
+            if stream:
+                stream.close()
 
 
 def equal(actual, expected, what: str):
@@ -289,17 +329,16 @@ def sim_switch_zero():
 
 
 def sim_bus_loss():
-    """Polled every 5 s a valve stays open; 60 s after the last request it closes."""
-    speed = 180  # 1/3 s here is one minute for the node
-    with Simulator("--speed", str(speed)) as bus:
+    """Polled every 10 s a valve stays open; 60 s after the last request it closes."""
+    with Simulator(step=True) as bus:
         bus.write(1, 0, 0xFFFF)
-        for _ in range(15):  # 150 s for the node (polled every 10 s simulated)
-            time.sleep(10 / speed)
+        for _ in range(15):  # 150 s for the node
+            bus.advance(10)
             equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 while the controller polls")
-        time.sleep(50 / speed)  # 50 s of silence
-        equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 after 50 s of silence")
-        time.sleep(66 / speed)  # 66 s of silence
-        equal(bus.read(1, 0, 2), [0, 0], "valve 1 after 66 s of silence")
+        bus.advance(59.999)
+        equal(bus.read(1, 0)[0], 0xFFFF, "valve 1 after 59.999 s of silence")
+        bus.advance(60)
+        equal(bus.read(1, 0, 2), [0, 0], "valve 1 after 60 s of silence")
         equal(bus.read(1, 10)[0], 1, "closed by the bus-loss timeout")
         bus.write(1, 0, 0xFFFF)
         equal(bus.read(1, 0, 2) + bus.read(1, 10), [0xFFFF, 1, 0], "the valve opens again on the next command")
@@ -307,30 +346,28 @@ def sim_bus_loss():
 
 def sim_run_time():
     """A valve closes after 120 min although the controller keeps polling."""
-    speed = 1200  # 120 min in 6 s; 60 s bus-loss timeout is 50 ms, >5x the ~9 ms poll cycle
-    with Simulator("--speed", str(speed)) as bus:
+    with Simulator(step=True) as bus:
         bus.write(1, 2, 0xFFFF)
-        opened = time.monotonic()
-        minutes = 0.0
+        seconds = 0
         while bus.read(1, 2)[0]:
-            minutes = (time.monotonic() - opened) * speed / 60
-            assert minutes < 125, "valve 2 still open after 125 min"
-        closed = (time.monotonic() - opened) * speed / 60
-        assert minutes > 115, f"valve 2 closed after {closed:.0f} min"
+            assert seconds < 125 * 60, "valve 2 still open after 125 min"
+            bus.advance(30)  # polled every 30 s, within the 60 s bus-loss timeout
+            seconds += 30
+        equal(seconds, 120 * 60, "seconds until valve 2 closed")
         equal(bus.read(1, 11)[0], 2, "closed by the run-time limit")
-        assert 119 <= bus.read(1, 13)[0] <= 125, "uptime register"
+        equal(bus.read(1, 13)[0], 120, "uptime register in minutes")
 
 
 def sim_monitor_faults():
     """The monitor reports a missing supply, an open wire and a triac that does not fire."""
-    with Simulator("--speed", "10", "--no-ac") as bus:
-        time.sleep(0.04)
+    with Simulator("--no-ac", step=True) as bus:
+        bus.advance(0.4)
         equal(bus.read(1, 5, 2), [2, 2], "monitors without 24 VAC")
-    with Simulator("--speed", "10", "--fault", "1:2:open-wire", "--fault", "1:1:dead-triac") as bus:
-        time.sleep(0.04)
+    with Simulator("--fault", "1:2:open-wire", "--fault", "1:1:dead-triac", step=True) as bus:
+        bus.advance(0.4)
         equal(bus.read(1, 5, 2), [0, 2], "monitors with an open wire on output 2")
         bus.write(1, 0, 1)
-        time.sleep(0.04)
+        bus.advance(0.4)
         equal(bus.read(1, 5)[0], 3, "monitor of output 1 with a triac that does not fire")
 
 

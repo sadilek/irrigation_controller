@@ -376,6 +376,12 @@ on the committed files of the valve node and the controller; after changing a la
   fuse came with leads 6.2 mm below the board, and the collision check found them in the floor of the box. JLCPCB
   cuts leads but states no length: ask for one in the order's remark field, and cut the model's leads to that length
   (`docs/controller-layout.md`, "F1 and F2 rated for AC") (2026-12-18).
+- **A test must not race a simulated clock against wall time.** The bus test ran the simulator's
+  clock 180 times faster and slept; 55 ms of delay under load made 50 s of silence more than 60 s,
+  and the check failed once with no firmware change (2026-12-18). Step a simulated clock from the
+  test and wait for confirmations, also for "no answer" (`sim/sim.cpp --step`, `sync`). To try a
+  timing test under load, run it with `taskpolicy -b` beside a dozen busy processes: the old test
+  failed there in 20 of 20 runs; normal priority beside 56 busy processes did not show it.
 - **A change to the router can change the boards.** Commit ac05d56 sped up `tools/gridroute.py` without changing a cost or a
   rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
   DRC, `make verify` and `make selftest` all passed (found 2026-12-17). `make reproduce BOARD=<board>` now
