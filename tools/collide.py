@@ -159,7 +159,7 @@ def report(name, hits, what):
     return True
 
 
-def main(name: str, enclosure_dir: Path = None) -> int:
+def main(name: str, enclosure_dir: Path = None, placement: Path = None) -> int:
     build = REPO / "build" / name
     enc_root = enclosure_dir if enclosure_dir is not None else build
     board_step = build / "fab" / f"{name}.step"
@@ -188,9 +188,14 @@ def main(name: str, enclosure_dir: Path = None) -> int:
         solids += list(extra)
         on_board += list(extra)
         stand_ins = json.loads((enc_root / "stand-ins.json").read_text())
-        print(f"collide: plus {len(extra)} blocks for parts without a 3D model: {', '.join(stand_ins)}")
-    placement = build / "fab" / f"{name}-cpl-jlcpcb.csv"
-    if placement.exists() and board_step.parent == placement.parent:
+        print(f"collide: plus {len(extra)} stand-in blocks (for parts without a 3D model, or besides one): {', '.join(stand_ins)}")
+    own_placement = placement is None
+    if own_placement:
+        placement = build / "fab" / f"{name}-cpl-jlcpcb.csv"
+    elif not placement.exists():
+        print(f"collide: placement file {placement} not found")
+        return 1
+    if placement.exists() and (board_step.parent == placement.parent or not own_placement):
         modelled = set(re.findall(r"NEXT_ASSEMBLY_USAGE_OCCURRENCE\('[^']*','([^']*)'", board_step.read_text(errors="ignore")))
         missing = sorted({row["Designator"] for row in csv.DictReader(placement.open())} - modelled - set(stand_ins))
         if missing:
@@ -220,5 +225,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Collision check between board STEP and enclosure parts.")
     parser.add_argument("board")
     parser.add_argument("--enclosure-dir", type=Path, default=None, help="directory holding enclosure/, plugs.step, stand-ins.step (default: build/<board>)")
+    parser.add_argument("--placement", type=Path, default=None, help="placement file whose parts must be in the board STEP or a stand-in (default: the board's own from `make fab`)")
     args = parser.parse_args()
-    sys.exit(main(args.board, args.enclosure_dir))
+    sys.exit(main(args.board, args.enclosure_dir, args.placement))

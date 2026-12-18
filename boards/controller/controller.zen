@@ -307,7 +307,7 @@ for name, spare, ac in (("JP1", SPARE_1, AC_A), ("JP2", SPARE_2, AC_B)):
     )
 
 schottky("D3", V12, V12_D3)
-fuse("F3", V12_D3, BUS_12V, FP + "Fuse_1812_4532Metric.kicad_mod", "mSMD020-60V", "TECHFUSE", "0.2A 60V")
+fuse("F3", V12_D3, BUS_12V, LCSC + "Fuse_1812_4532Metric.kicad_mod", "mSMD020-60V", "TECHFUSE", "0.2A 60V")
 # Unidirectional: also clamps a negative surge, at its forward voltage.
 Component(
     name="D5",
@@ -341,7 +341,7 @@ Component(
     name="U4",
     prefix="U",
     symbol=Symbol(SYM + "THVD2410DRB.kicad_sym"),
-    footprint=File(FP + "VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm.kicad_mod"),
+    footprint=File(LCSC + "VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm.kicad_mod"),
     pins={"RO": RXD, "~{RE}": DIR, "DE": DIR, "DI": TXD, "GND": GND, "A": BUS_A, "B": BUS_B, "VCC": V33},
     part=Part(mpn="THVD2410DRBR", manufacturer="Texas Instruments"),
 )
@@ -394,7 +394,7 @@ for name, net in (("SW1", EN), ("SW2", BOOT)):
         name=name,
         prefix="SW",
         symbol=Symbol(SYM + "SW_Push.kicad_sym"),
-        footprint=File(FP + "SW_Push_1P1T_XKB_TS-1187A.kicad_mod"),
+        footprint=File(LCSC + "SW_Push_1P1T_XKB_TS-1187A.kicad_mod"),
         pins={"1": net, "2": GND},
         part=Part(mpn="TS-1187A-B-A-B", manufacturer="XKB Connection"),
         properties={"value": "Reset" if name == "SW1" else "Boot"},
@@ -406,7 +406,7 @@ Component(
     name="J3",
     prefix="J",
     symbol=Symbol(SYM + "USB_C_Receptacle_USB2.0_16P.kicad_sym"),
-    footprint=File(FP + "USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod"),
+    footprint=File(LCSC + "USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod"),
     pins={
         "VBUS": VBUS,
         "GND": GND,

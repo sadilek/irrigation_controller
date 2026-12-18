@@ -16,7 +16,8 @@ Two kinds of content are not covered by the table:
 
 - **Fetched LCSC/EasyEDA parts** (`lib/lcsc/`, and the copies of these footprints and their
   embedded 3D models inside `boards/*/eda/`) are not licensed under any of the licenses above.
-  See point 1 below.
+  Four footprints in `lib/lcsc/` are KiCad's with an EasyEDA model; for them only the model is
+  meant. See point 1 below.
 - **KiCad library files** copied into `lib/kicad/` stay under KiCad's library license,
   [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with its exception for designs.
   See point 2 below.
@@ -39,7 +40,7 @@ Before publishing, five points were listed as open. Each was checked on 2026-12-
 public state (`main` at `d4fa479`, 67 commits, one branch).
 
 1. **Fetched LCSC/EasyEDA parts: accepted, marked as not openly licensed.** `lib/lcsc/` holds
-   one symbol library and ten footprints with embedded STEP models, converted from EasyEDA's
+   one symbol library and ten footprints with embedded STEP models (on 2026-12-17), converted from EasyEDA's
    library with `scripts/fetch-lcsc.sh`. Nine of them are on a board, so the generated board
    files in `boards/*/eda/` carry copies of these footprints and their models as well. EasyEDA's
    terms (easyeda.com/page/legal, version of 2026-09-21, section VII "Copyright and Intellectual
@@ -51,6 +52,14 @@ public state (`main` at `d4fa479`, 67 commits, one branch).
    objects. Removing them later does not take them out of the history or out of existing
    clones; redrawing them from datasheets and KiCad's library would be the way to a repository
    that is open throughout.
+   Since 2026-12-18 `lib/lcsc/` also holds the controller's two AC fuses, fetched the same way,
+   and copies of four KiCad footprints (USB socket, button, 1812 fuse, VSON-8) with EasyEDA's 3D
+   models embedded, because KiCad 10.0.1 ships no model for them
+   ([`lib/README.md`](../lib/README.md)). Those four stay KiCad's footprints under point 2; only
+   their models fall under this point. That is sixteen footprints in all. EasyEDA's terms grant no
+   right to publish these models either. They are kept on the terms of the decision above, put
+   to the owner with the controller's layout; without them the four parts are missing from
+   renders and the collision check again.
 2. **KiCad library content: nothing to do.** Copies inside the generated files (`boards/*/eda/`)
    fall under KiCad's exception that designs using the libraries are not bound by CC-BY-SA. The
    copies in `lib/kicad/` are library files themselves and stay under CC-BY-SA 4.0, linked above.

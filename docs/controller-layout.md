@@ -164,7 +164,7 @@ Codex (`codex exec`, read-only) compared both boards on 2026-12-17 and recommend
 | Two more vias in the supply of U4 in front of C16; the way from C16 to pin 8 is uninterrupted on the top layer | Accepted |
 | BUS_A runs 4.9 mm more on the top layer, at the same total length | Accepted, 9600 baud |
 | LED via closer to the USB pair, 0.28 mm | Accepted, the rule is 0.2 mm |
-| Two parallel +3V3 tracks beside the module (x = 9.20 and 9.75 mm, y = 10.5 to 13.6 mm) are 0.15 mm apart, at the bend above 0.06 mm. JLCPCB asks for 0.25 mm on the same net | Right, and older than this change. Harmless if the gap closes, since both are +3V3. In [Open points](#open-points) |
+| Two parallel +3V3 tracks beside the module (x = 9.20 and 9.75 mm, y = 10.5 to 13.6 mm) are 0.15 mm apart, at the bend above 0.06 mm. JLCPCB asks for 0.25 mm on the same net | Right, and older than this change. Both tracks were +3V3. Removed on 2026-12-18 ([F1 and F2](#f1-and-f2-rated-for-ac)) |
 
 Deleting the board and running `make all BOARD=controller` twice gave the same board both times: pads, tracks, vias
 and the area of every zone. The valve node, whose boards are ordered, was checked the same way: the current router
@@ -178,16 +178,33 @@ RXEF075 (resettable, 72 V AC, through-hole), after the owner signed the change o
 | | Before | Now |
 |---|---|---|
 | F1 | BSMD2920, 2920 package, at (81.4, 43), turned by 90° | 0443001.DR at the same place. Its pads reach 6.3 mm from the centre instead of 4.35 mm; the track to D1 starts 1.3 mm higher |
-| F2 | BSMD2920 at (78, 51) | RXEF075 at (78, 51.5), 0.5 mm lower, so that its body keeps clear of F1's pad. Its pads are 5.0 mm apart and 1.2 mm across the body; the one towards the relay sits 0.9 mm further right than before, and the track's two vias moved with it |
-| Track from F2 to F1 (AC_IN_A) | Straight up | Up, then 45° to F1's pad, 0.9 mm to the right |
-| Everything else | | the same: compared through pcbnew, 9 track segments are gone and 10 new, all on AC_IN_A, AC_F1 and AC_F2, and 2 vias moved. The logic side, every other 24 VAC track and the zone outlines are unchanged |
+| F2 | BSMD2920 at (78, 51), between F1 and the terminal block | RXEF075 at (76.5, 42), turned by 270°, left of F1 and 8 mm above the terminal block. Its pads are 5.0 mm apart and 1.2 mm across the body: AC_IN_A at (77.1, 39.5), AC_F2 at (75.9, 44.5) |
+| Track to F2 (AC_IN_A) | From the terminal block straight up to F2, on to F1 | From the terminal block straight up to F1, then from F1's lower pad 1.2 mm wide up between F1 and F2 (x = 78.7) to F2's upper pad |
+| Track from F2 to the relay (AC_F2) | From F2 on the top layer to two vias, then on the bottom layer | On the bottom layer directly from F2's through-hole pad, along y = 42.5, between the relay's two pairs of contacts; the two vias are gone |
+| +3V3 beside the module | Two tracks, 0.5 and 0.3 mm wide, 0.06 to 0.15 mm apart, and a third from the via at (16.3, 15.0) on the bottom layer ([found](#routed-anew-with-the-current-router)) | One track, 0.5 mm wide |
+| +3V3 below the module | From the via at (16.3, 15.0) on the bottom layer to (18.1, 19.4), then on the top layer to R3 and C14 | On the top layer from R3 at (17.0, 22.1) to C14 at (21.8, 27.5): the router joins R3 to the hand-drawn supply track now, since the extra track is gone. The top ground zone fills about 3.5 mm² differently around it |
+| Everything else | | the same: compared through pcbnew with the board before F1 and F2 were replaced (`main`), 28 track segments are gone and 21 new, on AC_IN_A, AC_F1, AC_F2 and +3V3, and the 2 vias of AC_F2 are gone; AC_F1 changed only with the first layout of the new F1. Every other track, logic or 24 VAC, and the zone outlines are unchanged |
+
+**Why F2 moved.** In the first layout of the RXEF075 (2026-12-18) it stood 2.8 mm from the terminal block, between F1
+and the block. It is the only part on the board that bends easily, and the block's push buttons take a firm press
+(owner, 2026-12-18). It now stands 8 mm above the block, beside F1.
+
+**Why +3V3 changed.** The grid router counts a track as the net's copper only where the track passes the nodes of its
+0.1 mm grid. The track drawn by hand from the module's pin 3 to C_MOD ran straight to the capacitor's centre, at
+y = 8.625 mm, so it touched no grid node between x = 7.0 and C_MOD. The router saw C_MOD as unconnected and joined it
+again, from the via at (16.3, 15.0), beside the track that was there. The track now runs along y = 8.6 to C_MOD's grid
+node and only then into its centre; the router finds C_MOD joined and draws nothing extra.
 
 **Height and heat.** F2 stands 15.5 mm high in its 3D model (15.2 mm in the datasheet, RXEF series p. 5), below
 the relay's 15.8 mm; 2.5 mm are left to the lid. Tripped, it turns typically 0.92 W into heat (p. 2). It stays tripped only
 while the relay is closed: U5 reports the missing voltage and the relay opens within about 3 s
 ([specification](controller-spec.md#faults-on-the-24-vac-side)), and if the module hangs, its watchdog restart opens the
-relay. Around it: F1's body 2 mm away, the terminal block 2.8 mm, D1 6 mm, the nearest reservoir capacitor more
-than 15 mm. F1 carries 0.16 A typically and turns 5 mW into heat.
+relay. Around it, body to body in the board STEP (courtyards in brackets): F1 2.0 mm (1.1), the reservoir capacitor C4
+4.8 mm (4.0), the relay 6.0 mm (5.4), the terminal block 8.9 mm (8.1), D1 9.3 mm (8.3). C4 is the nearest part that heat
+harms. A few seconds of 0.92 W do not warm it by much; the bring-up test reads the temperature of F2 and C4 after the
+short ([tests](controller-schematic.md#tests-at-the-bring-up)). Only if the relay's contacts weld while the 24 VAC
+pair stays shorted does F2 stay tripped for longer, until someone switches the transformer off; how warm C4 gets then
+is not known from the drawings. That takes two faults at once and is accepted. F1 carries 0.16 A typically and turns 5 mW into heat.
 
 **F2's leads.** The RXEF075 comes with leads of at least 7.6 mm below the kink its body sits on (p. 5). As fetched, its 3D model ended
 6.2 mm below the board, and the collision check found the leads in the floor of the box, which allows 4 mm. JLCPCB cuts
@@ -201,7 +218,7 @@ same centre. Both are symmetric about their centre, so a turn by 180° looks the
 
 **Review.** Codex measured both boards, the placement file and the board STEP on 2026-12-18. It confirmed pads, nets,
 the changed tracks and vias, that nothing else changed, the turns, F2's 15.5 mm above and 2.5 mm below the board, the
-distances above, the cost and the order's remark. What it found:
+distances at F2's first place, the cost and the order's remark. What it found:
 
 | Finding | Result |
 |---|---|
@@ -213,6 +230,22 @@ distances above, the cost and the order's remark. What it found:
 | F1's pads and F2's moved pad were described wrongly | Right, corrected |
 | Figure 5 gives the lead offset as H, 1.17 mm | Not adopted as a fact: in its first review Codex read H as the body's thickness. The drawing puts the leads at the faces of the body, which supports about 1.17 mm |
 | J3's four shield tabs are through-hole joints too | Not changed: J3 is placed and soldered with the surface-mount parts, not charged per through-hole joint |
+
+A third round the same day measured F2's new place, the +3V3 track and the four new 3D models (Codex, read-only). It
+confirmed F2's distances (the numbers above are its STEP measurements), 2.47 mm from F2 to the lid, about 17 mm from
+F2 to where a finger presses the terminal block's buttons, the clearances of AC_IN_A, AC_F1 and AC_F2 (0.87 mm at the
+least, against 0.6 mm), that the duplicate +3V3 track is gone, F2's placement to 0.001 mm, the four models on their
+pads, their LCSC numbers, and that the self-test of the collision check still fails when it should.
+
+| Finding | Result |
+|---|---|
+| JLCPCB would place J3 1.4 mm off: its footprint's origin differs from KiCad's | Right, and older than this change. Corrected in the placement file ([fabrication data](#fabrication-data)) |
+| The new USB model reached 0.1 mm into the board | Right. Raised by 0.12 mm ([`lib/README.md`](../lib/README.md)) |
+| A tripped F2 heats C4 for longer if the relay's contacts weld | Right. Accepted as two faults at once; the bring-up reads the temperatures ([above](#f1-and-f2-rated-for-ac)) |
+| `tools/collide.py --placement` with a missing file skipped the check without a word | Right. It fails now |
+| The copper also changed below the module (+3V3 to R3), and the comparison's baseline was not named | Right. Both are in the table above |
+| F1 body to body 2.0 mm, not 1.7; USB socket 0.49 mm over the edge in the drawing, 0.45 mm in the model; tenses in the review tables; stand-in message of the collision check; license inventory | Right, corrected |
+| EasyEDA's terms grant no right to publish its models | Right. Kept on the terms the owner set for the fetched parts ([`license.md`](license.md)) |
 
 ## Silkscreen
 
@@ -229,7 +262,7 @@ polarised part shows its orientation ([list](#ordering), step 4).
 | Board STEP, plugs and cables against the box | no overlap ([enclosure](controller-enclosure.md#checks)) |
 | Height: 15.8 mm above the board, 2.5 mm below | limits 18 and 4 mm. F2 15.5 mm, its leads 2.5 mm if cut as asked |
 | Every populated part has an LCSC number (`make fab`) | 41 BOM lines, 75 placements |
-| JLCPCB's own footprints laid onto ours, pad by pad, for 23 parts | four needed a turn, see [below](#fabrication-data) |
+| JLCPCB's own footprints laid onto ours, pad by pad, for 23 parts | four needed a turn and J3 a shift of 1.4 mm, see [below](#fabrication-data) |
 | Stock at JLCPCB, 2026-12-17; F1 and F2 on 2026-12-18 | all in stock. Fewest: the converter module U1 with 294, F1 with 1,611, the capacitors C1 to C4 with 1,956 |
 
 ## What the review changed
@@ -248,7 +281,7 @@ board and found no defect that stands against the order; what it left open is in
 | 6 | The filter capacitor of the bus voltage was 60 mm from the analogue input | Right. Moved to the input. The divider stays at the bus |
 | 7 | Spare wires 0.5 mm wide, with a neck of 0.2 mm | Right for the pair: 0.8 mm throughout. The branch to the drain resistors stays 0.5 mm; it carries microamperes |
 | 8 | No pin 1 mark on J1, J2, J3; those of U1 and K1 lie under the part | Right. Dots beside all five |
-| 9 | Seven parts have no 3D model and were missing in the collision check | Right. They are blocks now, `make collide` fails if a part is in neither, and the tipping lid is checked against the populated board |
+| 9 | Seven parts had no 3D model and were missing in the collision check | Right. They became blocks, `make collide` fails if a part is in neither, and the tipping lid is checked against the populated board. Since 2026-12-18 every part has a model ([enclosure](controller-enclosure.md#checks)) |
 | 10 | Capacitors 0.2 mm apart and 0.2 mm from the board edge | Right. 0.5 mm apart, 1.1 mm from the edge |
 | 11 | Slots of the USB socket 0.6 mm wide, in JLCPCB's library 0.8 mm | Not changed. The maker's drawing has 0.60 mm. It also has the board edge closer to the pegs, so the socket moved |
 | 12 | Long ways at the transceiver's capacitor, long surge returns | The capacitor is on the pin directly, with two ground vias. The returns stay, 11 mm from D6 to the jack's ground contact: the surge test shows whether that is enough |
@@ -285,7 +318,10 @@ board and found no defect that stands against the order; what it left open is in
 fetched from EasyEDA and laid onto ours pad by pad, the method that the valve node's order proved
 ([`valve-node-layout.md`](valve-node-layout.md), "Check before the order"). Corrections in
 `lib/jlcpcb-parts.csv`: AO3400A 180°, TPS62933 180°, USBLC6-2SC6 270°, relay HF115F 90°; the PSM712 and
-the optocoupler had theirs from the valve node.
+the optocoupler had theirs from the valve node. The USB socket J3 needs a shift: JLCPCB's footprint has its origin
+1.4 mm further towards the board edge than KiCad's, measured on the two pegs and four shell tabs (1.39 to 1.42 mm).
+Until 2026-12-18 the placement file had no correction for it, and JLCPCB would have set the socket 1.4 mm off its
+holes (found by Codex). It now gives J3 at y = −65.41 instead of −66.81.
 
 ### Ordering
 
@@ -312,7 +348,7 @@ At jlcpcb.com, by the owner:
    | D3, D4, D7, D8, D5 | Band at the bar of the silkscreen |
    | D6 | Single pin up |
    | D9 to D11 LEDs | Cathode at the bar. JLCPCB's magenta dot marks the anode |
-   | J1, J2, J3 | Openings down, at the board edge; each has a dot on the side of contact 1 |
+   | J1, J2, J3 | Openings down, at the board edge; each has a dot on the side of contact 1. J3's two pegs in their holes |
 
    A part that shows turned is rotated in the preview; the correction goes into
    `lib/jlcpcb-parts.csv` afterwards. D1, D2 and the fuses have no polarity.
@@ -350,7 +386,7 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 ## What does not hold up yet
 
 1. **No board of this design exists.** Footprints, rectifier polarity and converter are checked on paper.
-2. **The corrections of four turns are calculated**, not seen. The preview is the check.
+2. **The corrections of four turns and J3's shift are calculated**, not seen. The preview is the check.
 3. **F2's lead pattern across the body (1.2 mm) is JLCPCB's.** The maker names no such dimension; its drawing suggests
    about 1.17 mm. Whether its leads are cut to 2.5 mm is asked in the order, not confirmed: step 7 of the order checks it.
 4. **Stock of U1 is thin.** With fewer than the boards need, the order waits; a second source has another
@@ -368,7 +404,6 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 | Point | Needed for | Who, when |
 |---|---|---|
 | Sign-off of layout, box and fabrication data with the replaced F1 and F2 | Order | Owner |
-| Two +3V3 tracks beside the module 0.06 to 0.15 mm apart ([found](#routed-anew-with-the-current-router)): join or separate them | Tidiness, not function | Not done with F1 and F2: it changes what the grid router draws on the logic side, which then has to be compared and reviewed again. Before a next revision |
 | Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
 | How many boards to assemble | Order | Owner |
 | Turns in JLCPCB's preview | Order | Owner, while ordering |

@@ -358,7 +358,12 @@ on the committed files of the valve node and the controller; after changing a la
 - **Never put an open via into a pad that gets solder paste.** It draws the solder away. Put the vias beside the
   thermal pad and join them with short wide copper.
 - **A part without a 3D model is missing in the collision check without a word.** `tools/collide.py` names such
-  parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`).
+  parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`). KiCad 10.0.1 refers to models it does
+  not ship (USB-C socket, a button, 1812 fuse, VSON-8): the owner saw the gaps in the renders (2026-12-18). Copies of
+  those footprints in `lib/lcsc/` carry JLCPCB's models ([`lib/README.md`](lib/README.md)).
+- **The grid router sees hand-drawn copper only where it passes the nodes of its 0.1 mm grid.** A track from a pin
+  to a pad centre off the grid (y = 8.625) looked unconnected, and `tools/gridroute.py` drew a second 3.3 V track
+  beside it (2026-12-18). End hand-drawn tracks on the grid and add a short stub to an off-grid centre.
 - **A clamp behind a fuse does not protect the fuse.** Once F1 of the controller has tripped, its TVS diode is cut
   off from the source, and nothing limits the surge across the fuse; between two clamped ends the levels
   add up (2026-12-17). Work out the voltage across the open or tripped fuse for a surge from either side, and take

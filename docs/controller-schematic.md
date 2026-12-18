@@ -251,6 +251,7 @@ if anything smokes, smells or a short has not ended after 10 s (24 VAC) or 100 s
 |---|---|---|
 | A shorted 12 V pair must not blow F1 | Short the 12 V wire (green/white, contact 3) against ground (contact 6), once at the controller's jack and once at the far end of the cable. Hold each short for 100 s; measure the RMS current in the 24 VAC input wire with a clamp meter meanwhile | F1 is whole, and the 12 V come back after the short is removed (if not by themselves, after the transformer was off for some minutes). Whether F3 trips or the converter keeps retrying, both are allowed ([specification](controller-spec.md#12-v-bus-output)). The input current stays below 0.7 A apart from moments; more than that for seconds is a reason to look again at F1's rating |
 | F2 trips on a short of the 24 VAC pair and resets | Open a valve, so that the relay is closed. Short the 24 VAC pair (contacts 1 and 2) near the controller, then at the far end of the cable. Record the current in the fused wire with a clamp probe on an oscilloscope | Near: the current falls from amperes to some tens of milliamperes while the relay is still closed: that is F2 tripping, not the relay or a collapsing supply. Typically within about 0.1 to 0.4 s at 14 to 8 A; the datasheet guarantees only 6.3 s at 3.75 A (RXEF series, p. 2). Then the relay opens within about 3 s. Far: the cable limits the current; F2 may not trip, and the monitors report the short. After the short is removed and a minute has passed, a valve opens again |
+| F2's heat at C4 | Right after the near short, read the surface temperature of F2 and of the reservoir capacitor C4 beside it with an infrared or contact thermometer | C4 is no more than a few kelvin warmer than the other three capacitors. F2's temperature is recorded. A tripped F2 for longer needs two faults at once, welded relay contacts and a lasting short, and is accepted (C1 to C4 are rated up to 105 °C, Lelon VZH series, p. 1) |
 | Relay and jack survive the pulse | After the near shorts: transformer off, reservoir discharged (test pads R+ and R−). With the relay off, measure across each normally open contact, K1 pins 11–14 and 21–24, with a multimeter; then switch a valve on and off a few times; look at the jack's contacts 1 and 2 and the plug | Both contacts open with the relay off: U5 cannot see one welded pole while the other opens. The relay switches every time. No marks of burning on the contacts |
 
 What it changes:
@@ -267,7 +268,8 @@ What it changes:
   Here it carries 0.16 A typically and 0.6 A at most, 5 and 65 mW with 0.18 Ω, so the tracks of the AC class are
   enough.
 - **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
-  check confirmed it with the new parts on 2026-12-18, with F2's leads cut to 2.5 mm below the board. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
+  check confirmed it with the new parts on 2026-12-18, with F2's leads cut to 2.5 mm below the board. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors. After the owner's review of the
+  layout F2 moved away from the terminal block's push buttons, to 4.8 mm from C4 ([layout](controller-layout.md#f1-and-f2-rated-for-ac)).
 - **Cost:** $1.02 more parts per board, one more extended type ($3.07), two more through-hole joints: about
   $5 for two assembled boards, $8 for five.
 

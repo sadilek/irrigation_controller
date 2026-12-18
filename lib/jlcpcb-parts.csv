@@ -48,7 +48,7 @@ SS14,MDD,C2480,basic,smt,0,,Schottky diode 40 V 1 A SMA
 0443001.DR,Littelfuse,C95352,extended,smt,0,,fuse 1 A slow-blow 250 V AC 10.1 x 3.1 mm
 RXEF075,Littelfuse,C469015,extended,tht,0,,resettable fuse 0.75 A 72 V AC/DC radial 5.1 mm; 15.2 mm high
 KF142R-5.08-2P,Cixi Kefa Elec,C475144,extended,tht,0,,2-pole spring terminal 5.08 mm with push buttons; wire parallel to the board
-TYPE-C-31-M-12,Korean Hroparts Elec,C165948,extended,smt,0,,USB-C socket 16 contacts USB 2.0; four through-hole tabs on the shell
+TYPE-C-31-M-12,Korean Hroparts Elec,C165948,extended,smt,0,0 -1.4,USB-C socket 16 contacts USB 2.0; four through-hole tabs on the shell
 TS-1187A-B-A-B,XKB Connection,C318884,basic,smt,0,,push button 5.1 x 5.1 mm
 AO3400A,Alpha & Omega Semicon,C20917,basic,smt,180,,N-channel MOSFET 30 V 5.7 A SOT-23
 FXL0630-4R7-M,cjiang,C167220,extended,smt,0,,inductor 4.7 uH 7.5 A saturation 7.0 x 6.6 mm

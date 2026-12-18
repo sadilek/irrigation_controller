@@ -6763,7 +6763,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:Fuse_1812_4532Metric"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:Fuse_1812_4532Metric"
 			(at 303.53 97.79 0)
 			(hide yes)
 			(show_name no)
@@ -8035,7 +8035,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
 			(at 292.1 195.58 0)
 			(hide yes)
 			(show_name no)
@@ -8886,7 +8886,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:SW_Push_1P1T_XKB_TS-1187A"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:SW_Push_1P1T_XKB_TS-1187A"
 			(at 162.56 232.41 0)
 			(hide yes)
 			(show_name no)
@@ -10406,7 +10406,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm"
 			(at 58.42 198.12 0)
 			(hide yes)
 			(show_name no)
@@ -13355,7 +13355,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:SW_Push_1P1T_XKB_TS-1187A"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:SW_Push_1P1T_XKB_TS-1187A"
 			(at 162.56 218.44 0)
 			(hide yes)
 			(show_name no)

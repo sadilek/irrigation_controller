@@ -38,8 +38,9 @@ def run_cmd(cmd, cwd=REPO):
 
 
 def ensure_fab(boards):
-    """Ensure build/<board>/fab/<board>.step exists for collision selftests."""
-    missing = [b for b in boards if not (REPO / "build" / b / "fab" / f"{b}.step").exists()]
+    """Ensure build/<board>/fab/<board>.step and the placement file exist for collision selftests."""
+    fab = lambda b: REPO / "build" / b / "fab"
+    missing = [b for b in boards if not ((fab(b) / f"{b}.step").exists() and (fab(b) / f"{b}-cpl-jlcpcb.csv").exists())]
     if not missing:
         return
     with ThreadPoolExecutor(max_workers=len(missing)) as ex:
@@ -111,7 +112,12 @@ def test_controller_missing_standin():
             if rc != 0:
                 return False, f"selftest: controller stand-in setup failed:\n{out}"
         (tmp / "stand-ins.json").write_text('["J3"]\n')
-        rc, out = run_cmd(["uv", "run", "python", "tools/collide.py", "controller", "--enclosure-dir", str(tmp)])
+        # Every populated part of the controller has a 3D model, so a part without one is added to a copy of
+        # the placement file: a designator that is neither in the board STEP nor a stand-in.
+        placement = existing / "fab" / "controller-cpl-jlcpcb.csv"
+        rows = placement.read_text().splitlines()
+        (tmp / "placement.csv").write_text("\n".join(rows + [",".join(["X99"] + rows[1].split(",")[1:])]) + "\n")
+        rc, out = run_cmd(["uv", "run", "python", "tools/collide.py", "controller", "--enclosure-dir", str(tmp), "--placement", str(tmp / "placement.csv")])
         if rc == 0 or "populated parts without a 3D model, not checked" not in out:
             return False, f"selftest: populated part missing in the collision check NOT detected\n{out}"
         return True, "selftest: populated part missing in the collision check detected as expected"

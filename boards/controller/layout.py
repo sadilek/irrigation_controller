@@ -123,7 +123,7 @@ put("R_DRAIN_4", X_GAP - 2.35, 48.4, 180)
 put("R_DRAIN_3", X_GAP + 2.35, 48.4, 180)
 
 # --- Placement: 24 VAC side ---------------------------------------------------------------------
-put("F2", 78, 51.5, 180)  # both fuses at the terminal block; F2 stands 15.2 mm high
+put("F2", 76.5, 42.0, 270)  # 15.2 mm high and bendable: away from the terminal block, whose buttons take force
 put("F1", 81.4, 43, 90)
 put("D1", 88.9, 42.8, 270)
 put("BR1", 93.2, 35.7, 270)
@@ -214,7 +214,7 @@ for i, (line, size) in enumerate((("< BUS JACK", 1.0), ("24VAC INSIDE!", 0.8), (
     L.text(line, 66.2, 62.5 + 1.8 * i, size, align="left")
 L.text("24VAC IN, MAX 30V", 88.5, 54.4, 0.8)
 L.text("F1 1A", 81.4, 35.5, 0.8)
-L.text("F2 0.75A", 69.3, 51.0, 0.8)
+L.text("F2 0.75A", 75.0, 49.2, 0.8)
 L.text("F3 0.2A", 33.0, 68.6, 0.8)
 L.text("SPARE", 56.0, 50.6, 0.8)
 for label, name, dx, dy in (("3V3", "TP_3V3", 0, -1.6), ("GND", "TP_GND", 0, -1.6), ("12V", "TP_12V", 0, -1.6), ("A", "TP_A", -1.7, 0), ("B", "TP_B", 1.7, 0),
@@ -270,7 +270,9 @@ j1a, j1b = (81.96, 57.60), (87.04, 57.60)
 for net, (x, y) in (("AC_IN_A", j1a), ("AC_IN_B", j1b)):
     L.track(net, F, [(x, y), (x, y + PIN_ROWS)], 1.5)
 f2_in, f2_out, f1_in, f1_out = pad("F2", 1), pad("F2", 2), pad("F1", 1), pad("F1", 2)
-L.track("AC_IN_A", F, [j1a, (f2_in[0], j1a[1] - 0.57), f2_in, (f2_in[0], f1_in[1] + abs(f1_in[0] - f2_in[0])), f1_in], 1.5)
+L.track("AC_IN_A", F, [j1a, (f1_in[0], j1a[1] - (j1a[0] - f1_in[0])), f1_in], 1.5)
+X_F2_FEED = 78.7  # between F2 and F1, clear of F1's other pad
+L.track("AC_IN_A", F, [f1_in, (X_F2_FEED, f1_in[1]), (X_F2_FEED, f2_in[1] + X_F2_FEED - f2_in[0]), f2_in], 1.2)
 d1_a, d1_b = pad("D1", 1), pad("D1", 2)
 br_a, br_b = pad("BR1", 3), pad("BR1", 4)
 L.track("AC_F1", F, [f1_out, (d1_a[0] - abs(d1_a[1] - f1_out[1]), f1_out[1]), d1_a], 1.2)
@@ -295,13 +297,9 @@ L.track("RES_N", F, [pad("C_RES", 2), pad("U1", 1)], 0.8)
 com_a, com_b, no_a, no_b = pad("K1", 11), pad("K1", 21), pad("K1", 14), pad("K1", 24)
 d2_a, d2_b = pad("D2", 1), pad("D2", 2)
 pin = {n: pad("J2", n) for n in range(1, 9)}  # 1 AC_A, 2 AC_B, 3 +12 V, 4 spare 1, 5 spare 2, 6 GND, 7 B, 8 A
-# Wire a from F2 to the relay: bottom layer, between the two pairs of contacts.
-L.track("AC_F2", F, [f2_out, (f2_out[0], 45.9)], 1.2)
-L.via("AC_F2", f2_out[0], 47.0, 0.8, 0.4)
-L.via("AC_F2", f2_out[0], 45.9, 0.8, 0.4)
-L.track("AC_F2", B, [(f2_out[0], 47.0), (f2_out[0], 45.9)], 1.0)
+# Wire a from F2 to the relay: bottom layer, from F2's through-hole pad, between the two pairs of contacts.
 x_mid = (com_b[0] + no_b[0]) / 2
-L.track("AC_F2", B, [(f2_out[0], 45.9), (f2_out[0] - 3.4, 42.5), (x_mid + 1.5, 42.5), (x_mid, 41.0), (x_mid, com_a[1] + (x_mid - com_a[0])), com_a], 1.0)
+L.track("AC_F2", B, [f2_out, (f2_out[0] - (f2_out[1] - 42.5), 42.5), (x_mid + 1.5, 42.5), (x_mid, 41.0), (x_mid, com_a[1] + (x_mid - com_a[0])), com_a], 1.0)
 # Wire b from the terminal block: bottom layer.
 L.track("AC_IN_B", B, [j1b, (j1b[0], 56.0), (j1b[0] - 1.4, 54.6), (com_b[0] + 1.5, 54.6), (com_b[0], 53.1), com_b], 1.0)
 # Behind the relay: both wires pass the TVS on their way to the jack.
@@ -500,7 +498,12 @@ L.via("+3V3", x_33, 19.4, 0.8, 0.4)
 L.track("+3V3", B, [(x_33, 19.4), (x_33, 16.8), (16.3, 15.0)], 0.6)
 L.via("+3V3", 16.3, 15.0)
 vdd, c_mod = pad("U3", 3), pad("C_MOD", 1)
-L.track("+3V3", F, [(16.3, 15.0), (10.35, 15.0), (9.75, 14.4), (9.75, 10.4), (9.75 - (10.4 - vdd[1]), vdd[1]), vdd, c_mod], 0.5)
+# On the router's 0.1 mm grid up to C_MOD's grid node, and only then to its centre (y 8.625): the router
+# counts a track as the net's copper only where it passes grid nodes. When the track ran straight from
+# the module's pin to that centre, C_MOD looked unconnected, and the router drew a second 3.3 V track
+# from the via at (16.3, 15.0) beside this one.
+L.track("+3V3", F, [(16.3, 15.0), (10.4, 15.0), (9.8, 14.4), (9.8, 10.4), (9.8 - (10.4 - vdd[1]), vdd[1]), vdd,
+                    (c_mod[0], vdd[1]), c_mod], 0.5)
 # The two boot pins and their pull-ups, below the module's last two pins.
 boot_r, boot_33, io8_r, io8_33 = pad("R_BOOT", 2), pad("R_BOOT", 1), pad("R_IO8", 2), pad("R_IO8", 1)
 L.track("+3V3", F, [io8_33, boot_33, (l_out_x, boot_33[1])], 0.3)
