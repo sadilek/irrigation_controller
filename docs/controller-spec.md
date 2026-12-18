@@ -783,7 +783,6 @@ time. Its findings were checked one by one; this table has both rounds.
 | Efficiency of the converters, the Wi-Fi module's average current, temperature in the closed box | Power budget | Bring-up |
 | Signal at both ends of the unterminated cable | RS485 | Bring-up, with an oscilloscope |
 | Time until the watchdog restarts a hung module with the real firmware | Relay | Bring-up |
-| What a running valve does when Wi-Fi fails | Configuration | Configured on 2026-12-18: it closes after 15 min without Home Assistant; the owner confirms ([`controller-firmware.md`](controller-firmware.md#open-points)) |
 | JLCPCB class and stock of every part | Order | Before the order |
 
 ## Sources

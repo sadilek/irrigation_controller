@@ -83,7 +83,7 @@ The rules are the specification's; the numbers are in `Settings` in `supervisor.
 | Another valve asked for | The open one is closed and confirmed; the relay stays closed, 0.5 s later (the node's monitor needs a full window after closing) the check round runs again, then the next one opens. Refused, with the open one closed, if a node fell silent less than 70 s ago |
 | Closing | The relay opens 1 s after the node confirmed, or once three attempts failed |
 | Run-time limit | 100 min, then the valve closes, whatever Home Assistant says. Home Assistant's longest setting is 90 min; the nodes' own limit of 120 min stays behind it |
-| Home Assistant away | A running valve closes after 15 min without Home Assistant ([open point](#open-points)). "Home Assistant" is any API client that subscribes to states; a second one, such as another Home Assistant or a monitoring tool, keeps the valve running to the 100 min limit. A log viewer does not count |
+| Home Assistant away | A running valve closes after 15 min without Home Assistant (owner's decision, 2026-12-18; the alternative was to run on to the 100 min limit). "Home Assistant" is any API client that subscribes to states; a second one, such as another Home Assistant or a monitoring tool, keeps the valve running to the 100 min limit. A log viewer does not count |
 | Making safe | After a fault, an unconfirmed command, a loss of 24 VAC or 12 V, a restart and before a firmware update: relay open, the request and anything waiting dropped, every answering node told to close both outputs and read back. Nothing opens again by itself. Before a firmware update the controller waits up to 2 s for the nodes to confirm, because the update stops the main loop |
 | Main loop stopped | A timer of its own opens the relay when the main loop has not run for 1 s (a call that blocks, the start of a firmware update before `on_begin`), and the supervisor makes safe when it runs again. Controller board only; the dev board has no relay |
 | Bus voltage | No reading, or none for 5 s, counts as missing (the ADC reads once a second) |
@@ -286,7 +286,6 @@ The old controller's configuration is not part of this repository; it stays as i
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| A running valve without Home Assistant: close after 15 min (configured), or run to the 100 min limit | Configuration | Owner, before the trial |
 | The ESPHome part on a chip: UART timing, entities, restore of the out-of-service switches, the wait for the nodes before an update | Trial | Dev board at the real bus |
 | The timer that opens the relay when the main loop stops | Relay | Bring-up: block the loop for 2 s on purpose and watch the relay |
 | Direction switching of the controller's transceiver (GPIO5) | Bring-up | Board |
