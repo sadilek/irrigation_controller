@@ -23,10 +23,14 @@ FWOUT := build/valve-node/firmware
 PORT ?=
 NODES ?= 1
 SPEED ?= 1
+# Controller firmware: ESPHome configurations, rules in firmware/controller/Makefile.
+CFW := firmware/controller
+CONFIG ?= controller
+DEVICE ?=
 
 SHELL := /bin/bash
 .SHELLFLAGS := -o pipefail -c
-.PHONY: help setup check apply arrange bom erc schematic layout drc render plots fab enclosure collide all verify verify-changes selftest clean firmware firmware-test firmware-sim firmware-bench firmware-upload
+.PHONY: help setup check apply arrange bom erc schematic layout drc render plots fab enclosure collide all verify verify-changes selftest clean firmware firmware-test firmware-sim firmware-bench firmware-upload controller-test controller-bench controller-firmware controller-upload
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -95,9 +99,10 @@ collide: ## Collision check: board STEP against the enclosure parts
 firmware: ## Valve node firmware for the ATtiny1616 -> build/valve-node/firmware/valve-node.hex
 	@$(MAKE) --no-print-directory -C $(FW) hex
 
-firmware-test: ## Firmware checks on the computer: unit tests, then the bus test against the simulator
+firmware-test: ## Firmware checks on the computer: node unit tests, bus test against the simulator, controller tests
 	@$(MAKE) --no-print-directory -C $(FW) test sim
 	uv run python $(FW)/bustest.py
+	@$(MAKE) --no-print-directory -C $(CFW) test
 
 firmware-sim: ## Simulated valve nodes on /tmp/valve-node-bus for mbpoll and others (NODES=1,2,3,4 SPEED=60)
 	@$(MAKE) --no-print-directory -C $(FW) sim
@@ -109,6 +114,19 @@ firmware-bench: ## Test bench in the browser: four simulated nodes, polled like 
 
 firmware-upload: ## Program fuses and firmware over UPDI (PORT=<serial device of the UPDI adapter>)
 	@$(MAKE) --no-print-directory -C $(FW) upload PORT=$(PORT)
+
+controller-test: ## Controller's valve supervisor against simulated valve nodes running the node firmware
+	@$(MAKE) --no-print-directory -C $(CFW) test
+
+controller-bench: ## Test bench in the browser: the controller's supervisor and four simulated nodes, faults to inject -> http://127.0.0.1:8486/
+	@$(MAKE) --no-print-directory -C $(CFW) bench
+	python3 $(CFW)/bench/bench.py
+
+controller-firmware: ## Compile the controller's ESPHome configurations (board and dev board) -> build/controller/firmware/esphome/
+	@$(MAKE) --no-print-directory -C $(CFW) compile
+
+controller-upload: ## Build and flash the controller (CONFIG=controller|devboard, DEVICE=<serial port or address>)
+	@$(MAKE) --no-print-directory -C $(CFW) upload CONFIG=$(CONFIG) DEVICE=$(DEVICE)
 
 all: apply erc schematic layout drc render plots fab enclosure collide ## The whole chain, source to checked outputs
 

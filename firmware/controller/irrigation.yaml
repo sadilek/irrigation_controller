@@ -1,0 +1,169 @@
+# Shared by controller.yaml (the controller board) and devboard.yaml (the trial on an ESP32 dev
+# board): network, the valve supervisor and every entity Home Assistant sees.
+# Documentation: docs/controller-firmware.md.
+#
+# Entity names. The six valves, the four offline sensors, the restart switch and the diagnostics of
+# node 1 keep the names they had on the old controller, so that Home Assistant's automations,
+# scripts and history carry on; these names are German because Home Assistant shows them that
+# way. Entities that are new have English names; Home Assistant can rename them without a change
+# here.
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [valve_supervisor]
+
+logger:
+
+api:
+  # Home Assistant away for a while (an update, a restart) is no reason to restart the controller.
+  # What happens to a running valve is set under valve_supervisor.
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+    # An update stops the main loop for its whole length: open the relay before it starts.
+    on_begin:
+      then:
+        - lambda: |-
+            id(supervisor).stop("Firmware update started: relay opened, every valve closed");
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  manual_ip:
+    static_ip: !secret controller_ip
+    gateway: !secret gateway_ip
+    subnet: !secret subnet_mask
+
+web_server:
+
+valve_supervisor:
+  id: supervisor
+  uart_id: bus
+  # The controller closes a valve after this time whatever Home Assistant does. Home Assistant's
+  # longest setting is 90 min; the nodes close by themselves after 120 min.
+  run_time_limit: 100min
+  # A valve that runs while Home Assistant is away closes after this time: Home Assistant's timer,
+  # which ends every run, is missing then.
+  close_without_home_assistant: 15min
+  fault:
+    name: Irrigation fault
+  nodes:
+    - address: 1
+      offline:
+        name: Controller 1 offline
+      errors:
+        name: Controller 1 Fehlerzaehler
+      monitor_1:
+        name: Controller 1 Ausgang 1 Monitor
+      closed_by_1:
+        name: Controller 1 Ventil 1 Schliessgrund
+      reset_cause:
+        name: Controller 1 Resetursache
+      minutes_since_reset:
+        name: Controller 1 Minuten seit Reset
+    - address: 2
+      offline:
+        name: Controller 2 offline
+      errors:
+        name: Node 2 errors
+      monitor_1:
+        name: Node 2 output 1 monitor
+      monitor_2:
+        name: Node 2 output 2 monitor
+      closed_by_1:
+        name: Node 2 valve 1 closed by
+      closed_by_2:
+        name: Node 2 valve 2 closed by
+      reset_cause:
+        name: Node 2 reset cause
+      minutes_since_reset:
+        name: Node 2 minutes since reset
+    - address: 3
+      offline:
+        name: Controller 3 offline
+      errors:
+        name: Node 3 errors
+      monitor_1:
+        name: Node 3 output 1 monitor
+      closed_by_1:
+        name: Node 3 valve 1 closed by
+      reset_cause:
+        name: Node 3 reset cause
+      minutes_since_reset:
+        name: Node 3 minutes since reset
+    - address: 4
+      offline:
+        name: Controller 4 offline
+      errors:
+        name: Node 4 errors
+      monitor_1:
+        name: Node 4 output 1 monitor
+      monitor_2:
+        name: Node 4 output 2 monitor
+      closed_by_1:
+        name: Node 4 valve 1 closed by
+      closed_by_2:
+        name: Node 4 valve 2 closed by
+      reset_cause:
+        name: Node 4 reset cause
+      minutes_since_reset:
+        name: Node 4 minutes since reset
+  # Out of service: switch it on only after making sure that the valve cannot water, because the
+  # controller no longer checks it (docs/controller-firmware.md, "Out of service").
+  valves:
+    - name: Garten Relais 1
+      node: 1
+      output: 1
+      out_of_service:
+        name: Garten Relais 1 out of service
+    - name: Garten Relais 2.1
+      node: 2
+      output: 1
+      out_of_service:
+        name: Garten Relais 2.1 out of service
+    - name: Garten Relais 2.2
+      node: 2
+      output: 2
+      out_of_service:
+        name: Garten Relais 2.2 out of service
+    - name: Garten Relais 3
+      node: 3
+      output: 1
+      out_of_service:
+        name: Garten Relais 3 out of service
+    - name: Garten Relais 4.1
+      node: 4
+      output: 1
+      out_of_service:
+        name: Garten Relais 4.1 out of service
+    - name: Garten Relais 4.2
+      node: 4
+      output: 2
+      out_of_service:
+        name: Garten Relais 4.2 out of service
+
+switch:
+  - platform: restart
+    name: Garten Bewässerung Neustart
+
+sensor:
+  - platform: uptime
+    name: Uptime
+  - platform: wifi_signal
+    name: WiFi Signal
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+    ssid:
+      name: Connected SSID
+    bssid:
+      name: Connected BSSID
+    mac_address:
+      name: Mac Wifi Address
+    scan_results:
+      name: Latest Scan Results

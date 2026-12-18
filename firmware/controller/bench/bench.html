@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller test bench</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f2, #15181a);
+    --card: light-dark(#fff, #1f2427);
+    --line: light-dark(#d5d9d2, #364046);
+    --text: light-dark(#1b2420, #e4e9e6);
+    --muted: light-dark(#5d6a64, #96a39d);
+    --water: light-dark(#0b6fb8, #56b4f2);
+    --power: light-dark(#b8860b, #f2c94c);
+    --fault: light-dark(#b3261e, #ff8a80);
+    --ok: light-dark(#2a7a3b, #7fd18f);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; display: grid; gap: 12px; }
+  h1 { font-size: 19px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0; color: var(--muted); }
+  section, article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 12px; }
+  .nodes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .bottom { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 12px; }
+  @media (max-width: 900px) { .top, .bottom { grid-template-columns: 1fr; } .nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 5px 4px; border-top: 1px solid var(--line); }
+  tr:first-child td { border-top: 0; }
+  td.name { font-weight: 600; }
+  label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--water); margin: 0; cursor: pointer; }
+  input.switch { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--line); position: relative; transition: background .15s; }
+  input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  input.switch:checked { background: var(--water); }
+  input.switch:checked::after { left: 19px; }
+  input.switch:disabled { opacity: .4; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+  select, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .lamp { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); vertical-align: -2px; }
+  .lamp.on { background: var(--power); border-color: var(--power); }
+  .lamp.water { background: var(--water); border-color: var(--water); }
+  .controller { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+  .message { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); font-weight: 600; }
+  .message.fault { border-color: var(--fault); color: var(--fault); }
+  .message.ok { color: var(--ok); }
+  article header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  article h2 { margin: 0; }
+  .silent { color: var(--fault); font-weight: 600; }
+  .answers { color: var(--ok); }
+  .output { border-top: 1px solid var(--line); padding: 7px 0 5px; display: grid; gap: 4px; }
+  .output .head { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .output .monitor { color: var(--muted); font-size: 13px; min-height: 2.6em; }
+  .output .monitor.bad { color: var(--fault); }
+  .node-actions { display: flex; gap: 12px; align-items: center; border-top: 1px solid var(--line); padding-top: 7px; }
+  .controls { display: grid; gap: 8px; align-content: start; }
+  #log { margin: 0; font: 12.5px/1.45 ui-monospace, monospace; height: 150px; overflow-y: auto; white-space: pre-wrap; color: var(--muted); }
+  #log .new { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Controller test bench</h1>
+    <p>The controller's valve supervisor, as it runs in ESPHome, with four valve nodes running their own firmware on a simulated cable. Faults can be injected below.</p>
+  </div>
+
+  <div class="top">
+    <section aria-labelledby="ha-title">
+      <h2 id="ha-title">Home Assistant</h2>
+      <table id="valves"></table>
+    </section>
+    <section aria-labelledby="controller-title">
+      <h2 id="controller-title">Controller</h2>
+      <div class="controller">
+        <span id="relay-lamp" class="lamp"></span><span id="relay">Relay open</span>
+        <span id="ac-lamp" class="lamp"></span><span id="ac">No 24 VAC on the cable</span>
+        <span></span><span id="state"></span>
+        <span></span><span id="time"></span>
+        <div id="message" class="message"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="nodes" id="nodes"></div>
+
+  <div class="bottom">
+    <section class="controls" aria-labelledby="bench-title">
+      <h2 id="bench-title">Bench</h2>
+      <label><input type="checkbox" id="transformer" checked> Transformer on (24 VAC at the controller)</label>
+      <label><input type="checkbox" id="weld"> Relay contacts welded</label>
+      <label>Speed <select id="speed"><option value="1">real time</option><option value="10">10 ×</option><option value="60">60 ×</option></select></label>
+    </section>
+    <section aria-labelledby="log-title">
+      <h2 id="log-title">What happened</h2>
+      <pre id="log" aria-live="polite"></pre>
+    </section>
+  </div>
+</main>
+
+<script>
+const MONITOR = {
+  0: 'closed, 24 VAC and solenoid there',
+  1: 'open, the triac conducts',
+  2: 'closed, no voltage across the triac',
+  3: 'open, but the triac does not conduct',
+};
+const VALVE_AT = {'1.1': 0, '2.1': 1, '2.2': 2, '3.1': 3, '4.1': 4, '4.2': 5};
+let built = false;
+
+function send(command) {
+  return fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({command})});
+}
+
+function build(state) {
+  const valves = document.getElementById('valves');
+  state.valves.forEach((v, i) => {
+    const row = valves.insertRow();
+    row.innerHTML = `<td class="name">${v.name}</td>
+      <td><input type="checkbox" class="switch" role="switch" id="valve-${i}" aria-label="${v.name}"></td>
+      <td><label><input type="checkbox" id="service-${i}"> out of service</label></td>`;
+    row.querySelector(`#valve-${i}`).addEventListener('change', e => send(`${e.target.checked ? 'open' : 'close'} ${i}`));
+    row.querySelector(`#service-${i}`).addEventListener('change', e => send(`service ${i} ${e.target.checked ? 'out' : 'in'}`));
+  });
+  const nodes = document.getElementById('nodes');
+  state.nodes.forEach(n => {
+    const article = document.createElement('article');
+    article.id = `node-${n.address}`;
+    let outputs = '';
+    for (const o of [1, 2]) {
+      const valve = VALVE_AT[`${n.address}.${o}`];
+      const name = valve === undefined ? `output ${o}: no valve` : state.valves[valve].name.replace('Garten Relais ', 'Valve ');
+      outputs += `<div class="output" id="output-${n.address}-${o}">
+        <div class="head"><span class="lamp"></span>${name}</div>
+        <div class="monitor"></div>
+        ${valve === undefined ? '' : `<select id="fault-${n.address}-${o}" aria-label="Fault at node ${n.address} output ${o}">
+          <option value="none">no fault</option><option value="short">triac shorted</option>
+          <option value="wire">wire broken</option><option value="dead">triac does not fire</option></select>`}
+      </div>`;
+    }
+    article.innerHTML = `<header><h2>Node ${n.address}</h2><span class="status"></span></header>${outputs}
+      <div class="node-actions"><label><input type="checkbox" id="mute-${n.address}"> cut off</label>
+      <button id="restart-${n.address}">restart</button></div>`;
+    nodes.append(article);
+    for (const o of [1, 2]) {
+      const select = article.querySelector(`#fault-${n.address}-${o}`);
+      if (!select) continue;
+      select.addEventListener('change', () => {
+        for (const kind of ['short', 'wire', 'dead']) send(`${kind} ${n.address} ${o} ${select.value === kind ? 'on' : 'off'}`);
+      });
+    }
+    article.querySelector(`#mute-${n.address}`).addEventListener('change', e => send(`mute ${n.address} ${e.target.checked ? 'on' : 'off'}`));
+    article.querySelector(`#restart-${n.address}`).addEventListener('click', () => send(`restart ${n.address}`));
+  });
+  document.getElementById('transformer').addEventListener('change', e => send(`transformer ${e.target.checked ? 'on' : 'off'}`));
+  document.getElementById('weld').addEventListener('change', e => send(`weld ${e.target.checked ? 'on' : 'off'}`));
+  document.getElementById('speed').addEventListener('change', e => send(`speed ${e.target.value}`));
+  built = true;
+}
+
+let lastLog = 0;
+function render({state, events}) {
+  if (!state) return;
+  if (!built) build(state);
+  state.valves.forEach((v, i) => {
+    document.getElementById(`valve-${i}`).checked = v.on;
+    document.getElementById(`valve-${i}`).disabled = !v.in_service;
+    document.getElementById(`service-${i}`).checked = !v.in_service;
+  });
+  document.getElementById('relay-lamp').className = 'lamp' + (state.relay ? ' on' : '');
+  document.getElementById('relay').textContent = state.relay ? 'Relay closed' : 'Relay open';
+  document.getElementById('ac-lamp').className = 'lamp' + (state.ac ? ' on' : '');
+  document.getElementById('ac').textContent = state.ac ? '24 VAC on the cable' : 'No 24 VAC on the cable';
+  document.getElementById('state').textContent = `State: ${state.state}`;
+  document.getElementById('time').textContent = `${state.t.toFixed(0)} s since start, ${state.requests} requests on the bus`;
+  const message = document.getElementById('message');
+  message.textContent = state.fault === 'OK' ? 'Message: none' : `Message: ${state.fault}`;
+  message.className = 'message ' + (state.fault === 'OK' ? 'ok' : 'fault');
+  for (const n of state.nodes) {
+    const article = document.getElementById(`node-${n.address}`);
+    const status = article.querySelector('.status');
+    status.textContent = n.online ? 'answers' : 'silent';
+    status.className = 'status ' + (n.online ? 'answers' : 'silent');
+    n.outputs.forEach((o, k) => {
+      const box = document.getElementById(`output-${n.address}-${k + 1}`);
+      box.querySelector('.lamp').className = 'lamp' + (o.watering ? ' water' : '');
+      const monitor = box.querySelector('.monitor');
+      const watering = o.watering ? 'Waters. ' : '';
+      monitor.textContent = `${watering}Monitor ${o.monitor}: ${MONITOR[o.monitor]}`;
+      // Without 24 VAC on the cable every closed output reads 2; that is a fault only with it.
+      const bad = state.ac && o.monitor >= 2 && VALVE_AT[`${n.address}.${k + 1}`] !== undefined;
+      monitor.className = 'monitor' + (bad ? ' bad' : '');
+    });
+    document.getElementById(`mute-${n.address}`).checked = n.mute;
+  }
+  document.getElementById('transformer').checked = state.transformer;
+  document.getElementById('weld').checked = state.welded;
+  const log = document.getElementById('log');
+  const text = events.slice().reverse().join('\n');
+  if (text !== log.dataset.text) {
+    log.dataset.text = text;
+    log.textContent = text;
+  }
+}
+
+async function poll() {
+  try {
+    render(await (await fetch('/state')).json());
+  } catch (e) { /* the bench is restarting */ }
+  setTimeout(poll, 150);
+}
+poll();
+</script>
+</body>
+</html>

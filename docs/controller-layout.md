@@ -4,7 +4,7 @@ The third of three hold points for the controller, together with the box
 ([`controller-enclosure.md`](controller-enclosure.md)). Only the owner orders, and only after the test
 fit.
 
-Status: waiting for the owner's sign-off. Written on 2026-12-17, [routed anew](#routed-anew-with-the-current-router)
+Status: signed off by the owner on 2026-12-17. Written on 2026-12-17, [routed anew](#routed-anew-with-the-current-router)
 the same day. **Not to be ordered as it is:** the fuses F1 and
 F2 have to be replaced first, which changes this layout
 ([`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).

@@ -248,4 +248,4 @@ For the bring-up of the first board, in this order. The first board was programm
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| The new registers are not read by the existing controller | Monitor and closing reason in Home Assistant | With the new controller's ESPHome configuration |
+| The new registers are read only for node 1 by the existing controller | Monitor and closing reason in Home Assistant | The new controller's configuration reads registers 0 to 13 of every node and checks the monitors before and while a valve is open ([`controller-firmware.md`](controller-firmware.md)); it runs once the dev board or the board replaces the D1 Mini |

@@ -1,0 +1,53 @@
+# The controller board: ESP32-C3-MINI-1-H4X, RS485 transceiver, relay for 24 VAC, 24 VAC sense
+# behind the relay, bus voltage. Pins: docs/controller-spec.md, "Module and pin assignment".
+# Documentation: docs/controller-firmware.md.
+
+esphome:
+  name: garten-bewaesserung
+
+esp32:
+  variant: esp32c3
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+packages:
+  irrigation: !include irrigation.yaml
+
+uart:
+  id: bus
+  tx_pin: GPIO6
+  rx_pin: GPIO4
+  baud_rate: 9600
+
+sensor:
+  # 12 V at the bus jack, behind F3: 220 kΩ over 20 kΩ, so the pin sees a twelfth.
+  - platform: adc
+    id: bus_voltage
+    name: Bus voltage
+    pin: GPIO1
+    attenuation: 12db
+    update_interval: 1s
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - multiply: 12.0
+
+valve_supervisor:
+  flow_control_pin: GPIO5
+  relay_pin: GPIO7
+  # Pulled low by the optocoupler around each peak of the mains half-wave.
+  ac_sense_pin:
+    number: GPIO3
+    mode:
+      input: true
+      pullup: true
+  bus_voltage: bus_voltage
+  bus_voltage_min: 9.0
+  ac_present:
+    name: 24 VAC on the cable
+  relay:
+    name: Valve relay
+
+status_led:
+  pin: GPIO10

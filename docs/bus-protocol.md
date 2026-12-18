@@ -166,6 +166,10 @@ now:
 Verified on 2026-12-05 with node 1 alone on the bus and nodes 2 to 4 configured but missing:
 node 1 is read every 5 s, and its valve stayed open for 90 s until it was switched off.
 
+The new controller keeps these four values and polls differently: every node every 5 s while no
+valve is open, every second while one is, and a silent node not for 70 s and then once a minute
+([`controller-firmware.md`](controller-firmware.md#behaviour)).
+
 ### Node (generation 2)
 
 | What | Value | Source |

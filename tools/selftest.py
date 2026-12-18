@@ -10,7 +10,8 @@ Every check proves that a real check can fail when a defect is introduced:
   * controller: lowered lid, board support without pin pockets, missing stand-in,
                 lid hooks too long to tip open,
                 4 DRC rules (24 VAC to logic, inside 24 VAC side, isolation gap, screw heads)
-  * firmware:   simulator with wrong bus-loss timeout fails bustest
+  * firmware:   simulator with wrong bus-loss timeout fails bustest;
+                controller supervisor that ignores the other valves fails its tests
 
 Each enclosure/collision test writes into its own temporary directory under build/<board>/selftest/
 so it never overwrites build/<board>/enclosure/ and all tests can run concurrently.
@@ -143,6 +144,17 @@ def test_firmware():
     return True, "selftest: wrong bus-loss timeout detected as expected"
 
 
+def test_controller_firmware():
+    rc, out = run_cmd(["make", "--no-print-directory", "-C", "firmware/controller",
+                       "../../build/controller/firmware/test-supervisor-selftest"])
+    if rc != 0:
+        return False, f"selftest: building the controller supervisor selftest failed:\n{out}"
+    rc, out = run_cmd(["build/controller/firmware/test-supervisor-selftest"])
+    if rc == 0:
+        return False, "selftest: supervisor that ignores the other valves NOT detected"
+    return True, "selftest: supervisor that ignores the other valves detected as expected"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run project self-tests in parallel.")
     parser.add_argument("--only", help="comma-separated scopes: throwaway,valve-node,controller,firmware")
@@ -192,6 +204,7 @@ def main():
 
     if "firmware" in scopes:
         tasks.append(("fw:bus-loss", test_firmware))
+        tasks.append(("fw:interlock", test_controller_firmware))
 
     def run_timed(fn):
         ts = time.monotonic()

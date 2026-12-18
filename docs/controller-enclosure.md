@@ -4,7 +4,7 @@ The printed box the controller hangs in, and the board outline that goes with it
 mounting holes and the connector positions in
 [`boards/controller/mech.json`](../boards/controller/mech.json) are shared with the layout.
 
-Status: waiting for the owner's sign-off together with the layout
+Status: signed off by the owner on 2026-12-17 together with the layout
 ([`controller-layout.md`](controller-layout.md)), the third hold point. Written on 2026-12-17. No part
 of it has been printed yet.
 

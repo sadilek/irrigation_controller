@@ -135,8 +135,11 @@ places every order.
 - **Controller:** specification signed off ([`docs/controller-spec.md`](docs/controller-spec.md)),
   schematic and bill of materials too ([`docs/controller-schematic.md`](docs/controller-schematic.md)).
   Layout, fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and a printed
-  box ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) await the sign-off. Until it
-  exists, the new nodes run behind the existing controller.
+  box ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) are signed off too; nothing is
+  ordered or printed yet. The ESPHome configuration that keeps at most one valve open is written and
+  tested against simulated nodes ([`docs/controller-firmware.md`](docs/controller-firmware.md)); it
+  can be tried on an ESP32 dev board at the real bus before the board exists. Until then, the new
+  nodes run behind the existing controller.
 
 ## Quick start
 
@@ -165,6 +168,7 @@ KiCad 10 without any of the tools above.
 | How does the enclosure seal, and how is it printed? | [`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md) |
 | Where do the parts sit, how is 24 V AC kept from the logic, what does an order cost? | [`docs/valve-node-layout.md`](docs/valve-node-layout.md) |
 | What does the valve node do on the bus, and how is its firmware built and tested? | [`docs/valve-node-firmware.md`](docs/valve-node-firmware.md) |
+| How does the controller keep one valve open at a time, and how is its ESPHome configuration built and tried? | [`docs/controller-firmware.md`](docs/controller-firmware.md) |
 | What does the controller have to do, how is it powered and protected, which transformer does it need? | [`docs/controller-spec.md`](docs/controller-spec.md) |
 | What does the controller's schematic add, and what was checked? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
 | What does the controller's box look like, how do cables and lid go in? | [`docs/controller-enclosure.md`](docs/controller-enclosure.md) |

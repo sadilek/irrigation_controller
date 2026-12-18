@@ -1,0 +1,26 @@
+# Trial before the controller board exists: an ESP32 dev board (ESP32-DevKitC or similar) in place
+# of the D1 Mini, on the old RS485 adapter, which switches direction by itself. There is no relay
+# and no 24 VAC sense: 24 VAC stays on the cable as today, and the supervisor checks the nodes'
+# monitors against it. Documentation: docs/controller-firmware.md, "Trial on a dev board".
+
+esphome:
+  name: garten-bewaesserung
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+packages:
+  irrigation: !include irrigation.yaml
+
+# UART2 of the classic ESP32. Wire the adapter as it is on the D1 Mini: the wire from D1 (TX) to
+# GPIO17, the wire from D2 (RX) to GPIO16, supply and ground as there.
+uart:
+  id: bus
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 9600
+
+status_led:
+  pin: GPIO2
