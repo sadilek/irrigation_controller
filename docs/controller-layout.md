@@ -4,10 +4,12 @@ The third of three hold points for the controller, together with the box
 ([`controller-enclosure.md`](controller-enclosure.md)). Only the owner orders, and only after the test
 fit.
 
-Status: waiting for the owner's sign-off. Written on 2026-12-17, [routed anew](#routed-anew-with-the-current-router)
-the same day. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC
-([below](#f1-and-f2-rated-for-ac); reasons in
-[`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).
+Status: signed off by the owner with the order on 2026-12-18. Written on 2026-12-17,
+[routed anew](#routed-anew-with-the-current-router) the same day. On 2026-12-18 the fuses F1 and F2 were replaced
+by types rated for AC ([below](#f1-and-f2-rated-for-ac); reasons in
+[`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)). The owner ordered five boards, two of
+them assembled, from JLCPCB the same day, with the files of commit f842221 and without a test fit
+([The order](#the-order-2026-12-18)).
 
 The circuit is in [`controller-spec.md`](controller-spec.md) and
 [`controller-schematic.md`](controller-schematic.md). This page says where the parts sit and why, how
@@ -359,6 +361,19 @@ At jlcpcb.com, by the owner:
 7. When the boards arrive, measure F2's leads below the board. Longer than 4 mm, they are cut to 2.5 mm with side
    cutters before the board goes into the box.
 
+### The order (2026-12-18)
+
+| Point | Result |
+|---|---|
+| Files | Built anew from commit f842221 (`make all BOARD=controller`): DRC 0 violations, 0 unconnected pads, collision check clear. Tracks and vias the same as in the committed board, 793 items compared one by one |
+| Stock and price, JLCPCB catalogue | All 41 lines in stock for five boards. Fewest: U1 with 273, F1 with 1,611. Parts $21.51 per board |
+| Test fit | Not done; the owner decided to order without it |
+| JLCPCB's placement preview, owner's screenshot | Every polarised part as in step 4; no part turned. J3's pegs on their holes, so the 1.4 mm shift holds. Two marks look different from ours and are right: K1's pin 1 mark sits on the lower coil pin (A2), because JLCPCB's footprint (EasyEDA `RELAY-TH_HF115F-024-2ZS4`) numbers the coil pins the other way round; the relay fits its eight holes only one way and its coil has no polarity. J1 shows a magenta bar along its front; it is no pin 1 mark, and the terminal block has none |
+| Assembly type | Standard. The form offered no Economic assembly for this board; why was not found out. Standard adds a set-up fee of €23.95 and X-ray inspection |
+| Quantity | Five bare boards, two assembled |
+| Quote before shipping | €139.94: boards €1.86; set-up €23.95, stencil €7.69, parts €44.98, feeder loading for extended parts €51.89, surface-mount assembly €1.78, hand soldering €3.36, manual assembly €0.89, X-ray €3.07, packaging €0.47. Weight 1.06 kg |
+| Remark of step 5 | Not sent. F2's leads are checked at the arrival (step 7). The notch: the order is single boards without a panel (panel fee €0.00), so JLCPCB has no rail to put into it |
+
 ## Cost estimate
 
 One controller is needed; a second is the spare. JLCPCB makes at least five bare boards. Fees as for the
@@ -378,7 +393,8 @@ US dollars, without shipping and import VAT. F1 and F2 at their prices of 2026-1
 With shipping ($15 to $25 assumed) and 19 % import VAT: about $165 to $180 for two, $245 to $255 for five. The
 replaced fuses add about $5 for two and $8 for five: $1.02 more parts per board, one more extended type and two
 more through-hole joints.
-Whether JLCPCB offers two assembled boards out of five is shown in its order form; it was not looked up.
+JLCPCB offered two assembled boards out of five, but only as Standard assembly: the quote was €139.94 before
+shipping, about $35 above this estimate ([The order](#the-order-2026-12-18)).
 
 The converter module ($6.10), the Wi-Fi module ($3.11) and the relay ($2.84) are 60 % of the parts. Not in
 the sum: transformer, RJ45 plug, screws, inserts, filament.
@@ -386,10 +402,11 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 ## What does not hold up yet
 
 1. **No board of this design exists.** Footprints, rectifier polarity and converter are checked on paper.
-2. **The corrections of four turns and J3's shift are calculated**, not seen. The preview is the check.
+2. **The corrections of four turns and J3's shift are calculated**, and JLCPCB's preview showed them right. Only
+   the boards show whether JLCPCB placed them so.
 3. **F2's lead pattern across the body (1.2 mm) is JLCPCB's.** The maker names no such dimension; its drawing suggests
-   about 1.17 mm. Whether its leads are cut to 2.5 mm is asked in the order, not confirmed: step 7 of the order checks it.
-4. **Stock of U1 is thin.** With fewer than the boards need, the order waits; a second source has another
+   about 1.17 mm. The order did not ask for its leads to be cut: step 7 of the order checks them.
+4. **Stock of U1 is thin.** 273 at the order. A later order may have to wait; a second source has another
    pinout to be compared first ([specification](controller-spec.md#part-selection)).
 5. **Bottom ground is not whole.** The four lanes cut it between module and transceiver. Both ends are
    tied to the top zone by vias.
@@ -403,11 +420,8 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Sign-off of layout, box and fabrication data with the replaced F1 and F2 | Order | Owner |
-| Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
-| How many boards to assemble | Order | Owner |
-| Turns in JLCPCB's preview | Order | Owner, while ordering |
-| Stock of U1 | Order | Right before the order |
+| F2's leads below the board, step 7 of the order | Box | Owner, when the boards arrive |
+| Fit of the board in the printed box ([steps](controller-enclosure.md#test-fit)), skipped before the order | Box | Owner, with the first printed box |
 | The points listed in the specification's and the schematic's "Open points" | | unchanged |
 
 ## Sources

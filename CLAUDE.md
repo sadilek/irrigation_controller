@@ -43,13 +43,12 @@ insert into a cork-like taper and thin noses into sleeves, one after the other s
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md)), signed
 off on 2026-12-16, and a schematic with bill of materials
-([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
-fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
-([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
-third hold point. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC, as the owner
+([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC, as the owner
 decided on 2026-12-17; the owner signed specification and schematic off again the same day
-([`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
-controller has been printed or ordered.
+([`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). The owner signed off layout
+and fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) by ordering five boards, two
+of them assembled, from JLCPCB on 2026-12-18, without a test fit. The printed box
+([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) has not been printed yet.
 
 ## Rules that are not negotiable
 
@@ -357,6 +356,9 @@ on the committed files of the valve node and the controller; after changing a la
   clearance `SetLocalClearance`, and write the distance as a custom rule; a custom rule beats the zone.
 - **Never put an open via into a pad that gets solder paste.** It draws the solder away. Put the vias beside the
   thermal pad and join them with short wide copper.
+- **JLCPCB does not always offer Economic assembly.** For the controller its form offered only Standard
+  (set-up €23.95 instead of about $8, X-ray inspection), and the quote came out about $35 above the estimate
+  (2026-12-18). Look at the assembly types the form offers before estimating a board's cost.
 - **A part without a 3D model is missing in the collision check without a word.** `tools/collide.py` names such
   parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`). KiCad 10.0.1 refers to models it does
   not ship (USB-C socket, a button, 1812 fuse, VSON-8): the owner saw the gaps in the renders (2026-12-18). Copies of

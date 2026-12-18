@@ -134,9 +134,10 @@ places every order.
   watchdog reset, and a test print of the reworked cable seals.
 - **Controller:** specification signed off ([`docs/controller-spec.md`](docs/controller-spec.md)),
   schematic and bill of materials too ([`docs/controller-schematic.md`](docs/controller-schematic.md)).
-  Layout, fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and a printed
-  box ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) await the sign-off. Until it
-  exists, the new nodes run behind the existing controller.
+  Layout and fabrication data signed off ([`docs/controller-layout.md`](docs/controller-layout.md)):
+  two assembled boards ordered from JLCPCB on 2026-12-18. The printed box
+  ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) is not printed yet. Until the new
+  controller runs, the new nodes run behind the existing controller.
 
 ## Quick start
 
