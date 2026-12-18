@@ -163,6 +163,9 @@ on the committed files of the valve node and the controller; after changing a la
 - Two routers. The throwaway board is routed by Freerouting (`Layout.autoroute`), the two real
   boards by coordinates plus `tools/gridroute.py` (`Layout.router`). Why: `docs/toolchain.md`,
   "Routing".
+- Do not keep a worse placement because a better one would reroute much of the board. Routing runs
+  by script, so a full reroute costs nothing. On an ordered board a changed board goes to the owner
+  first (lesson "A change to the router can change the boards").
 - Firmware logic lives in `firmware/valve-node/core/` and has no hardware access, so it
   runs in the simulator and the tests unchanged. Anything that touches a pin or a peripheral goes
   into `src/main.cpp`. After a firmware change run `make firmware firmware-test`.
@@ -399,8 +402,8 @@ on the committed files of the valve node and the controller; after changing a la
   rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
   DRC, `make verify` and `make selftest` all passed (found 2026-12-17). `make reproduce BOARD=<board>` now
   rebuilds a board in a copy and compares the copper (`docs/toolchain.md`, "Rebuild check"); `make verify-changes`
-  runs it for both real boards after such a change. The valve node is ordered: if its board comes out
-  differently, tell the owner instead of committing it.
+  runs it for both real boards after such a change. Both real boards are ordered: if one comes out
+  differently, for whatever reason, tell the owner instead of committing it.
 - **A C++ namespace must not share the name of an ESPHome component.** The supervisor's core in a
   namespace `valve_supervisor` made every use inside `esphome::valve_supervisor` ambiguous, and the
   build failed. The core's namespace is `irrigation`. ESPHome for the ESP32 (esp-idf) builds
