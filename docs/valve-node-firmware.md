@@ -207,8 +207,8 @@ mbpoll -m rtu -b 9600 -P none -a 2 -0 -r 2 -1 /tmp/valve-node-bus -- 65535      
 ```
 
 `SPEED` makes the nodes' millisecond clock run faster, so the 60 s timeout and the 120 min limit
-can be watched in seconds; frame timing stays in real time. The simulator prints each valve that
-opens or closes, with the reason. Faults for the monitor are set on its command line
+can be watched in seconds; frame timing stays in real time. A test uses `--step` instead
+("What the tests check"). The simulator prints each valve that opens or closes, with the reason. Faults for the monitor are set on its command line
 (`--no-ac`, `--fault 1:2:open-wire`, `--fault 1:1:dead-triac`; see the head of `sim/sim.cpp`).
 
 The simulator runs the firmware's logic, not the microcontroller. No simulator for the
@@ -220,10 +220,33 @@ pins, serial port, timer, watchdog and fuses.
 | Test | Checks |
 |---|---|
 | Unit tests (19) | Checksum against the documented frame; reset state; setpoints; one valve per node; function 16; read-only registers; every exception; wrong checksum; other addresses; broadcast; switch at 0; a frame longer than the buffer; bus-loss timeout to 10 ms; requests that do not count; run-time limit while the controller polls and repeats the command; all timers across a wrap of the 32-bit clocks; the monitor's four cases; diagnostic registers; LED patterns |
-| Bus test (16) | The same behaviour seen from the controller's side of a serial line, with the example frames of `bus-protocol.md` byte for byte; the answer delay of at least 3.65 ms; four nodes on one line, each answering to its own address only; bus loss and run-time limit with the fast clock; monitor faults |
+| Bus test (16) | The same behaviour seen from the controller's side of a serial line, with the example frames of `bus-protocol.md` byte for byte; the answer delay of at least 3.65 ms; four nodes on one line, each answering to its own address only; bus loss to the millisecond and run-time limit to the poll, with a stepped clock; monitor faults |
+
+The bus test against the simulator waits for confirmations, never for a time, so it passes however
+busy the computer is:
+
+- The checks of bus loss, run-time limit and monitor step the nodes' clock: `sim/sim.cpp --step`
+  holds it still, `advance MS` on its standard input moves it on, and the simulator confirms once
+  every node has seen the new time.
+- A frame that must get no answer is followed by `sync`, which the simulator confirms once it has
+  handled every frame sent before. An answer would be on the line by then; before, the test waited
+  50 ms for it.
+- Answers are awaited by their length, with a timeout of 30 s that only a stalled simulator reaches
+  (it was 0.3 s).
+- The answer delay is measured from before the frame is written, so a hold-up of the test cannot
+  make it look shorter than the node's 3.65 ms.
+
+Until 2026-12-18 the timing checks ran the nodes' clock 180 or 1200 times faster than wall time and
+slept in between, so the node's time went on while the test process was held up. The bus-loss
+check read the valve at 50 s of the node's silence; 55 ms of delay at a speed of 180 made that more
+than 60 s, the valve had closed, and the check failed once on a busy computer. With the test in
+background priority (`taskpolicy -b`) beside 14 busy processes, the old test failed in 20 of 20
+runs. The firmware did not change; the cause was the test. One change to the simulator came with
+it: it feeds the monitor the outputs' level before moving the clock as well as after, so a monitor
+window that ends in a jump of the clock has seen the level.
 
 The bus test also runs against a board: `firmware/valve-node/bustest.py --port <device> --address <n>`
-with a USB RS485 adapter. The five checks that need the simulator's fast clock or its injected
+with a USB RS485 adapter. The five checks that need the simulator's clock or its injected
 faults are skipped then. It opens and closes the valves of the node under test. Before plugging a
 self-crimped cable into the node, check its pin order against the
 [pinout](valve-node-spec.md#bus-rj45): the first plug was crimped mirrored.

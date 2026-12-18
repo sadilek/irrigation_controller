@@ -6,8 +6,9 @@ signed this page off, together with the schematic PDF and the bill of materials.
 Status: signed off by the owner on 2026-12-17. Written on 2026-12-16, the day the owner signed the
 specification off. After the sign-off the transceiver changed its package ([deviation
 14](#deviations-from-the-specification)); nothing else in the circuit changed. The layout is in
-[`controller-layout.md`](controller-layout.md). **F1 and F2 are to be replaced before an order**
-(owner, 2026-12-17; [F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
+[`controller-layout.md`](controller-layout.md). On 2026-12-18 fuses F1 and F2 were replaced by
+types rated for AC, as the owner decided on 2026-12-17 ([F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
+The owner signed the change off on 2026-12-18; the layout followed the same day.
 
 The circuit and the reason for every part are in [`controller-spec.md`](controller-spec.md). This
 page says what the schematic adds to it, where it deviates, what was checked and what is handed to
@@ -33,12 +34,12 @@ The PDF carries values, not part numbers. Review it next to the bill of material
 | Zener compile: connectivity, typed nets, capacitor voltages against rail voltages | passes |
 | KiCad ERC, with the two rules disabled that [`toolchain.md`](toolchain.md) explains | 0 violations |
 | Drawing against source: after arranging, Zener compares the schematic's netlist with the source and any difference stops the build | no difference |
-| Every populated part has a row in `lib/jlcpcb-parts.csv` | 40 lines, 75 parts, no footprint without a part |
+| Every populated part has a row in `lib/jlcpcb-parts.csv` | 41 lines, 75 parts, no footprint without a part |
 | Run twice, `make apply` writes the same schematic byte for byte | yes |
 | Nets that touch both sides of the isolation barrier, read from the netlist | none; only U1, K1, U5, the drain resistors and the two capacitors have a pin on each side |
 | Pin assignment of every part with more than two pins against its datasheet | all confirmed, see [below](#checked-against-datasheets) |
 | Review by Codex against the datasheets, 2026-12-16 | every pin confirmed; its findings are [below](#what-the-review-changed) |
-| Stock and class of every part at JLCPCB, 2026-12-16 | all in stock; lowest the converter module U1 with 272 |
+| Stock and class of every part at JLCPCB, 2026-12-16; F1 and F2 on 2026-12-18 | all in stock; lowest the converter module U1 with 272 |
 
 ## Population options
 
@@ -106,12 +107,13 @@ Datasheet*, version 2.5, tables 2-1 (p. 16 and 17) and 2-2 (p. 18):
 
 ## Bill of materials in short
 
-40 lines, 75 parts, all on the top side. 21 lines are JLCPCB basic parts, 19 are extended parts with
-a set-up fee per type. Four parts are through-hole: converter module U1, relay K1, terminal block J1
-and bus jack J2. The parts for one board cost about $19 at the lowest quantity tier
-(2026-12-16), without board, assembly and set-up fees.
+41 lines, 75 parts, all on the top side. 21 lines are JLCPCB basic parts, 20 are extended parts with
+a set-up fee per type. Five parts are through-hole: converter module U1, relay K1, terminal block J1,
+bus jack J2 and fuse F2. The parts for one board cost about $20 at the lowest quantity tier
+(2026-12-16, F1 and F2 on 2026-12-18), without board, assembly and set-up fees. Until 2026-12-18 F1
+and F2 were one type; now they are two, which makes one more extended type.
 
-The specification counted 16 extended types. The inductor, the 1 µF 100 V capacitor and the 1 nF
+The specification counts 17 extended types. The inductor, the 1 µF 100 V capacitor and the 1 nF
 2 kV capacitor come on top; JLCPCB has no basic part for them.
 
 The turns of the parts in JLCPCB's placement were determined at the layout stage
@@ -135,6 +137,8 @@ Pin assignment of each part, read from the maker's document.
 | TS-1187A-B-A-B | Pads 1-1 and 2-2 joined inside, the button connects 1 with 2 | XKB drawing |
 | VZH101M2ATR-1313 | Footprint pad 1, at the chamfered corners, is + | Lelon VZH series |
 | KF142R-5.08-2P | Pin pattern, outline, side of the wire openings | Cixi Kefa KF142R-5.08 rev A |
+| 0443001.DR (F1) | Land pattern: two pads 3.25 × 3.43 mm, gap 6.10 mm, 12.6 mm over all. The fetched footprint had a gap of 6.15 mm and a courtyard smaller than its pads; both are corrected ([`lib/README.md`](../lib/README.md)). The fuse has no polarity | Littelfuse 443 series, p. 3 |
+| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body, against 4.3 to 5.8 mm (dimension C). The datasheet names no dimension for the leads' offset across the body; figure 5 draws the leads at the faces of the body, whose thickness H is 1.17 mm typical. The footprint has 1.2 mm, from JLCPCB's own library, and a hole leaves each lead 0.25 mm of play besides what the bent leads give. Body at most 10.2 × 3.0 mm, the silkscreen outline; courtyard 0.25 mm around it. No polarity | Littelfuse RXEF series, p. 4 and 5 |
 
 Two faults were found this way:
 
@@ -159,13 +163,14 @@ one by one.
 | The inductor should be 6.8 to 10 µH, as specified | Not adopted, see deviation 1 |
 | +12 V on a bus wire: up to 12.1 V on a TVS rated for 12.0 V stand-off | No change. The TVS breaks down at 13.3 V at least at 25 °C (ProTek, p. 2), by estimate 12.7 V at −20 °C; the supply has at most 12.36 V. The current stays below 1 mA. On wire A about 9 mA flow through R1 into the 3.3 V, less than the module draws |
 | On USB alone, 4.35 V at the socket leave no margin at the diode's largest drop | No change. 0.55 V is the drop at 1 A. At the 0.3 A the board draws it is about 0.5 V, which leaves 3.85 V, above the 3.8 V at which U2 starts at the latest; it then runs down to 3.5 V. USB is for the desk, and most ports deliver 4.75 V or more |
-| F1 and F2 are rated for DC, not for AC | Was left unchanged; a second check on 2026-12-17 showed that they have to be replaced, see [below](#f1-and-f2-at-24-vac) |
+| F1 and F2 are rated for DC, not for AC | Was left unchanged; a second check on 2026-12-17 showed that they have to be replaced. Replaced on 2026-12-18, see [below](#f1-and-f2-at-24-vac) |
 
 ### F1 and F2 at 24 VAC
 
-Checked again on 2026-12-17, before the order. The two fuses are not shown to be suitable for AC, and
-credible surges on a tripped one exceed their 60 V. **The owner decided the same day to replace both
-([replacement](#replacement)).** The circuit in `controller.zen` is unchanged until then. An earlier version of this section took
+Checked again on 2026-12-17, before the order. The two fuses then on the board, BSMD2920-075-60V, were not
+shown to be suitable for AC, and credible surges on a tripped one exceed their 60 V. **The owner decided the same
+day to replace both ([replacement](#replacement)).** The circuit in `controller.zen` has the new parts since
+2026-12-18. An earlier version of this section took
 the DC rating as a safe limit for the peak of an AC voltage, because other series carry one number for both.
 That does not hold; see "What the makers say".
 
@@ -182,7 +187,7 @@ specification allows (33 V RMS). 77.4 V at 7.8 A is the diode's clamp level for 
 |---|---|---|
 | F1 or F2 tripped, no surge | 47 V peak; on F2 only while the relay is closed | Below, but AC is not specified |
 | F1 tripped by a short behind it, surge from the transformer | 47 V plus the surge. **Nothing limits it:** F1 has cut off D1, and without its supply the relay opens, so D2 is cut off too | Exceeded from 13 V of surge on |
-| F2 tripped by a short on the cable, surge from the transformer | D1 through F1: 77.4 V + 7.8 A × 1 Ω = 85 V. 1 Ω is the highest resistance of F1 an hour after a trip | Exceeded |
+| F2 tripped by a short on the cable, surge from the transformer | D1 through F1: 77.4 V + 7.8 A × 1 Ω = 85 V. 1 Ω was the highest resistance of the resettable F1 an hour after a trip; with the 0443001.DR (0.18 Ω cold, nominal; 443 series, p. 1) it is 79 V | Exceeded |
 | F2 tripped, short far away or gone, surge on the cable against the polarity of the transformer | D2 plus the transformer's peak: 77.4 + 47 = 124 V | Exceeded |
 | The same with opposite surges on both sides | D1 and D2 add up: about 160 V | Exceeded |
 | F2 tripped, relay still closed, F1 or D1 open | As F1: nothing limits a surge from the transformer | Exceeded |
@@ -210,11 +215,12 @@ was found at JLCPCB.
 | Part | Littelfuse 0443001.DR, slow-blow fuse, 1 A, surface-mount, C95352 | Littelfuse RXEF075, resettable, through-hole, C469015 |
 | Rating | 250 V AC, interrupts 50 A at 250 V AC (443 series, 2016, p. 1) | 72 V AC RMS, 40 A AC RMS (RXEF series, p. 2) |
 | Against this circuit | 33 V RMS; by estimate at most 20 A into a short (33 V into 1.5 Ω + 0.18 Ω) | 33 V RMS; by estimate at most 19 A (1.5 Ω + 0.25 Ω), 13 A with the checked transformer |
-| Kind | One-time. A short behind F1 means a broken part on the board, which needs repair anyway | Has to reset after a short on the cable (requirement C8). Holds 0.75 A and trips at 1.5 A at 20 °C; today's part has the same values at 25 °C |
-| Surge while open or tripped | Still without a clamp. The rating covers more than seven times the circuit's RMS voltage; a figure for impulses is not in the datasheet | As in the table above, 85 to 160 V in the examples. 72 V AC bring a peak of 102 V in every half-wave; beyond that the datasheet says nothing. Accepted, see below |
-| Load | 0.16 A RMS typically, 0.55 A with U1 at full load and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
-| Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of the 10.2 A²s that melt it (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). Today's part: 0.3 s at 8 A in the table, less on its average curve (p. 1 and 4) |
+| Kind | One-time. A short behind F1 means a broken part on the board, which needs repair anyway | Has to reset after a short on the cable (requirement C8). Holds 0.75 A and trips at 1.5 A at 20 °C; the former BSMD2920 had the same values at 25 °C |
+| Surge while open or tripped | Still without a clamp. The rating covers more than seven times the circuit's RMS voltage; a figure for impulses is not in the datasheet | As in the table above, 79 to 160 V in the examples. 72 V AC bring a peak of 102 V in every half-wave; beyond that the datasheet says nothing. Accepted, see below |
+| Load | 0.16 A RMS typically, 0.55 to 0.6 A with U1 at its full 6 W output (about 7 W input) and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
+| Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of its nominal melting I²t of 10.2 A²s (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). The former BSMD2920: 0.3 s at 8 A in its table, less on its average curve (p. 1 and 4) |
 | Stock, price (2026-12-17) | 1,611, $0.96 | 3,037, $0.30 |
+| Stock, price (2026-12-18) | 1,611, $0.96 | 3,027, $0.30 |
 
 JLCPCB assembles both in its Economic service, the RXEF075 by wave soldering like the relay.
 
@@ -230,17 +236,40 @@ What stays open:
   considered and dropped: it limits the surge, but if the surge destroys it, it bridges F2, and the short that tripped F2
   draws its full current again.
 - **The jack's and the relay's contacts have no pulse rating** for a short close to the controller
-  ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with today's part; the bring-up measures it.
+  ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with the former BSMD2920; the bring-up measures it.
+
+#### Tests at the bring-up
+
+What the replaced fuses have to show on the first board, before the controller feeds the cable for good.
+
+Safety first. A short on the 24 VAC pair draws up to 13 A from the transformer. Make every short through a switch
+rated for at least 16 A AC (a mains switch or contactor will do) with wire of at least 1.5 mm², wired in while the
+transformer is off; switch it from arm's length and wear safety glasses. Stop at once and switch the transformer off
+if anything smokes, smells or a short has not ended after 10 s (24 VAC) or 100 s (12 V).
+
+| Test | How | Passes when |
+|---|---|---|
+| A shorted 12 V pair must not blow F1 | Short the 12 V wire (green/white, contact 3) against ground (contact 6), once at the controller's jack and once at the far end of the cable. Hold each short for 100 s; measure the RMS current in the 24 VAC input wire with a clamp meter meanwhile | F1 is whole, and the 12 V come back after the short is removed (if not by themselves, after the transformer was off for some minutes). Whether F3 trips or the converter keeps retrying, both are allowed ([specification](controller-spec.md#12-v-bus-output)). The input current stays below 0.7 A apart from moments; more than that for seconds is a reason to look again at F1's rating |
+| F2 trips on a short of the 24 VAC pair and resets | Open a valve, so that the relay is closed. Short the 24 VAC pair (contacts 1 and 2) near the controller, then at the far end of the cable. Record the current in the fused wire with a clamp probe on an oscilloscope | Near: the current falls from amperes to some tens of milliamperes while the relay is still closed: that is F2 tripping, not the relay or a collapsing supply. Typically within about 0.1 to 0.4 s at 14 to 8 A; the datasheet guarantees only 6.3 s at 3.75 A (RXEF series, p. 2). Then the relay opens within about 3 s. Far: the cable limits the current; F2 may not trip, and the monitors report the short. After the short is removed and a minute has passed, a valve opens again |
+| F2's heat at C4 | Right after the near short, read the surface temperature of F2 and of the reservoir capacitor C4 beside it with an infrared or contact thermometer | C4 is no more than a few kelvin warmer than the other three capacitors. F2's temperature is recorded. A tripped F2 for longer needs two faults at once, welded relay contacts and a lasting short, and is accepted (C1 to C4 are rated up to 105 °C, Lelon VZH series, p. 1) |
+| Relay and jack survive the pulse | After the near shorts: transformer off, reservoir discharged (test pads R+ and R−). With the relay off, measure across each normally open contact, K1 pins 11–14 and 21–24, with a multimeter; then switch a valve on and off a few times; look at the jack's contacts 1 and 2 and the plug | Both contacts open with the relay off: U5 cannot see one welded pole while the other opens. The relay switches every time. No marks of burning on the contacts |
 
 What it changes:
 
-- **Specification and schematic:** two other parts, no new net. Both are signed off, so both need
+- **Specification and schematic:** two other parts, no new net; done on 2026-12-18. F1 has KiCad's
+  fuse symbol now, F2 keeps the symbol of a resettable fuse. Both pages were signed off, so both need
   the owner's sign-off again.
 - **Layout:** F1 gets the land pattern of the 443 series (body 10.1 × 3.1 mm) at its place. F2 is 10.2 × 3.0 mm and
-  15.2 mm high (RXEF, p. 5); it goes to the place of today's F2. The tracks there
-  are drawn again, fabrication data and the turn check are redone. This has not been tried.
+  15.2 mm high (RXEF, p. 5); it goes to the place of the former F2. The tracks there
+  are drawn again, fabrication data and the turn check are redone; done on 2026-12-18
+  ([`controller-layout.md`](controller-layout.md#f1-and-f2-rated-for-ac)). For F1 Littelfuse
+  recommends copper of 100 µm and tracks of 10 mm, or a body below 80 °C at 25 °C in normal operation (443 series,
+  p. 3). That is written for the rated current: at 1 A the fuse drops 234 mV (p. 1) and turns about 0.23 W into heat.
+  Here it carries 0.16 A typically and 0.6 A at most, 5 and 65 mW with 0.18 Ω, so the tracks of the AC class are
+  enough.
 - **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
-  check has to confirm it with the new parts. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
+  check confirmed it with the new parts on 2026-12-18, with F2's leads cut to 2.5 mm below the board. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors. After the owner's review of the
+  layout F2 moved away from the terminal block's push buttons, to 4.8 mm from C4 ([layout](controller-layout.md#f1-and-f2-rated-for-ac)).
 - **Cost:** $1.02 more parts per board, one more extended type ($3.07), two more through-hole joints: about
   $5 for two assembled boards, $8 for five.
 
@@ -267,7 +296,25 @@ topology, the case of opposite surges and that the order has to wait.
 | A short on the 12 V pair may blow the one-time F1 | Open, a test at the bring-up. By estimate F3 trips first |
 | Second round: trip times read from the wrong curve; the diode across F2 can let an existing short flow again | Right, corrected; the diode was dropped afterwards. Codex called the version with the diode a reasonable basis for the decision |
 | 3 s hold only for faults the controller detects | Right, corrected |
-| The fuse of the node and F2 do not trip in a guaranteed order; a short far away with the spare pair in parallel draws 2 A, not 0.9 A | Right, and true of the signed-off design too. With the RXEF075 both concerns stay. Its hold and trip currents are today's, its trip times are not, so the order can change |
+| The fuse of the node and F2 do not trip in a guaranteed order; a short far away with the spare pair in parallel draws 2 A, not 0.9 A | Right, and true of the signed-off design too. With the RXEF075 both concerns stay. Its hold and trip currents are those of the former BSMD2920, its trip times are not, so the order can change |
+
+#### Review of the replacement
+
+Codex checked the change in source, footprints, parts list and both pages against the two datasheets on
+2026-12-18. It confirmed the nets, symbols, part numbers, the land pattern of F1, every rating and trip time cited,
+the short-circuit currents, the part counts and the cost. It found no reason to reopen the decision against an
+extra diode.
+
+| Finding | Result |
+|---|---|
+| The leads' offset across F2's body was compared with dimension H, which is the body's thickness; the datasheet gives none | Right. The footprint keeps JLCPCB's 1.2 mm; the page says that it is not from the maker |
+| F2's courtyard was the largest body itself, without clearance | Right, now 0.25 mm around it |
+| The surge example of 85 V used the 1 Ω of the resettable F1 | Right. 79 V with the new F1; the range is 79 to 160 V |
+| F1's thermal recommendation left out the copper thickness, and the full load was not considered | Right, both added. The recommendation is written for the rated current; at most 65 mW here |
+| F1's full load: 0.59 to 0.61 A by Codex's model at U1's full 6 W, not 0.55 A | Taken as 0.55 to 0.6 A; below the 0.7 A allowed at 60 °C either way |
+| "Today's part" still meant the BSMD2920 in five places | Right, corrected |
+| Nominal, maximum and typical values were not marked as such | Right, marked |
+| `controller-layout.md` still has the old parts list and order | Right; that page follows with the layout |
 
 ## Handed to the layout
 
@@ -288,7 +335,7 @@ handed over.
 
   | Part | Footprint | Maker |
   |---|---|---|
-  | F1, F2 | Gap 4.85 mm, pads 1.93 × 5.45 mm | Gap 4.60 mm, pads 2.0 × 5.3 mm (BHFUSE, p. 7) |
+  | F1, F2 | Gap 4.85 mm, pads 1.93 × 5.45 mm | Gap 4.60 mm, pads 2.0 × 5.3 mm (BHFUSE, p. 7). Settled on 2026-12-18: both parts are replaced, F1 has the maker's land pattern, F2 is through-hole |
   | BR1 | Pads 2.0 × 1.1 mm, rows 6.2 mm apart | Pads 1.84 × 1.2 mm, rows 6.0 mm apart (MDD, p. 3) |
   | L1 | Gap 3.6 mm, pads 3.2 mm high | Gap 3.7 mm, pads 3.5 mm high (cjiang) |
   | U1 | Holes 1.2 mm | Holes 1.0 mm (YLPTEC, p. 5) |
@@ -306,8 +353,7 @@ handed over.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Replacement of F1 and F2 ([decided](#replacement)), then this page's sign-off again | Order | Schematic, before the order |
 | Stock of the converter module U1, 272 pieces | Order | Before the order. The second source needs a pin comparison first ([specification](controller-spec.md#part-selection)) |
 | Do the two capacitors across the barrier keep the noise on the bus cable low enough? The maker's circuit also has a choke, which the board does not | RS485, Wi-Fi reception | Bring-up, with an oscilloscope |
-| Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? | 24 VAC side | Bring-up, with the replaced fuses |
+| Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? Do relay and jack survive the pulse? | 24 VAC side | Bring-up, [tests](#tests-at-the-bring-up) |
 | The points listed in the specification's "Open points" | | unchanged |

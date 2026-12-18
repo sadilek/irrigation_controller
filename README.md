@@ -77,7 +77,7 @@ wires go into the spring terminal block on the right.
 </p>
 <p align="center"><sub>Copper by net class. Orange carries 24 V AC, blue and green are logic; the hatched strip in between holds no copper on either layer.</sub></p>
 
-## The enclosure
+## The valve node's enclosure
 
 <p align="center">
   <img src="docs/images/valve-node-enclosure-closed.png" width="49%" alt="The closed enclosure with three cable entries on one wall">
@@ -103,6 +103,70 @@ the screws and the brass inserts they go into are bought.
        alt="Section through the enclosure: the bus cable runs straight through the sealed entry into its jack on the board">
 </p>
 <p align="center"><sub>Section through a bus entry: the stiff cable runs in a straight line through the seal into its jack.</sub></p>
+
+## The controller
+
+<p align="center">
+  <img src="docs/images/controller-layout-angle.png" width="49%" alt="3D render of the controller board at an angle">
+  <img src="docs/images/controller-layout-top.png" width="49%" alt="3D render of the controller board from above">
+</p>
+
+A two-layer board of 100 × 70 mm, every part on the top side. Logic and the Wi-Fi module on the
+left, 24 V AC on the right; the USB-C socket, the bus jack and the terminal block for the
+transformer sit on the lower edge, so all cables leave downwards.
+
+- **Runs on the valve transformer alone.** The old controller needed a USB supply and a step-up
+  converter. The new one rectifies the 24 V AC and feeds the 12 V pair of the cable and its own
+  logic through an isolated converter module. A 24 V AC wire that touches a bus wire in the cable
+  therefore harms nothing.
+- **Takes 24 V AC off the cable outside watering.** A relay switches both wires to the valves and
+  closes only for watering. A valve whose triac has failed short then closes too, and the buried
+  cable carries no 24 V AC at night or in winter.
+- **Checks every valve before it opens one.** Before the relay closes, every node has to answer and
+  report its outputs off; once it is closed, every valve's monitor has to read right. While a valve
+  is open, the monitors are read about once a second. Anything wrong opens the relay within about
+  3 s and reports the fault and the valve's name to Home Assistant.
+- **One valve at a time, enforced in the controller.** Opening a valve closes the open one,
+  whoever asked, and the run-time limit lives in the controller, not in Home Assistant.
+- **Survives the cable, like the node.** TVS diodes clamp every pair at the jack. A fuse on each
+  supply that leaves the board trips on a short close by, and a one-time fuse takes the
+  electronics off the transformer if a part on the board fails short.
+- **ESP32-C3 module, programmed over USB-C.** No adapter is needed. The antenna stands over a notch
+  in the board's corner, away from relay, converter and cables.
+- **Nothing to solder.** JLCPCB assembles every part. Five boards, two of them assembled, came to
+  €140 before shipping and import tax.
+
+<p align="center">
+  <img src="docs/images/controller-layout-classes.png" width="520"
+       alt="Copper of both board layers coloured by net class: logic in blue and green on the left, 24 V AC in orange on the right, a hatched strip without copper between them">
+</p>
+<p align="center"><sub>Copper by net class, top layer above, bottom layer below. Orange carries 24 V AC, blue and green are logic; at least 3 mm of bare board separate them, and only the converter module, the relay, an optocoupler and a few resistors and small capacitors cross the gap.</sub></p>
+
+## The controller's box
+
+<p align="center">
+  <img src="docs/images/controller-enclosure-closed.png" width="49%" alt="The closed controller box with the labels POWER, STATUS, VALVES, USB, BUS and 24 V on its lid, the bus cable and two 24 V AC wires leaving downwards">
+  <img src="docs/images/controller-enclosure-open.png" width="49%" alt="The controller box with the lid off: the board on the back wall, the bus cable and the 24 V AC wires held by printed clamp bars in the lower wall">
+</p>
+
+The controller hangs on the shed wall in a printed box of 110 × 110 × 31 mm: base, lid and two
+clamp bars in PETG. The shed is dry, so the box has no seals.
+
+- **Cables are laid in, not threaded.** Each opening in the lower wall is a slot open towards the
+  lid, so the bus cable goes in with its plug already crimped on. A tongue on the lid closes the
+  slot down to the cable.
+- **Clamps take the pull of the hanging cables,** not the jack's latch or the terminal's springs.
+- **The LEDs shine through the lid.** Each one lights a spot where the light-coloured lid is only
+  0.4 mm thick.
+- **Every plug can be pulled with the board installed.** With the lid off, a USB-C plug fits into
+  its socket and the bus plug comes 12 mm out of its jack. The same collision check as for the
+  valve node proves that plugs, cables, board and box do not overlap.
+
+<p align="center">
+  <img src="docs/images/controller-enclosure-service.png" width="760"
+       alt="The lower part of the opened box: a USB-C plug in its socket, the bus plug pulled out of its jack, the 24 V AC wires in their clamp">
+</p>
+<p align="center"><sub>Lid off for service: a USB-C plug in its socket, the bus plug pulled out of its jack.</sub></p>
 
 ## Everything is source text
 
@@ -134,12 +198,12 @@ places every order.
   watchdog reset, and a test print of the reworked cable seals.
 - **Controller:** specification signed off ([`docs/controller-spec.md`](docs/controller-spec.md)),
   schematic and bill of materials too ([`docs/controller-schematic.md`](docs/controller-schematic.md)).
-  Layout, fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and a printed
-  box ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) are signed off too; nothing is
-  ordered or printed yet. The ESPHome configuration that keeps at most one valve open is written and
-  tested against simulated nodes ([`docs/controller-firmware.md`](docs/controller-firmware.md)); it
-  can be tried on an ESP32 dev board at the real bus before the board exists. Until then, the new
-  nodes run behind the existing controller.
+  Layout and fabrication data signed off ([`docs/controller-layout.md`](docs/controller-layout.md)):
+  two assembled boards ordered from JLCPCB on 2026-12-18. The printed box
+  ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) is not printed yet. The ESPHome
+  configuration that keeps at most one valve open is written and tested against simulated nodes
+  ([`docs/controller-firmware.md`](docs/controller-firmware.md)); it has not run on a chip yet. Until
+  the new controller runs, the new nodes run behind the existing controller.
 
 ## Quick start
 

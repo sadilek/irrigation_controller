@@ -331,10 +331,10 @@ with BuildPart() as board_plate:
     extrude(amount=T)
 blocks = [connector_block(name) for name in BODIES]
 
-# Parts whose footprint brings no 3D model: length, width, height, as large as the maker's drawing or, for the fuses
-# and U4, the package allows. Where they sit comes from the placement file of `make fab`.
-STAND_INS = {"F1": (7.98, 5.44, 2.0), "F2": (7.98, 5.44, 2.0), "F3": (4.73, 3.41, 1.5), "U4": (3.1, 3.1, 1.0),
-             "SW1": (6.75, 5.15, 1.65), "SW2": (6.75, 5.15, 1.65)}
+# Parts whose footprint brings no 3D model: length, width, height, as large as the maker's drawing allows. Where they
+# sit comes from the placement file of `make fab`. Empty since every populated part has a model (2026-12-18); J3 keeps
+# its block from the maker's drawing besides its model.
+STAND_INS = {}
 stand_ins = {"J3": connector_block("J3")[0]}
 placement = REPO / "build" / HERE.name / "fab" / f"{HERE.name}-cpl-jlcpcb.csv"
 if placement.exists():

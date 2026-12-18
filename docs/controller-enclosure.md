@@ -4,9 +4,9 @@ The printed box the controller hangs in, and the board outline that goes with it
 mounting holes and the connector positions in
 [`boards/controller/mech.json`](../boards/controller/mech.json) are shared with the layout.
 
-Status: signed off by the owner on 2026-12-17 together with the layout
-([`controller-layout.md`](controller-layout.md)), the third hold point. Written on 2026-12-17. No part
-of it has been printed yet.
+Status: written on 2026-12-17. No part of it has been printed yet. The owner ordered the board on
+2026-12-18 without the test fit below ([`controller-layout.md`](controller-layout.md#the-order-2026-12-18));
+the fit is tried with the first printed box.
 
 What the owner decided (2026-12-17): the box is screwed to the wall, the cables leave downwards, and
 there is room for a box of about 12 × 12 × 4 cm with 10 cm free below it. The requirements come from
@@ -122,8 +122,10 @@ lower corners, flush with the rim.
 | Every printed mesh is closed | yes, 4 of 4 |
 | Each check can fail (`make selftest`): lid lowered by 4 mm, pockets around the pins filled, hooks of 2.5 mm instead of 1.2 mm, a populated part left out | reported |
 
-Seven parts have no 3D model: USB socket, both buttons, the three fuses and the transceiver. Blocks of their
-largest size stand in for them.
+Every populated part has a 3D model. Until 2026-12-18 seven had none (USB socket, both buttons, the three fuses and the
+transceiver), and blocks of their largest size stood in for them: KiCad 10.0.1 ships no model for four of their
+footprints. Those four now carry JLCPCB's models ([`lib/README.md`](../lib/README.md)), the two new fuses bring their own.
+The USB socket J3 keeps a block from the maker's drawing besides its model.
 
 ## Test fit
 

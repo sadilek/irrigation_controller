@@ -106,12 +106,12 @@ def c22u(name, p1, p2):
     c(name, "22uF", p1, p2, "CL31A226KAHNNNE", "Samsung Electro-Mechanics", package="1206", voltage="25V", dielectric="X5R")
 
 
-def fuse(name, p1, p2, footprint, mpn, manufacturer, value):
+def fuse(name, p1, p2, footprint, mpn, manufacturer, value, symbol="Polyfuse"):
     Component(
         name=name,
         prefix="F",
-        symbol=Symbol(SYM + "Polyfuse.kicad_sym"),
-        footprint=File(FP + footprint),
+        symbol=Symbol(SYM + symbol + ".kicad_sym"),
+        footprint=File(footprint),
         pins={"1": p1, "2": p2},
         part=Part(mpn=mpn, manufacturer=manufacturer),
         properties={"value": value},
@@ -152,8 +152,9 @@ Component(
     pins={"Pin_1": AC_IN_A, "Pin_2": AC_IN_B},
     part=Part(mpn="KF142R-5.08-2P", manufacturer="Cixi Kefa Elec"),
 )
-# F1 takes the electronics off the transformer when anything behind it fails short.
-fuse("F1", AC_IN_A, AC_F1, "Fuse_2920_7451Metric.kicad_mod", "BSMD2920-075-60V", "BHFUSE", "0.75A 60V")
+# F1 takes the electronics off the transformer when anything behind it fails short. One-time and
+# rated for AC: a short behind it means a broken part, and a tripped fuse carries the pair's voltage.
+fuse("F1", AC_IN_A, AC_F1, LCSC + "FUSE-SMD_L10.1-W3.1.kicad_mod", "0443001.DR", "Littelfuse", "1A 250VAC", symbol="Fuse")
 tvs_48v("D1", AC_F1, AC_IN_B)
 # The maker's pin numbers: 1 +, 2 -, 3 and 4 AC. KiCad's own MB6S symbol numbers them differently.
 Component(
@@ -207,7 +208,8 @@ for name, hot, cold in (("C_Y1", RES_P, V12), ("C_Y2", RES_N, GND)):
 
 # --- 24 VAC output ------------------------------------------------------------------------------
 
-fuse("F2", AC_IN_A, AC_F2, "Fuse_2920_7451Metric.kicad_mod", "BSMD2920-075-60V", "BHFUSE", "0.75A 60V")
+# F2 resets after a short on the cable (requirement C8); rated 72 V AC. Through-hole, 15.2 mm high.
+fuse("F2", AC_IN_A, AC_F2, LCSC + "FUSE-TH_L10.2-W3.0-P5.10-D0.8-S1.20.kicad_mod", "RXEF075", "Littelfuse", "0.75A 72VAC")
 # Both wires are switched, by the normally open contacts. The normally closed ones stay open.
 Component(
     name="K1",
@@ -305,7 +307,7 @@ for name, spare, ac in (("JP1", SPARE_1, AC_A), ("JP2", SPARE_2, AC_B)):
     )
 
 schottky("D3", V12, V12_D3)
-fuse("F3", V12_D3, BUS_12V, "Fuse_1812_4532Metric.kicad_mod", "mSMD020-60V", "TECHFUSE", "0.2A 60V")
+fuse("F3", V12_D3, BUS_12V, LCSC + "Fuse_1812_4532Metric.kicad_mod", "mSMD020-60V", "TECHFUSE", "0.2A 60V")
 # Unidirectional: also clamps a negative surge, at its forward voltage.
 Component(
     name="D5",
@@ -339,7 +341,7 @@ Component(
     name="U4",
     prefix="U",
     symbol=Symbol(SYM + "THVD2410DRB.kicad_sym"),
-    footprint=File(FP + "VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm.kicad_mod"),
+    footprint=File(LCSC + "VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm.kicad_mod"),
     pins={"RO": RXD, "~{RE}": DIR, "DE": DIR, "DI": TXD, "GND": GND, "A": BUS_A, "B": BUS_B, "VCC": V33},
     part=Part(mpn="THVD2410DRBR", manufacturer="Texas Instruments"),
 )
@@ -392,7 +394,7 @@ for name, net in (("SW1", EN), ("SW2", BOOT)):
         name=name,
         prefix="SW",
         symbol=Symbol(SYM + "SW_Push.kicad_sym"),
-        footprint=File(FP + "SW_Push_1P1T_XKB_TS-1187A.kicad_mod"),
+        footprint=File(LCSC + "SW_Push_1P1T_XKB_TS-1187A.kicad_mod"),
         pins={"1": net, "2": GND},
         part=Part(mpn="TS-1187A-B-A-B", manufacturer="XKB Connection"),
         properties={"value": "Reset" if name == "SW1" else "Boot"},
@@ -404,7 +406,7 @@ Component(
     name="J3",
     prefix="J",
     symbol=Symbol(SYM + "USB_C_Receptacle_USB2.0_16P.kicad_sym"),
-    footprint=File(FP + "USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod"),
+    footprint=File(LCSC + "USB_C_Receptacle_HRO_TYPE-C-31-M-12.kicad_mod"),
     pins={
         "VBUS": VBUS,
         "GND": GND,

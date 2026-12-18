@@ -9,7 +9,9 @@ added in [`controller-layout.md`](controller-layout.md) and
 [`controller-enclosure.md`](controller-enclosure.md). On 2026-12-07 the owner dropped
 the 120 Ω terminator the first version had; see [RS485](#rs485). On 2026-12-16 Codex reviewed the
 page at the owner's request. The supply is isolated since then, and the checks before a valve opens
-are stricter; see [What the review changed](#what-the-review-changed).
+are stricter; see [What the review changed](#what-the-review-changed). On 2026-12-18 fuses F1 and F2
+were replaced by types rated for AC, as the owner decided on 2026-12-17; the owner signed that change off
+on 2026-12-18.
 
 The controller sits in a dry shed at the near end of the buried cable. It replaces the D1 Mini, the
 USB supply, the step-up converter and the RS485 module described in
@@ -154,7 +156,8 @@ switch closes again by itself is not stated in its datasheet.
 Short-circuit current. Between no load and 1.67 A the checked transformer's voltage falls by 3.5 V,
 so it behaves like 2.1 Ω in series. This is an estimate from its load regulation, not a datasheet
 value. At the 9 VA this system draws it delivers about 26.7 V. Into a short on the board it delivers
-at most about 30.3 V / 2.2 Ω = 14 A RMS, with 0.1 Ω for fuse F2 added.
+at most about 30.3 V / 2.35 Ω = 13 A RMS, with 0.25 Ω for fuse F2 added, its lowest resistance
+(Littelfuse RXEF series, p. 2).
 
 Requirement C6. The node's triac withstands 30 A peak for one mains cycle, 17 A for ten and about 15
 A for fifteen, starting at 25 °C (ST DocID7699 Rev 9, figure 6, p. 4). The node's fuse needs up to
@@ -212,7 +215,7 @@ Half-wave rectification loads the transformer with direct current.
 
 | Part | Choice | What the datasheet says | Why |
 |---|---|---|---|
-| F1 | BSMD2920-075-60V, resettable, 2920 | Holds 0.75 A at 25 °C and 0.50 A at 60 °C, trips at 1.5 A, 60 V DC, 40 A, within 0.3 s at 8 A, 0.1 Ω new to 1.0 Ω one hour after a trip (BHFUSE BSMD2920 series, p. 1, 3 and 5) | Takes the electronics off the transformer when anything behind it fails short: D1, the rectifier, a capacitor, the converter. The electronics draw 0.15 A RMS typically and about 0.5 A with 6 W and low mains, which lasts for moments only |
+| F1 | 0443001.DR, one-time fuse, slow-blow, 1 A, surface-mount, 10.1 × 3.1 mm | 250 V AC, interrupts 50 A at 250 V AC; opens within 120 s at 250 % and holds 100 % for at least 4 h; 0.18 Ω cold and 10.17 A²s melting I²t, both nominal; to be derated by 25 % for continuous operation, and by about 5 % more at 60 °C (Littelfuse 443 series, 2016, p. 1 and 2) | Takes the electronics off the transformer when anything behind it fails short: D1, the rectifier, a capacitor, the converter. The electronics draw 0.16 A RMS typically and 0.55 to 0.6 A with U1 at its full 6 W and low mains, against 0.7 A allowed at 60 °C. Charging the empty reservoir takes 0.3 A²s. One-time, because a short behind it means a broken part that needs repair anyway |
 | D1 | SMBJ48CA across the pair, behind F1 | Stand-off 48 V, breakdown from 53.3 V, clamps at 77.4 V with 7.8 A, 600 W for 10/1000 µs (Littelfuse SMBJ series, p. 2) | The same part as on every node. It also stops what comes through the transformer from the mains |
 | BR1 | MB10S bridge rectifier | 1 A average, 1000 V, 35 A surge for 8.3 ms, 85 K/W (MDD MB1S thru MB10S, p. 1) | Carries about 0.26 A at most. Charging the empty reservoir takes up to 28 A for half a millisecond |
 | C1 to C4 | 4 × 100 µF, 100 V, aluminium electrolytic, 12.5 × 13.5 mm | 450 mA ripple each at 100 kHz and 105 °C, times 0.7 at 120 Hz; tolerance ±20 %, up to 30 % less after 5000 h at 105 °C; −55 to 105 °C (Lelon VZH series, p. 1 and 3) | Keeps the converter above its 18 V also with aged capacitors. Ripple current is about 0.45 A at most, against 1.2 A allowed for the four |
@@ -235,12 +238,12 @@ Electrolytic capacitors are excluded on the valve node, which lies in the ground
 being looked at. Here the reservoir needs 400 µF at 100 V, which no other kind offers at this size;
 the parts are rated 5000 h at 105 °C and will see 60 °C at most.
 
-F1 and F2 are rated 60 V DC, without a value for AC. Tripped, they carry the 34 to 47 V peak of the pair.
-This page had put the voltage in a surge at the clamp level of 77 V at most and accepted that. That was wrong: D1
-and D2 sit behind the fuses, so nothing limits a surge on a tripped F1, and on F2 two clamp levels can add up to about
-160 V. The maker advises against such a use. Both fuses are to be replaced before an
-order by types with an AC rating (owner, 2026-12-17); the calculation and the parts are in
-[`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac).
+A tripped F1 or F2 carries the 34 to 47 V peak of the pair, and in a surge more: D1 and D2 sit behind the fuses,
+so nothing limits a surge on a tripped F1, and on F2 two clamp levels can add up to about 160 V. Until 2026-12-18
+both fuses were resettable types rated 60 V DC only (BSMD2920-075-60V), whose maker advises against such a use. Since
+then both are rated for AC: F1 for 250 V, F2 for 72 V (owner, 2026-12-17). A strong surge while a fuse is tripped
+stays possible; it takes a short and the surge at the same time, and the owner accepts it. The calculation and the
+alternatives are in [`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac).
 
 ### Converters
 
@@ -298,7 +301,7 @@ the pair, jack.
 
 | Part | Choice | What the datasheet says |
 |---|---|---|
-| F2 | BSMD2920-075-60V, as F1 | See [Rectifier](#rectifier-reservoir-and-the-voltage-they-see) |
+| F2 | RXEF075, resettable, through-hole, 10.2 × 3.0 mm, 15.2 mm high | Holds 0.75 A at 20 °C and 0.47 A at 60 °C, trips at 1.5 A; 72 V AC RMS or DC, 40 A; at most 6.3 s at 3.75 A, typically about 0.4 s at 8 A and 0.1 s at 14 A; 0.25 to 0.40 Ω new, at most 0.60 Ω one hour after a trip; typically 0.92 W while tripped, in still air at 20 °C (Littelfuse RXEF series, 2018, p. 2 and 3, curve J). Carries 0.22 A with one valve open, 0.37 A at switch-on |
 | K1 | HF115F/012-2ZS4, two changeover contacts, sealed; only the normally open contacts are used | Contacts 8 A at 250 V AC; coil 12 V, 360 Ω ±10 %, about 400 mW, pulls in from 8.4 V at 23 °C; 5000 V AC between coil and contacts, 1000 V AC across an open contact; operates within 15 ms; −40 to 85 °C (Hongfa HF115F, 2023 Rev. 2.01, p. 1) |
 | D2 | SMBJ48CA across the pair at the jack | As D1 |
 | U5 | LTV-814S-TA1 with 15 kΩ in series, the node's monitor circuit | Two LEDs back to back, current transfer at least 20 % at 1 mA, 5000 V RMS, −50 to 110 °C (Lite-On LTV-8x4 series Rev. J, p. 2, 9 and 10) |
@@ -354,18 +357,18 @@ contacts are silver alloy, which needs some current to stay clean; 0.2 A at 24 V
 ### Faults on the 24 VAC side
 
 A resettable fuse is slow near its trip current. Between the current it holds and the current that
-surely trips it (0.75 and 1.5 A for F2 at 25 °C), it may trip after minutes or not at all. Two such
+surely trips it (0.75 and 1.5 A for F2 at 20 °C), it may trip after minutes or not at all. Two such
 fuses in series are not strictly selective either.
 
 | Fault | What happens |
 |---|---|
 | Valve wire or solenoid shorted at a node | The node's fuse (0.5 A hold, 1.0 A trip) usually trips first, because it is the smaller one, and the other nodes keep their supply. If F2 trips too, all valves close, and U5 shows it. The relay opens, and both fuses cool down and reset |
-| The 24 VAC pair shorted close to the controller | Up to 14 A RMS flow until F2 trips, after 0.3 s at most at 8 A. The valves close. U5 reports no voltage and the relay opens. If the converter's supply breaks down first, the controller restarts, and the relay is open after a restart. The relay stays open until somebody opens a valve again. The jack's contacts (rated 1.5 A, Amphenol, p. 1) and the relay's (8 A) have no rating for such a pulse; the relay may weld, which U5 shows, and has to be replaced then |
+| The 24 VAC pair shorted close to the controller | Up to 13 A RMS flow until F2 trips, typically after about 0.1 s at 14 A and 0.4 s at 8 A; the datasheet gives a maximum only for 3.75 A, 6.3 s. The valves close. U5 reports no voltage and the relay opens. If the converter's supply breaks down first, the controller restarts, and the relay is open after a restart. The relay stays open until somebody opens a valve again. The jack's contacts (rated 1.5 A, Amphenol, p. 1) and the relay's (8 A) have no rating for such a pulse; the relay may weld, which U5 shows, and has to be replaced then |
 | The pair shorted far away | The cable limits the current, to 0.9 A at 100 m, and F2 may or may not trip. The transformer carries it (22 VA) and the cable turns 21 W into heat over its whole length. Voltage is missing at the short and beyond it; nodes closer to the controller still get part of it. The monitors of closed valves at and beyond the short read "no voltage", and the relay opens within about 3 s. If no monitor shows it, the short ends with the valve's run time |
 | The wires between transformer and board shorted | No fuse on the board sees this current. The transformer's protector acts, and the controller is off until the short is removed |
 | A 24 VAC wire touches a bus wire | Only microamperes flow, everything keeps working, nothing reports it. A second contact from the other 24 VAC wire is a short through the bus parts |
 | D2 shorted | As a short close to the controller, and no valve opens until D2 is replaced |
-| D1, rectifier, reservoir or converter input shorted | F1 trips, the controller is off until the part is replaced |
+| D1, rectifier, reservoir or converter input shorted | F1 blows, the controller is off until the part and F1 are replaced |
 
 ## 12 V bus output
 
@@ -665,7 +668,8 @@ carry the RS485 branch that [`bus-protocol.md`](bus-protocol.md#cable) reserves 
 
 ## Part selection
 
-LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, read on 2026-12-16.
+LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, read on 2026-12-16; for F1
+and F2 on 2026-12-18.
 
 | Ref | Part | Qty | LCSC | Class | Stock | Price |
 |---|---|---|---|---|---|---|
@@ -682,7 +686,8 @@ LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, rea
 | D5 | SMBJ15A (Littelfuse) | 1 | C83846 | extended | 44,765 | $0.13 |
 | D6 | PSM712-LF-T7 (ProTek) | 1 | C32677 | basic | 119,784 | $0.33 |
 | D3, D4, D7 | SS14, Schottky diode | 3 | C2480 | basic | 1,970,677 | $0.02 |
-| F1, F2 | BSMD2920-075-60V | 2 | C960031 | extended | 11,033 | $0.12 |
+| F1 | 0443001.DR (Littelfuse), 1 A slow-blow, 250 V AC; since 2026-12-18 | 1 | C95352 | extended | 1,611 | $0.96 |
+| F2 | RXEF075 (Littelfuse), resettable, 72 V AC, through-hole; since 2026-12-18 | 1 | C469015 | extended | 3,027 | $0.30 |
 | F3 | mSMD020-60V | 1 | C70108 | extended | 52,764 | $0.05 |
 | J1 | KF142R-5.08-2P, spring terminal, through-hole | 1 | C475144 | extended | 32,759 | $0.16 |
 | J2 | RJHSE-5080, RJ45 jack, through-hole | 1 | C599441 | extended | 5,882 | $0.94 |
@@ -691,8 +696,8 @@ LCSC number, JLCPCB class, stock and unit price at the lowest quantity tier, rea
 | LED | Green 0603, the node's type | 3 | C2986048 | extended | 25,425 | $0.02 |
 
 The inductor of U2, the relay's transistor and its diode, resistors and the remaining capacitors are
-JLCPCB basic parts or are fixed with the bill of materials. Parts for one board come to about $20.
-Sixteen part types are "extended", for which JLCPCB charges a set-up fee per type and order; the
+JLCPCB basic parts or are fixed with the bill of materials. Parts for one board come to about $21.
+Seventeen part types are "extended", for which JLCPCB charges a set-up fee per type and order; the
 estimate before the order has the exact amount. One controller is needed; how many boards are
 assembled is decided with that estimate.
 
@@ -728,7 +733,7 @@ node's pages left to the controller.
 | 8 VA transformer | A 40 VA safety transformer; the sum of all loads is about 20 VA at most |
 | Transformer open-circuit voltage unknown | Required: at most 30 V. The checked type has 27.5 V |
 | Transformer voltage with one valve open | Measured with a multimeter at commissioning |
-| The 24 VAC supply must not deliver more than 30 A into a short at a node, and a larger transformer gets a fuse at the controller | At most 14 A RMS on the board. At a node at most 15 A peak, confirmed by a measurement at the nearest node; see [Transformer](#transformer) |
+| The 24 VAC supply must not deliver more than 30 A into a short at a node, and a larger transformer gets a fuse at the controller | At most 13 A RMS on the board. At a node at most 15 A peak, confirmed by a measurement at the nearest node; see [Transformer](#transformer) |
 | USB supply and step-up converter for 12 V | One converter from the rectified 24 VAC; 10.7 to 12.1 V at the jack at 0.07 A |
 | Termination and bias on the bus | No terminator; 2 × 1 kΩ bias on the board, idle level about 3 V. The measurement at commissioning and the resistors on the old module's perfboard ([`existing-system.md`](existing-system.md#bias-at-the-controller)) end with the old controller |
 | Is R0 bridged on the controller's RS485 module? | The module goes |
@@ -800,7 +805,8 @@ time. Its findings were checked one by one; this table has both rounds.
 | Lelon, *VZH series, SMD aluminum electrolytic capacitors* | Specifications (p. 1), ripple current table (p. 3) |
 | Littelfuse, *SMBJ series* | Electrical characteristics table (p. 2) |
 | ProTek Devices, *PSM712*, 05094.R8 | Electrical characteristics (p. 2) |
-| BHFUSE, *BSMD2920 series*, revision 2025 | Electrical characteristics (p. 1), hold current over temperature (p. 5) |
+| Littelfuse, *443 Series Fuse*, revised 2016-06-23 | Ratings, cold resistance, melting I²t (p. 1), re-rating over temperature, average time-current curve (p. 2), land pattern (p. 3) |
+| Littelfuse, *PolySwitch Resettable PPTCs, Radial Leaded, RXEF Series*, 2018 | Electrical characteristics (p. 2), time-to-trip curve J (p. 2), hold current over temperature (p. 3), dimensions (p. 5) |
 | Techfuse, *mSMD020-60V* specification sheet | Electrical characteristics and hold current over temperature (p. 2) |
 | Lite-On, *LTV-8x4 series*, Rev. J | Optocoupler, as cited in the valve node's specification |
 | STMicroelectronics, *T4 series*, DocID7699 Rev 9 | Surge current of the node's triac over the number of cycles (figure 6, p. 4) |

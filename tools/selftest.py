@@ -6,10 +6,12 @@ Every check proves that a real check can fail when a defect is introduced:
   * throwaway:  lowered lid collides with header
   * valve-node: lowered lid, shifted UPDI plug, board support without pin pockets,
                 coarse thread loft (8 steps/turn), changed schematic net label,
-                3 DRC rules (24 VAC to logic, no copper under optocouplers, screw heads)
+                3 DRC rules (24 VAC to logic, no copper under optocouplers, screw heads),
+                a moved via that the rebuild check must report
   * controller: lowered lid, board support without pin pockets, missing stand-in,
                 lid hooks too long to tip open,
-                4 DRC rules (24 VAC to logic, inside 24 VAC side, isolation gap, screw heads)
+                4 DRC rules (24 VAC to logic, inside 24 VAC side, isolation gap, screw heads),
+                a moved via that the rebuild check must report
   * firmware:   simulator with wrong bus-loss timeout fails bustest;
                 controller supervisor that ignores the other valves fails its tests
 
@@ -37,8 +39,9 @@ def run_cmd(cmd, cwd=REPO):
 
 
 def ensure_fab(boards):
-    """Ensure build/<board>/fab/<board>.step exists for collision selftests."""
-    missing = [b for b in boards if not (REPO / "build" / b / "fab" / f"{b}.step").exists()]
+    """Ensure build/<board>/fab/<board>.step and the placement file exist for collision selftests."""
+    fab = lambda b: REPO / "build" / b / "fab"
+    missing = [b for b in boards if not ((fab(b) / f"{b}.step").exists() and (fab(b) / f"{b}-cpl-jlcpcb.csv").exists())]
     if not missing:
         return
     with ThreadPoolExecutor(max_workers=len(missing)) as ex:
@@ -110,7 +113,12 @@ def test_controller_missing_standin():
             if rc != 0:
                 return False, f"selftest: controller stand-in setup failed:\n{out}"
         (tmp / "stand-ins.json").write_text('["J3"]\n')
-        rc, out = run_cmd(["uv", "run", "python", "tools/collide.py", "controller", "--enclosure-dir", str(tmp)])
+        # Every populated part of the controller has a 3D model, so a part without one is added to a copy of
+        # the placement file: a designator that is neither in the board STEP nor a stand-in.
+        placement = existing / "fab" / "controller-cpl-jlcpcb.csv"
+        rows = placement.read_text().splitlines()
+        (tmp / "placement.csv").write_text("\n".join(rows + [",".join(["X99"] + rows[1].split(",")[1:])]) + "\n")
+        rc, out = run_cmd(["uv", "run", "python", "tools/collide.py", "controller", "--enclosure-dir", str(tmp), "--placement", str(tmp / "placement.csv")])
         if rc == 0 or "populated parts without a 3D model, not checked" not in out:
             return False, f"selftest: populated part missing in the collision check NOT detected\n{out}"
         return True, "selftest: populated part missing in the collision check detected as expected"
@@ -123,6 +131,12 @@ def test_drc(board, net, layer, x1, y1, x2, y2, expected):
     lines = [l for l in out.splitlines() if "memory leak" not in l and "create wxApp" not in l]
     msg = "\n".join(lines).strip()
     return rc == 0, msg
+
+
+def test_reproduce(board, net):
+    rc, out = run_cmd([KIPY, "tools/selftest-reproduce.py", board, net])
+    lines = [l for l in out.splitlines() if "memory leak" not in l and "create wxApp" not in l and "Debug:" not in l]
+    return rc == 0, "\n".join(lines).strip()
 
 
 def test_schematic(board, pcb_cmd):
@@ -188,6 +202,7 @@ def main():
             ("vn:drc-ac", lambda: test_drc("valve-node", "GND", "F.Cu", "60.0", "31.0", "60.0", "33.0", "24 VAC to logic")),
             ("vn:drc-opto", lambda: test_drc("valve-node", "GND", "B.Cu", "62.0", "10.0", "66.0", "10.0", "no copper under the optocouplers")),
             ("vn:drc-screw", lambda: test_drc("valve-node", "GND", "F.Cu", "6.5", "2.0", "6.5", "6.0", "screw heads and standoffs")),
+            ("vn:reproduce", lambda: test_reproduce("valve-node", "GND")),
         ])
 
     if "controller" in scopes:
@@ -200,6 +215,7 @@ def main():
             ("ctrl:drc-res", lambda: test_drc("controller", "RES_N", "F.Cu", "63.8", "24.0", "65.0", "24.0", "inside the 24 VAC side")),
             ("ctrl:drc-iso", lambda: test_drc("controller", "GND", "B.Cu", "48.0", "26.0", "50.0", "26.0", "no copper in the isolation gap")),
             ("ctrl:drc-screw", lambda: test_drc("controller", "GND", "F.Cu", "1.5", "24.0", "1.5", "28.0", "screw heads and standoffs")),
+            ("ctrl:reproduce", lambda: test_reproduce("controller", "GND")),
         ])
 
     if "firmware" in scopes:

@@ -4,17 +4,25 @@
 // test, later ESPHome through a serial adapter) can talk to nodes before a board exists. It does
 // not simulate the microcontroller: pins, serial port set-up and fuses are tested on the board.
 //
-//   valve-node-sim [--port PATH] [--nodes 1,2,3,4] [--speed N] [--no-ac] [--fault ADDR:OUTPUT:KIND]
+//   valve-node-sim [--port PATH] [--nodes 1,2,3,4] [--speed N | --step] [--no-ac] [--fault ADDR:OUTPUT:KIND]
 //
 //   --port   path of the symbolic link to the serial device (default /tmp/valve-node-bus)
 //   --nodes  switch settings of the nodes on the bus (default 1)
 //   --speed  the nodes' millisecond clock runs N times faster: with 60, the 60 s bus-loss timeout
 //            takes one second. Frame timing stays in real time.
+//   --step   the nodes' millisecond clock stands still and moves only by the command `advance MS`
+//            on standard input, which is answered with the line `clock MS` once every node has
+//            seen the new time. A test that steps the clock gets the same result however busy
+//            the computer is (bustest.py). Frame timing stays in real time.
 //   --no-ac  the 24 VAC supply is missing
 //   --fault  KIND open-wire: no solenoid on this output; KIND dead-triac: the output never conducts
 //
 // The same settings can be changed while it runs, one command per line on standard input:
-//   speed N | ac on|off | fault ADDR OUTPUT open-wire|dead-triac|none
+//   speed N | advance MS | sync | ac on|off | fault ADDR OUTPUT open-wire|dead-triac|none
+//
+// `sync` is answered with the line `sync` once the simulator has read every byte written to the
+// line before the command and every node has handled every complete frame. A client that gets no
+// answer to a frame learns this way that none is coming, however busy the computer is.
 
 #include <fcntl.h>
 #include <poll.h>
@@ -83,8 +91,17 @@ bool set_fault(int address, int output, const char* kind) {
   return true;
 }
 
+// Voltage lies across the triac when the supply is there, the solenoid closes the circuit and the
+// triac does not conduct. The real signal pulses at 100 Hz; here it is a level.
+void sample(SimNode& sim, bool ac) {
+  for (uint8_t out = 0; out < OUTPUTS; out++) {
+    bool conducts = sim.node.driven(out) && !sim.dead_triac[out];
+    sim.node.monitor(out, ac && !sim.open_wire[out] && !conducts);
+  }
+}
+
 void usage() {
-  fprintf(stderr, "usage: valve-node-sim [--port PATH] [--nodes 1,2,3,4] [--speed N] [--no-ac] [--fault ADDR:OUTPUT:open-wire|dead-triac]\n");
+  fprintf(stderr, "usage: valve-node-sim [--port PATH] [--nodes 1,2,3,4] [--speed N | --step] [--no-ac] [--fault ADDR:OUTPUT:open-wire|dead-triac]\n");
   exit(2);
 }
 
@@ -93,6 +110,7 @@ void usage() {
 int main(int argc, char** argv) {
   unsigned speed = 1;
   bool ac = true;
+  bool step = false;  // the nodes' clock moves only by `advance`
   const char* node_list = "1";
   const char* faults[32];
   int fault_count = 0;
@@ -105,6 +123,8 @@ int main(int argc, char** argv) {
       node_list = argv[++i];
     } else if (!strcmp(argv[i], "--speed") && has_value) {
       speed = (unsigned)atoi(argv[++i]);
+    } else if (!strcmp(argv[i], "--step")) {
+      step = true;
     } else if (!strcmp(argv[i], "--no-ac")) {
       ac = false;
     } else if (!strcmp(argv[i], "--fault") && has_value && fault_count < 32) {
@@ -158,13 +178,21 @@ int main(int argc, char** argv) {
   uint64_t last = 0;
   double node_ms = 0;  // the nodes' millisecond clock, which runs `speed` times faster
   bool commands = true;
+  uint64_t last_rx = 0;      // when bytes last came in from the line
+  bool sync_asked = false;   // `sync` read in this pass of the loop
+  bool sync_armed = false;   // `sync` read in an earlier pass: every poll since sees what came before it
   for (int i = 0; i < node_count; i++) nodes[i].node.begin((uint8_t)nodes[i].address, 0x01 /* power-on */, 0);
-  printf("bus: %s, nodes: %s, clock x%u%s\n", port, node_list, speed, ac ? "" : ", 24 VAC missing");
+  if (step) {
+    printf("bus: %s, nodes: %s, clock stepped%s\n", port, node_list, ac ? "" : ", 24 VAC missing");
+  } else {
+    printf("bus: %s, nodes: %s, clock x%u%s\n", port, node_list, speed, ac ? "" : ", 24 VAC missing");
+  }
 
   while (!stop) {
     pollfd pfds[2] = {{master, POLLIN, 0}, {STDIN_FILENO, POLLIN, 0}};
     uint8_t buffer[256];
     ssize_t received = 0;
+    bool advanced = false;
     if (poll(pfds, commands ? 2 : 1, 1) > 0) {
       if (pfds[0].revents & POLLIN) received = read(master, buffer, sizeof(buffer));
       if (commands && pfds[1].revents) {
@@ -178,6 +206,11 @@ int main(int argc, char** argv) {
           char word[16];
           if (sscanf(command, "speed %u", &value) == 1 && value >= 1) {
             speed = value;
+          } else if (step && sscanf(command, "advance %u", &value) == 1) {
+            node_ms += value;
+            advanced = true;
+          } else if (!strcmp(command, "sync")) {
+            sync_asked = true;
           } else if (sscanf(command, "ac %15s", word) == 1) {
             ac = !strcmp(word, "on");
           } else if (sscanf(command, "fault %d %d %15s", &address, &output, word) != 3 || !set_fault(address, output, word)) {
@@ -188,23 +221,24 @@ int main(int argc, char** argv) {
     }
 
     uint64_t now = micros64() - start;
-    node_ms += (double)(now - last) / 1000.0 * speed;
+    if (!step) node_ms += (double)(now - last) / 1000.0 * speed;
     last = now;
     uint32_t now_us = (uint32_t)now;
+    if (received > 0) last_rx = now;
     uint32_t now_ms = (uint32_t)(uint64_t)node_ms;
 
     for (int i = 0; i < node_count; i++) {
       SimNode& sim = nodes[i];
+      // The monitor sees the level the outputs had since the last pass before the clock moves on,
+      // so a monitor window that ends in a jump of the clock (`advance`, a busy computer) has seen it.
+      sample(sim, ac);
       for (ssize_t b = 0; b < received; b++) sim.node.receive(buffer[b], now_us);
       uint8_t length = sim.node.poll(now_ms, now_us);
       if (length && write(master, sim.node.response(), length) != length) perror("write");
+      sample(sim, ac);
 
       for (uint8_t out = 0; out < OUTPUTS; out++) {
         bool driven = sim.node.driven(out);
-        // Voltage lies across the triac when the supply is there, the solenoid closes the circuit
-        // and the triac does not conduct. The real signal pulses at 100 Hz; here it is a level.
-        bool conducts = driven && !sim.dead_triac[out];
-        sim.node.monitor(out, ac && !sim.open_wire[out] && !conducts);
         if (driven != sim.was_driven[out]) {
           sim.was_driven[out] = driven;
           double seconds = node_ms / 1000.0;
@@ -216,6 +250,19 @@ int main(int argc, char** argv) {
           }
         }
       }
+    }
+    // Only now has every node polled at the new time: its timeouts have fired, its log is out.
+    if (advanced) printf("clock %.0f\n", node_ms);
+    // The client wrote its frame before `sync`, so the frame was readable at every poll after the
+    // pass that read `sync`. Once such a poll finds the line empty and the frame gap has passed
+    // since the last byte, every node has handled every frame above and written its answer.
+    if (sync_armed && !(pfds[0].revents & POLLIN) && now - last_rx >= valve_node::FRAME_GAP_US) {
+      printf("sync\n");
+      sync_armed = false;
+    }
+    if (sync_asked) {
+      sync_armed = true;
+      sync_asked = false;
     }
   }
 

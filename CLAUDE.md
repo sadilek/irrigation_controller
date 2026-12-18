@@ -43,15 +43,15 @@ insert into a cork-like taper and thin noses into sleeves, one after the other s
 ([`docs/valve-node-enclosure.md`](docs/valve-node-enclosure.md), "Cable entries"), to be tried on a printed test piece with one entry before the base is printed again.
 The controller has a specification ([`docs/controller-spec.md`](docs/controller-spec.md)), signed
 off on 2026-12-16, and a schematic with bill of materials
-([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
-fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
-([`docs/controller-enclosure.md`](docs/controller-enclosure.md)), its third hold point, were signed
-off by the owner on 2026-12-17. The fuses F1 and F2 are to be replaced before an order (owner, 2026-12-17;
-[`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
-controller has been printed or ordered. The controller's ESPHome configuration, with a supervisor
-that keeps at most one valve open and checks the outputs before and while watering, is written and
-tested against simulated nodes ([`docs/controller-firmware.md`](docs/controller-firmware.md)); it
-has not run on a chip yet.
+([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC, as the owner
+decided on 2026-12-17; the owner signed specification and schematic off again the same day
+([`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). The owner signed off layout
+and fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) by ordering five boards, two
+of them assembled, from JLCPCB on 2026-12-18, without a test fit. The printed box
+([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) has not been printed yet.
+The controller's ESPHome configuration, with a supervisor that keeps at most one valve open and
+checks the outputs before and while watering, is written and tested against simulated nodes
+([`docs/controller-firmware.md`](docs/controller-firmware.md)); it has not run on a chip yet.
 
 ## Rules that are not negotiable
 
@@ -90,6 +90,7 @@ has not run on a chip yet.
 make setup                 # once per checkout: pinned tools into .tools/, Python env into .venv/
 make all BOARD=<board>     # whole chain: source -> KiCad files -> ERC -> layout -> DRC -> fab -> enclosure -> collision
 make verify BOARD=<board>  # all checks for one board, no committed file is modified
+make reproduce BOARD=<board>  # rebuild in a copy, compare with the committed board (valve node, controller)
 make verify-changes        # checks scoped to files changed on the current branch/working tree
 make help                  # every target with its output
 make firmware-test         # valve node firmware: unit tests and bus test; controller supervisor tests
@@ -366,8 +367,16 @@ on the committed files of the valve node and the controller; after changing a la
   clearance `SetLocalClearance`, and write the distance as a custom rule; a custom rule beats the zone.
 - **Never put an open via into a pad that gets solder paste.** It draws the solder away. Put the vias beside the
   thermal pad and join them with short wide copper.
+- **JLCPCB does not always offer Economic assembly.** For the controller its form offered only Standard
+  (set-up €23.95 instead of about $8, X-ray inspection), and the quote came out about $35 above the estimate
+  (2026-12-18). Look at the assembly types the form offers before estimating a board's cost.
 - **A part without a 3D model is missing in the collision check without a word.** `tools/collide.py` names such
-  parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`).
+  parts; give them blocks (`STAND_INS` in `boards/controller/enclosure.py`). KiCad 10.0.1 refers to models it does
+  not ship (USB-C socket, a button, 1812 fuse, VSON-8): the owner saw the gaps in the renders (2026-12-18). Copies of
+  those footprints in `lib/lcsc/` carry JLCPCB's models ([`lib/README.md`](lib/README.md)).
+- **The grid router sees hand-drawn copper only where it passes the nodes of its 0.1 mm grid.** A track from a pin
+  to a pad centre off the grid (y = 8.625) looked unconnected, and `tools/gridroute.py` drew a second 3.3 V track
+  beside it (2026-12-18). End hand-drawn tracks on the grid and add a short stub to an off-grid centre.
 - **A clamp behind a fuse does not protect the fuse.** Once F1 of the controller has tripped, its TVS diode is cut
   off from the source, and nothing limits the surge across the fuse; between two clamped ends the levels
   add up (2026-12-17). Work out the voltage across the open or tripped fuse for a surge from either side, and take
@@ -376,11 +385,22 @@ on the committed files of the valve node and the controller; after changing a la
   diode against a surge that arrives while a fuse is tripped, and a further card on the valve node. The
   owner called it overengineered (2026-12-17). Name what has to coincide for the fault, and prefer swapping a part over
   adding one.
+- **A through-hole part's 3D model shows its leads as delivered, not as soldered.** The controller's RXEF075
+  fuse came with leads 6.2 mm below the board, and the collision check found them in the floor of the box. JLCPCB
+  cuts leads but states no length: ask for one in the order's remark field, and cut the model's leads to that length
+  (`docs/controller-layout.md`, "F1 and F2 rated for AC") (2026-12-18).
+- **A test must not race a simulated clock against wall time.** The bus test ran the simulator's
+  clock 180 times faster and slept; 55 ms of delay under load made 50 s of silence more than 60 s,
+  and the check failed once with no firmware change (2026-12-18). Step a simulated clock from the
+  test and wait for confirmations, also for "no answer" (`sim/sim.cpp --step`, `sync`). To try a
+  timing test under load, run it with `taskpolicy -b` beside a dozen busy processes: the old test
+  failed there in 20 of 20 runs; normal priority beside 56 busy processes did not show it.
 - **A change to the router can change the boards.** Commit ac05d56 sped up `tools/gridroute.py` without changing a cost or a
   rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
-  DRC, `make verify` and `make selftest` all passed (found 2026-12-17). After a change there rebuild both real boards
-  and compare the copper (`docs/toolchain.md`, "What does not hold up", 10). The valve node is ordered: if its
-  board comes out differently, tell the owner instead of committing it.
+  DRC, `make verify` and `make selftest` all passed (found 2026-12-17). `make reproduce BOARD=<board>` now
+  rebuilds a board in a copy and compares the copper (`docs/toolchain.md`, "Rebuild check"); `make verify-changes`
+  runs it for both real boards after such a change. The valve node is ordered: if its board comes out
+  differently, tell the owner instead of committing it.
 - **A C++ namespace must not share the name of an ESPHome component.** The supervisor's core in a
   namespace `valve_supervisor` made every use inside `esphome::valve_supervisor` ambiguous, and the
   build failed. The core's namespace is `irrigation`. ESPHome for the ESP32 (esp-idf) builds
