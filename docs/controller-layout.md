@@ -177,8 +177,8 @@ RXEF075 (resettable, 72 V AC, through-hole), after the owner signed the change o
 
 | | Before | Now |
 |---|---|---|
-| F1 | BSMD2920, 2920 package, at (81.4, 43), turned by 90° | 0443001.DR at the same place. Its pads reach 0.65 mm further up and down; the track to D1 starts 1.3 mm higher |
-| F2 | BSMD2920 at (78, 51) | RXEF075 at (78, 51.5), 0.5 mm lower, so that its body keeps clear of F1's pad. Its leads are 1.2 mm apart across the body, so the track to the relay starts 0.9 mm further left and its two vias moved with it |
+| F1 | BSMD2920, 2920 package, at (81.4, 43), turned by 90° | 0443001.DR at the same place. Its pads reach 6.3 mm from the centre instead of 4.35 mm; the track to D1 starts 1.3 mm higher |
+| F2 | BSMD2920 at (78, 51) | RXEF075 at (78, 51.5), 0.5 mm lower, so that its body keeps clear of F1's pad. Its pads are 5.0 mm apart and 1.2 mm across the body; the one towards the relay sits 0.9 mm further right than before, and the track's two vias moved with it |
 | Track from F2 to F1 (AC_IN_A) | Straight up | Up, then 45° to F1's pad, 0.9 mm to the right |
 | Everything else | | the same: compared through pcbnew, 9 track segments are gone and 10 new, all on AC_IN_A, AC_F1 and AC_F2, and 2 vias moved. The logic side, every other 24 VAC track and the zone outlines are unchanged |
 
@@ -192,12 +192,27 @@ than 15 mm. F1 carries 0.16 A typically and turns 5 mW into heat.
 **F2's leads.** The RXEF075 comes with leads of at least 7.6 mm below the kink its body sits on (p. 5). As fetched, its 3D model ended
 6.2 mm below the board, and the collision check found the leads in the floor of the box, which allows 4 mm. JLCPCB cuts
 leads in its through-hole process; the length is not stated, so the order asks for at most 2.5 mm
-([Ordering](#ordering), step 5). The model in `lib/` is cut there, as the other through-hole parts are, and the box
+([Ordering](#ordering), step 5), and the leads are measured on arrival (step 7). The model in `lib/` is cut there, as the other through-hole parts are, and the box
 does not change.
 
 **Turns.** Both footprints are JLCPCB's own (fetched from EasyEDA); F1's pads moved inwards by 0.025 mm each, around the
 same centre. Both are symmetric about their centre, so a turn by 180° looks the same: no correction in
 `lib/jlcpcb-parts.csv`. Neither fuse has a polarity.
+
+**Review.** Codex measured both boards, the placement file and the board STEP on 2026-12-18. It confirmed pads, nets,
+the changed tracks and vias, that nothing else changed, the turns, F2's 15.5 mm above and 2.5 mm below the board, the
+distances above, the cost and the order's remark. What it found:
+
+| Finding | Result |
+|---|---|
+| The short-circuit tests at the bring-up were unsafe as written | Right. A switch rated for 16 A AC, safety glasses, limits after which the test stops ([tests](controller-schematic.md#tests-at-the-bring-up)) |
+| U5 cannot show a welded relay: one welded pole is enough to keep 24 VAC away | Right. Both contacts are measured with the transformer off |
+| U5 losing the voltage does not show that F2 tripped | Right. The test records the current |
+| The 12 V test required F3 to trip; the specification allows the converter to keep retrying | Right, both pass now |
+| The lead length is only asked for | Right. The leads are measured on arrival, and cut if longer than 4 mm |
+| F1's pads and F2's moved pad were described wrongly | Right, corrected |
+| Figure 5 gives the lead offset as H, 1.17 mm | Not adopted as a fact: in its first review Codex read H as the body's thickness. The drawing puts the leads at the faces of the body, which supports about 1.17 mm |
+| J3's four shield tabs are through-hole joints too | Not changed: J3 is placed and soldered with the surface-mount parts, not charged per through-hole joint |
 
 ## Silkscreen
 
@@ -305,6 +320,8 @@ At jlcpcb.com, by the owner:
    overhangs the notch in the upper left corner. Keep process rails, tabs and neighbouring boards out of
    the notch. F2 (RXEF075): cut its leads to at most 2.5 mm below the board."
 6. Check the quote against the estimate below, then pay.
+7. When the boards arrive, measure F2's leads below the board. Longer than 4 mm, they are cut to 2.5 mm with side
+   cutters before the board goes into the box.
 
 ## Cost estimate
 
@@ -334,8 +351,8 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 1. **No board of this design exists.** Footprints, rectifier polarity and converter are checked on paper.
 2. **The corrections of four turns are calculated**, not seen. The preview is the check.
-3. **F2's lead pattern across the body (1.2 mm) is JLCPCB's**, not the maker's, which gives none. Whether its leads are
-   cut to 2.5 mm is asked in the order, not confirmed.
+3. **F2's lead pattern across the body (1.2 mm) is JLCPCB's.** The maker names no such dimension; its drawing suggests
+   about 1.17 mm. Whether its leads are cut to 2.5 mm is asked in the order, not confirmed: step 7 of the order checks it.
 4. **Stock of U1 is thin.** With fewer than the boards need, the order waits; a second source has another
    pinout to be compared first ([specification](controller-spec.md#part-selection)).
 5. **Bottom ground is not whole.** The four lanes cut it between module and transceiver. Both ends are

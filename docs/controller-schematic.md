@@ -138,7 +138,7 @@ Pin assignment of each part, read from the maker's document.
 | VZH101M2ATR-1313 | Footprint pad 1, at the chamfered corners, is + | Lelon VZH series |
 | KF142R-5.08-2P | Pin pattern, outline, side of the wire openings | Cixi Kefa KF142R-5.08 rev A |
 | 0443001.DR (F1) | Land pattern: two pads 3.25 × 3.43 mm, gap 6.10 mm, 12.6 mm over all. The fetched footprint had a gap of 6.15 mm and a courtyard smaller than its pads; both are corrected ([`lib/README.md`](../lib/README.md)). The fuse has no polarity | Littelfuse 443 series, p. 3 |
-| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body, against 4.3 to 5.8 mm (dimension C). The datasheet gives no value for the leads' offset across the body (F, figure 2); the footprint has 1.2 mm, from JLCPCB's own library, and a hole leaves each lead 0.25 mm of play besides what the bent leads give. Body at most 10.2 × 3.0 mm, the silkscreen outline; courtyard 0.25 mm around it. No polarity | Littelfuse RXEF series, p. 4 and 5 |
+| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body, against 4.3 to 5.8 mm (dimension C). The datasheet names no dimension for the leads' offset across the body; figure 5 draws the leads at the faces of the body, whose thickness H is 1.17 mm typical. The footprint has 1.2 mm, from JLCPCB's own library, and a hole leaves each lead 0.25 mm of play besides what the bent leads give. Body at most 10.2 × 3.0 mm, the silkscreen outline; courtyard 0.25 mm around it. No polarity | Littelfuse RXEF series, p. 4 and 5 |
 
 Two faults were found this way:
 
@@ -241,14 +241,17 @@ What stays open:
 #### Tests at the bring-up
 
 What the replaced fuses have to show on the first board, before the controller feeds the cable for good.
-A short on the 24 VAC pair draws up to 13 A from the transformer: use wire of at least 1.5 mm², a switch or a
-plug to make the short, and look away from the relay while it switches.
+
+Safety first. A short on the 24 VAC pair draws up to 13 A from the transformer. Make every short through a switch
+rated for at least 16 A AC (a mains switch or contactor will do) with wire of at least 1.5 mm², wired in while the
+transformer is off; switch it from arm's length and wear safety glasses. Stop at once and switch the transformer off
+if anything smokes, smells or a short has not ended after 10 s (24 VAC) or 100 s (12 V).
 
 | Test | How | Passes when |
 |---|---|---|
-| A shorted 12 V pair must not blow F1 | Short the 12 V wire (green/white, contact 3) against ground (contact 6), once at the controller's jack and once at the far end of the cable. Hold each short for 100 s; measure the RMS current in the 24 VAC input wire with a clamp meter meanwhile | F3 trips, the 12 V come back once the short is removed, F1 is whole. The input current stays below 0.7 A apart from moments; more than that for seconds is a reason to look again at F1's rating |
-| F2 trips on a short of the 24 VAC pair and resets | Open a valve, so that the relay is closed. Short the 24 VAC pair (contacts 1 and 2) near the controller, then at the far end of the cable. Record the current with an oscilloscope and a clamp probe, or at least the time until U5 reports the loss | Near: F2 trips within about a second, U5 reports no voltage, the relay opens within about 3 s. Far: the cable limits the current; F2 may not trip, and the monitors report the short. After the short is removed and a minute has passed, a valve opens again |
-| Relay and jack survive the pulse | After the near shorts: switch a valve on and off a few times; look at the jack's contacts 1 and 2 and the plug | The relay opens every time (U5 reports no voltage while it is open, so it has not welded). No marks of burning on the contacts |
+| A shorted 12 V pair must not blow F1 | Short the 12 V wire (green/white, contact 3) against ground (contact 6), once at the controller's jack and once at the far end of the cable. Hold each short for 100 s; measure the RMS current in the 24 VAC input wire with a clamp meter meanwhile | F1 is whole, and the 12 V come back after the short is removed (if not by themselves, after the transformer was off for some minutes). Whether F3 trips or the converter keeps retrying, both are allowed ([specification](controller-spec.md#12-v-bus-output)). The input current stays below 0.7 A apart from moments; more than that for seconds is a reason to look again at F1's rating |
+| F2 trips on a short of the 24 VAC pair and resets | Open a valve, so that the relay is closed. Short the 24 VAC pair (contacts 1 and 2) near the controller, then at the far end of the cable. Record the current in the fused wire with a clamp probe on an oscilloscope | Near: the current falls from amperes to some tens of milliamperes while the relay is still closed: that is F2 tripping, not the relay or a collapsing supply. Typically within about 0.1 to 0.4 s at 14 to 8 A; the datasheet guarantees only 6.3 s at 3.75 A (RXEF series, p. 2). Then the relay opens within about 3 s. Far: the cable limits the current; F2 may not trip, and the monitors report the short. After the short is removed and a minute has passed, a valve opens again |
+| Relay and jack survive the pulse | After the near shorts: transformer off, reservoir discharged (test pads R+ and R−). With the relay off, measure across each normally open contact, K1 pins 11–14 and 21–24, with a multimeter; then switch a valve on and off a few times; look at the jack's contacts 1 and 2 and the plug | Both contacts open with the relay off: U5 cannot see one welded pole while the other opens. The relay switches every time. No marks of burning on the contacts |
 
 What it changes:
 
