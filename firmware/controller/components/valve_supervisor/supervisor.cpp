@@ -43,6 +43,9 @@ Supervisor::Supervisor(const Settings& settings) : settings_(settings) {
   round_ok_ = false;
   round_running_ = false;
   good_round_ms_ = 0;
+  check_from_ms_ = 0;
+  watching_ = false;
+  recheck_ = false;
   round_start_ms_ = 0;
   problem_[0] = 0;
   want_ = NO_VALVE;
@@ -123,8 +126,15 @@ void Supervisor::set_in_service(uint8_t valve, bool in_service) {
   if (valve >= valve_count_) return;
   valves_[valve].in_service = in_service;
   if (!in_service && want_ == valve) want_ = NO_VALVE;
-  // A check that is running has to cover a node that came back into service.
-  if (in_service && (state_ == State::PRECHECK || state_ == State::POSTCHECK)) mask_ |= bit(valves_[valve].node);
+  if (!in_service) return;
+  // A node that came back into service is covered by the check that is running, or the check is
+  // done again if the command to open has not gone out yet.
+  const uint16_t node = bit(valves_[valve].node);
+  if (state_ == State::PRECHECK || state_ == State::POSTCHECK || (state_ == State::OPEN && round_running_)) {
+    mask_ |= node;
+  } else if (state_ == State::OPENING) {
+    recheck_ = true;
+  }
 }
 
 void Supervisor::set_api_connected(bool connected) {
@@ -153,6 +163,9 @@ void Supervisor::sent(uint32_t now_ms) {
 uint8_t Supervisor::tick(uint32_t now_ms) {
   now_ = now_ms;
   if (!started_) return 0;
+
+  // A deadline that ran out is acted on before an answer that came late can move the state on.
+  deadlines();
 
   if (txn_.active && txn_.out && !txn_.sending) {
     parse_response();
@@ -346,6 +359,26 @@ bool Supervisor::any_recently_silent(uint8_t* address) const {
   return false;
 }
 
+bool Supervisor::may_open(uint8_t valve, char* text, uint8_t size) const {
+  uint8_t silent_address;
+  if (any_recently_silent(&silent_address)) {
+    // It may have heard the last command and lost only its answer: until its own bus-loss timeout
+    // closed its valves, nothing else opens. This holds for nodes out of service too.
+    snprintf(text, size, "%s not opened: node %u fell silent less than %u s ago and may still have a valve open",
+             valves_[valve].name, silent_address, (unsigned)(settings_.silent_quiet_ms / 1000));
+    return false;
+  }
+  if (welded_) {
+    snprintf(text, size, "%s not opened: the relay's contacts may be welded", valves_[valve].name);
+    return false;
+  }
+  if (!bus_voltage_ok_) {
+    snprintf(text, size, "%s not opened: 12 V on the bus missing", valves_[valve].name);
+    return false;
+  }
+  return true;
+}
+
 // --- Rules -------------------------------------------------------------------------------------
 
 void Supervisor::set_fault(const char* format, ...) {
@@ -389,7 +422,12 @@ void Supervisor::enter(State state) {
       txn_.active = false;
     }
   }
-  if (state == State::SETTLE || (state == State::POSTCHECK && state_ != State::SETTLE)) check_from_ms_ = now_;
+  // The check round counts from the relay closing (or, without a relay, from the start of the
+  // sequence), also when it is done again for another valve.
+  if (state == State::SETTLE) check_from_ms_ = now_;
+  if (state == State::OPENING) watching_ = true;
+  if (state == State::IDLE || state == State::MAKE_SAFE) watching_ = false;
+  recheck_ = false;
   state_ = state;
   state_ms_ = now_;
   timer_ms_ = now_;
@@ -525,6 +563,39 @@ bool Supervisor::check_outputs(uint8_t node, bool target_open, char* problem, ui
   return true;
 }
 
+bool Supervisor::deadlines() {
+  char text[sizeof(fault_)];
+  if (watching_ && elapsed(good_round_ms_, settings_.open_deadline_ms)) {
+    // A valve may be open: whatever the state, 3 s without a complete correct check open the relay.
+    const unsigned limit = (unsigned)settings_.open_deadline_ms;
+    const char* problem = problem_[0] ? problem_ : nullptr;
+    if (state_ == State::OPENING || state_ == State::VERIFY) {
+      snprintf(text, sizeof(text), "%s: opening took longer than %u ms", valves_[target_].name, limit);
+    } else if (state_ == State::OPEN) {
+      snprintf(text, sizeof(text), "%s closed: no correct check for %u ms: %.140s", valves_[target_].name, limit,
+               problem ? problem : "no complete answer");
+    } else {
+      bool closing = state_ == State::RELEASE || (state_ == State::CLOSING && want_ == NO_VALVE);
+      snprintf(text, sizeof(text), "No correct check for %u ms while %s: %.140s", limit,
+               closing ? "closing" : "switching valves", problem ? problem : "it took too long");
+    }
+    make_safe(text);
+    return true;
+  }
+  if (state_ == State::POSTCHECK && elapsed(check_from_ms_, settings_.check_deadline_ms)) {
+    snprintf(text, sizeof(text), "%s not opened: no complete check within %u ms", valves_[target_].name,
+             (unsigned)settings_.check_deadline_ms);
+    make_safe(text);
+    return true;
+  }
+  if (state_ == State::CLOSING && !confirmed_ && elapsed(state_ms_, settings_.close_deadline_ms)) {
+    snprintf(text, sizeof(text), "%s: the node did not confirm the command to close", valves_[target_].name);
+    make_safe(text);
+    return true;
+  }
+  return false;
+}
+
 void Supervisor::step() {
   // Latch the end of a silent node's waiting times, so that a clock that wraps cannot bring them
   // back.
@@ -557,22 +628,13 @@ void Supervisor::step() {
 
     case State::IDLE: {
       if (want_ == NO_VALVE || txn_.active) break;
-      uint8_t silent_address;
-      if (any_recently_silent(&silent_address)) {
-        // It may have heard the last command and lost only its answer: until its own bus-loss
-        // timeout closed its valves, nothing else opens. This holds for nodes out of service too.
-        snprintf(text, sizeof(text), "%s not opened: node %u fell silent less than %u s ago and may still have a valve open",
-                 valves_[want_].name, silent_address, (unsigned)(settings_.silent_quiet_ms / 1000));
-        refuse(text);
-      } else if (welded_) {
-        snprintf(text, sizeof(text), "%s not opened: the relay's contacts may be welded", valves_[want_].name);
-        refuse(text);
-      } else if (!bus_voltage_ok_) {
-        snprintf(text, sizeof(text), "%s not opened: 12 V on the bus missing", valves_[want_].name);
+      if (!may_open(want_, text, sizeof(text))) {
         refuse(text);
       } else {
         target_ = want_;
-        enter(settings_.relay ? State::PRECHECK : State::POSTCHECK);
+        // Without a relay the wait stays: a node reports a shorted triac only a monitor window
+        // after its output closed, and the last close may have been a moment ago.
+        enter(settings_.relay ? State::PRECHECK : State::SETTLE);
       }
       break;
     }
@@ -628,17 +690,14 @@ void Supervisor::step() {
       uint8_t node = first_in(mask_);
       if (node != NO_NODE && !txn_.active && !askable(node)) {
         snprintf(text, sizeof(text), "%s not opened: node %u does not answer", valves_[target_].name, nodes_[node].address);
-        settings_.relay ? make_safe(text) : refuse(text);
-      } else if (elapsed(check_from_ms_, settings_.check_deadline_ms)) {
-        snprintf(text, sizeof(text), "%s not opened: no complete check within %u ms", valves_[target_].name,
-                 (unsigned)settings_.check_deadline_ms);
-        make_safe(text);
+        (settings_.relay || watching_) ? make_safe(text) : refuse(text);
       } else if (node == NO_NODE && !txn_.active) {
         if (settings_.ac_sense && ac_ != Ac::PRESENT) {
           snprintf(text, sizeof(text), "%s not opened: no 24 VAC on the cable after the relay closed", valves_[target_].name);
           make_safe(text);
         } else {
           good_round_ms_ = now_;
+          problem_[0] = 0;
           enter(State::OPENING);
         }
       }
@@ -647,10 +706,9 @@ void Supervisor::step() {
 
     case State::OPENING:
     case State::VERIFY: {
-      if (elapsed(good_round_ms_, settings_.open_deadline_ms)) {
-        snprintf(text, sizeof(text), "%s: opening took longer than %u ms", valves_[target_].name,
-                 (unsigned)settings_.open_deadline_ms);
-        make_safe(text);
+      if (state_ == State::OPENING && recheck_ && !txn_.out && !(txn_.active && txn_.attempt > 0)) {
+        // A valve came back into service before the command to open went out: check it first.
+        enter(State::POSTCHECK);
         break;
       }
       if (want_ == target_ || (state_ == State::OPENING && txn_.out)) break;
@@ -692,12 +750,6 @@ void Supervisor::step() {
         enter(State::CLOSING);
         break;
       }
-      if (elapsed(good_round_ms_, settings_.open_deadline_ms)) {
-        snprintf(text, sizeof(text), "%s closed: no correct check for %u ms: %.140s", name,
-                 (unsigned)settings_.open_deadline_ms, problem_[0] ? problem_ : "no complete answer");
-        make_safe(text);
-        break;
-      }
       if (round_running_) {
         // Supervised nodes that are silent cannot be asked: the round cannot succeed.
         uint8_t node = first_in(mask_);
@@ -730,17 +782,18 @@ void Supervisor::step() {
     }
 
     case State::CLOSING:
-      if (!confirmed_ && elapsed(state_ms_, settings_.close_deadline_ms)) {
-        snprintf(text, sizeof(text), "%s: the node did not confirm the command to close", valves_[target_].name);
-        make_safe(text);
-      }
-      break;
+      break;  // deadlines()
 
     case State::RELEASE:
       if (want_ != NO_VALVE && settings_.relay) {
-        // Another valve was asked for meanwhile: keep the relay closed and check again.
-        target_ = want_;
-        enter(State::SETTLE);
+        // Another valve was asked for meanwhile: keep the relay closed and check again, if a valve
+        // may open at all.
+        if (!may_open(want_, text, sizeof(text))) {
+          refuse(text);
+        } else {
+          target_ = want_;
+          enter(State::SETTLE);
+        }
       } else if (elapsed(timer_ms_, settings_.relay_release_ms)) {
         relay_off();
         enter(State::IDLE);
@@ -920,11 +973,16 @@ void Supervisor::handle_result(bool ok) {
       if (!ok) {
         snprintf(text, sizeof(text), "%s: the node did not confirm the command to close", valves_[target_].name);
         make_safe(text);
-      } else if (want_ != NO_VALVE && want_ != target_) {
-        // Another valve was asked for: the relay stays closed, the check round runs again.
+      } else if (want_ != NO_VALVE && want_ != target_ && may_open(want_, text, sizeof(text))) {
+        // Another valve was asked for: the relay stays closed, the check round runs again after
+        // the closed output's monitor window.
         target_ = want_;
-        enter(settings_.relay ? State::SETTLE : State::POSTCHECK);
+        enter(State::SETTLE);
       } else {
+        if (want_ != NO_VALVE && want_ != target_) {
+          set_fault("%s", text);  // may_open() refused it
+          want_ = NO_VALVE;
+        }
         target_ = NO_VALVE;
         if (settings_.relay) {
           enter(State::RELEASE);

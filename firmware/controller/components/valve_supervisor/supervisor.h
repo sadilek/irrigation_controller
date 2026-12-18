@@ -210,6 +210,8 @@ class Supervisor {
   uint16_t supervised_mask() const;
   uint16_t online_mask() const;
   bool any_recently_silent(uint8_t* address) const;
+  bool deadlines();
+  bool may_open(uint8_t valve, char* text, uint8_t size) const;
   bool elapsed(uint32_t since, uint32_t duration) const { return (uint32_t)(now_ - since) >= duration; }
   const char* monitor_text(uint16_t value) const;
 
@@ -230,6 +232,8 @@ class Supervisor {
   bool round_running_;
   uint32_t good_round_ms_;   // last complete check of every supervised output that was correct
   uint32_t check_from_ms_;   // the check round after the relay closed must end 2 s after this
+  bool watching_;            // a valve may be open: good_round_ms_ is the deadline in every state
+  bool recheck_;             // a valve came back into service before the command to open went out
   uint32_t round_start_ms_;
   char problem_[160];
   uint8_t idle_cursor_;     // where the next idle poll starts looking

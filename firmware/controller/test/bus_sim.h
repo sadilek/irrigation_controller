@@ -58,6 +58,7 @@ class Bus {
   bool bus_voltage_ok = true;
   bool api_connected = true;
   uint64_t now_us = 0;
+  uint64_t stalled_until_us = 0;  // the controller's main loop does not run before this (a blocking call)
   std::vector<Frame> frames;  // everything that went over the line
   int max_watering = 0;       // most outputs that watered at the same time
   int max_driven = 0;         // most outputs commanded open at the same time, on all nodes
@@ -162,11 +163,13 @@ class Bus {
         if (!n.mute) n.core.receive(b, (uint32_t)now_us);
       }
     }
-    while (!to_controller_.empty() && to_controller_.front().first <= now_us) {
+    // While the main loop stalls, answers wait in the UART's buffer.
+    const bool running = now_us >= stalled_until_us;
+    while (running && !to_controller_.empty() && to_controller_.front().first <= now_us) {
       supervisor.receive(to_controller_.front().second);
       to_controller_.pop_front();
     }
-    if (sending_ && now_us >= send_end_us_) {
+    if (running && sending_ && now_us >= send_end_us_) {
       sending_ = false;
       supervisor.sent(now_ms);
     }
@@ -203,6 +206,7 @@ class Bus {
     if (driven > max_driven) max_driven = driven;
 
     // Controller.
+    if (!running) return;
     if (settings_.ac_sense) supervisor.set_ac(ac ? irrigation::Ac::PRESENT : irrigation::Ac::ABSENT);
     supervisor.set_bus_voltage_ok(bus_voltage_ok);
     supervisor.set_api_connected(api_connected);

@@ -41,6 +41,17 @@ long open(Bus& bus, uint8_t valve) {
   return bus.run_until([&] { return bus.supervisor.state() == State::OPEN && bus.supervisor.open_valve() == valve; }, 5000);
 }
 
+// Whether the controller told a node to open an output, counted from frame index `from`.
+bool open_command_sent(const Bus& bus, uint8_t address, size_t from) {
+  for (size_t i = from; i < bus.frames.size(); i++) {
+    const sim::Frame& f = bus.frames[i];
+    if (f.from_controller && f.bytes[0] == address && f.bytes[1] == 6 && f.bytes[4] == 0xFF && f.bytes[5] == 0xFF) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void test_start_closes_what_is_open() {
   Bus bus;
   bus.add_garden();
@@ -603,6 +614,125 @@ void test_clock_wraps() {
   CHECK(bus.requests_to(3, from) == 3);
 }
 
+void test_fault_while_switching() {
+  // A triac shorts while valve 1 waters, and the valve is closed or replaced at every moment before
+  // the deadline: the relay still opens within 3 s of the last correct check, and valve 3 never
+  // opens.
+  for (int close = 0; close < 2; close++) {
+    for (uint32_t delay = 0; delay <= 3000; delay += 100) {
+      Bus bus;
+      start(bus);
+      CHECK(open(bus, V1) >= 0);
+      bus.run_ms(2500);
+      bus.node(4)->shorted_triac[0] = true;
+      long injected = (long)bus.ms();
+      bus.run_ms(delay);
+      bus.supervisor.request(close ? V1 : V3, !close);
+      bus.run_until([&] { return !bus.supervisor.relay(); }, 6000);
+      long after = (long)bus.ms() - injected;
+      if (after > 3300 || bus.node(3)->driven_us[0] != 0) {
+        printf("      %s after %u ms: relay opened %ld ms after the short, valve 3 driven for %.0f ms\n",
+               close ? "closed" : "replaced", (unsigned)delay, after, bus.node(3)->driven_us[0] / 1e3);
+        CHECK(false);
+        return;
+      }
+    }
+  }
+}
+
+void test_back_in_service_while_opening() {
+  // Back in service after the check and before the command to open went out: the check is done
+  // again, and the command never goes out.
+  Bus bus;
+  start(bus);
+  bus.supervisor.set_in_service(V3, false);
+  bus.node(3)->shorted_triac[0] = true;
+  bus.supervisor.request(V1, true);
+  CHECK(bus.run_until([&] { return bus.supervisor.state() == State::OPENING; }, 3000) >= 0);
+  size_t from = bus.frames.size();
+  bus.supervisor.set_in_service(V3, true);
+  bus.run_ms(4000);
+  CHECK(!open_command_sent(bus, 1, from));
+  CHECK(bus.node(1)->driven_us[0] == 0);
+  CHECK(contains(bus.supervisor.fault(), "Valve 3"));
+  // Back in service while watering: the round that runs covers it.
+  Bus open_bus;
+  start(open_bus);
+  open_bus.supervisor.set_in_service(V3, false);
+  open_bus.node(3)->shorted_triac[0] = true;
+  CHECK(open(open_bus, V1) >= 0);
+  open_bus.run_ms(1500);
+  open_bus.supervisor.set_in_service(V3, true);
+  long ms = open_bus.run_until([&] { return !open_bus.supervisor.relay(); }, 5000);
+  CHECK(ms >= 0 && ms <= 3100);
+  CHECK(contains(open_bus.supervisor.fault(), "Valve 3"));
+}
+
+void test_dev_board_switch_from_a_shorted_valve() {
+  // Without a relay, a node reports a shorted triac only a monitor window after its output closed.
+  // The next valve must not open on the reading from before.
+  Settings settings;
+  settings.relay = false;
+  settings.ac_sense = false;
+  for (int replace = 0; replace < 2; replace++) {
+    Bus bus(settings);
+    start(bus);
+    CHECK(open(bus, V1) >= 0);
+    bus.run_ms(2000);
+    bus.node(1)->shorted_triac[0] = true;  // unseen while the output is driven
+    if (replace) {
+      bus.supervisor.request(V3, true);
+    } else {
+      bus.supervisor.request(V1, false);
+      CHECK(bus.run_until([&] { return bus.supervisor.state() == State::IDLE; }, 3000) >= 0);
+      bus.supervisor.request(V3, true);
+    }
+    bus.run_ms(5000);
+    CHECK(bus.node(3)->driven_us[0] == 0);
+    CHECK(contains(bus.supervisor.fault(), "Valve 1"));
+  }
+}
+
+void test_silent_node_blocks_switching() {
+  // Node 3 holds only a valve out of service and falls silent while valve 1 waters. Watering goes
+  // on, but no other valve opens within the 70 s, also not by switching.
+  Bus bus;
+  start(bus);
+  bus.supervisor.set_in_service(V3, false);
+  CHECK(open(bus, V1) >= 0);
+  bus.node(3)->mute = true;
+  CHECK(bus.run_until([&] { return !bus.supervisor.node_online(2); }, 5000) >= 0);
+  bus.run_ms(2000);
+  CHECK(bus.watering(1, 1));
+  bus.supervisor.request(V41, true);
+  bus.run_ms(3000);
+  CHECK(bus.node(4)->driven_us[0] == 0);
+  CHECK(!bus.node(1)->core.driven(0));
+  CHECK(!bus.supervisor.relay());
+  CHECK(contains(bus.supervisor.fault(), "node 3 fell silent"));
+}
+
+void test_main_loop_stalls() {
+  // The main loop stops for longer than a deadline while the node's confirmation to close comes
+  // in. When it runs again, the deadline counts first: the relay opens at once, and the late
+  // answer does not keep it closed for the second of a normal release.
+  Bus bus;
+  start(bus);
+  CHECK(open(bus, V1) >= 0);
+  bus.run_ms(1500);
+  bus.supervisor.request(V1, false);
+  CHECK(bus.run_until([&] {
+          const sim::Frame& f = bus.frames.back();
+          return f.from_controller && f.bytes[0] == 1 && f.bytes[1] == 6 && f.bytes[4] == 0;
+        }, 2000) >= 0);
+  bus.run_ms(10);  // the frame is out (8 bytes, 8.3 ms); the answer is on its way
+  bus.stalled_until_us = bus.now_us + 2500000;
+  bus.run_ms(2500);
+  bus.run_ms(1);
+  CHECK(!bus.supervisor.relay());
+  CHECK(bus.supervisor.state() == State::MAKE_SAFE);
+}
+
 }  // namespace
 
 int main() {
@@ -638,6 +768,11 @@ int main() {
       {"back_in_service_during_the_check", test_back_in_service_during_the_check},
       {"24_vac_check_with_one_supervised_output", test_24_vac_check_with_one_supervised_output},
       {"fault_on_another_node_while_opening", test_fault_on_another_node_while_opening},
+      {"fault_while_switching", test_fault_while_switching},
+      {"back_in_service_while_opening", test_back_in_service_while_opening},
+      {"dev_board_switch_from_a_shorted_valve", test_dev_board_switch_from_a_shorted_valve},
+      {"silent_node_blocks_switching", test_silent_node_blocks_switching},
+      {"main_loop_stalls", test_main_loop_stalls},
       {"corrupted_answers", test_corrupted_answers},
       {"bus_voltage_low_before_the_relay", test_bus_voltage_low_before_the_relay},
       {"stop_for_an_update", test_stop_for_an_update},
