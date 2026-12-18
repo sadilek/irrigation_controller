@@ -57,9 +57,9 @@ public state (`main` at `d4fa479`, 67 commits, one branch).
    models embedded, because KiCad 10.0.1 ships no model for them
    ([`lib/README.md`](../lib/README.md)). Those four stay KiCad's footprints under point 2; only
    their models fall under this point. That is sixteen footprints in all. EasyEDA's terms grant no
-   right to publish these models either. They are kept on the terms of the decision above, put
-   to the owner with the controller's layout; without them the four parts are missing from
-   renders and the collision check again.
+   right to publish these models either. The owner decided on 2026-12-18 to keep them on the
+   terms of the decision above; without them the four parts would be missing from renders and
+   the collision check again.
 2. **KiCad library content: nothing to do.** Copies inside the generated files (`boards/*/eda/`)
    fall under KiCad's exception that designs using the libraries are not bound by CC-BY-SA. The
    copies in `lib/kicad/` are library files themselves and stay under CC-BY-SA 4.0, linked above.

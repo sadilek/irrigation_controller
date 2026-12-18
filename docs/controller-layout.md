@@ -245,7 +245,7 @@ pads, their LCSC numbers, and that the self-test of the collision check still fa
 | `tools/collide.py --placement` with a missing file skipped the check without a word | Right. It fails now |
 | The copper also changed below the module (+3V3 to R3), and the comparison's baseline was not named | Right. Both are in the table above |
 | F1 body to body 2.0 mm, not 1.7; USB socket 0.49 mm over the edge in the drawing, 0.45 mm in the model; tenses in the review tables; stand-in message of the collision check; license inventory | Right, corrected |
-| EasyEDA's terms grant no right to publish its models | Right. Kept on the terms the owner set for the fetched parts ([`license.md`](license.md)) |
+| EasyEDA's terms grant no right to publish its models | Right. Kept on the terms the owner set for the fetched parts; the owner confirmed it for these four on 2026-12-18 ([`license.md`](license.md)) |
 
 ## Silkscreen
 
