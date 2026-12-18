@@ -46,8 +46,9 @@ off on 2026-12-16, and a schematic with bill of materials
 ([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
 fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
 ([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
-third hold point. The fuses F1 and F2 are to be replaced before an order (owner, 2026-12-17;
-[`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
+third hold point. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC, as the owner
+decided on 2026-12-17; the owner signed specification and schematic off again the same day
+([`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
 controller has been printed or ordered.
 
 ## Rules that are not negotiable
@@ -366,6 +367,10 @@ on the committed files of the valve node and the controller; after changing a la
   diode against a surge that arrives while a fuse is tripped, and a further card on the valve node. The
   owner called it overengineered (2026-12-17). Name what has to coincide for the fault, and prefer swapping a part over
   adding one.
+- **A through-hole part's 3D model shows its leads as delivered, not as soldered.** The controller's RXEF075
+  fuse came with leads 6.2 mm below the board, and the collision check found them in the floor of the box. JLCPCB
+  cuts leads but states no length: ask for one in the order's remark field, and cut the model's leads to that length
+  (`docs/controller-layout.md`, "F1 and F2 rated for AC") (2026-12-18).
 - **A change to the router can change the boards.** Commit ac05d56 sped up `tools/gridroute.py` without changing a cost or a
   rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
   DRC, `make verify` and `make selftest` all passed (found 2026-12-17). `make reproduce BOARD=<board>` now

@@ -5,9 +5,9 @@ The third of three hold points for the controller, together with the box
 fit.
 
 Status: waiting for the owner's sign-off. Written on 2026-12-17, [routed anew](#routed-anew-with-the-current-router)
-the same day. **Not to be ordered as it is:** the fuses F1 and
-F2 have to be replaced first, which changes this layout
-([`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).
+the same day. On 2026-12-18 the fuses F1 and F2 were replaced by types rated for AC
+([below](#f1-and-f2-rated-for-ac); reasons in
+[`controller-schematic.md`](controller-schematic.md#f1-and-f2-at-24-vac)).
 
 The circuit is in [`controller-spec.md`](controller-spec.md) and
 [`controller-schematic.md`](controller-schematic.md). This page says where the parts sit and why, how
@@ -170,6 +170,35 @@ Deleting the board and running `make all BOARD=controller` twice gave the same b
 and the area of every zone. The valve node, whose boards are ordered, was checked the same way: the current router
 reproduces its committed board exactly, so nothing changed there.
 
+## F1 and F2 rated for AC
+
+On 2026-12-18 F1 became a Littelfuse 0443001.DR (1 A slow-blow, 250 V AC, surface-mount) and F2 a Littelfuse
+RXEF075 (resettable, 72 V AC, through-hole), after the owner signed the change of specification and schematic off.
+
+| | Before | Now |
+|---|---|---|
+| F1 | BSMD2920, 2920 package, at (81.4, 43), turned by 90° | 0443001.DR at the same place. Its pads reach 0.65 mm further up and down; the track to D1 starts 1.3 mm higher |
+| F2 | BSMD2920 at (78, 51) | RXEF075 at (78, 51.5), 0.5 mm lower, so that its body keeps clear of F1's pad. Its leads are 1.2 mm apart across the body, so the track to the relay starts 0.9 mm further left and its two vias moved with it |
+| Track from F2 to F1 (AC_IN_A) | Straight up | Up, then 45° to F1's pad, 0.9 mm to the right |
+| Everything else | | the same: compared through pcbnew, 9 track segments are gone and 10 new, all on AC_IN_A, AC_F1 and AC_F2, and 2 vias moved. The logic side, every other 24 VAC track and the zone outlines are unchanged |
+
+**Height and heat.** F2 stands 15.5 mm high in its 3D model (15.2 mm in the datasheet, RXEF series p. 5), below
+the relay's 15.8 mm; 2.5 mm are left to the lid. Tripped, it turns typically 0.92 W into heat (p. 2). It stays tripped only
+while the relay is closed: U5 reports the missing voltage and the relay opens within about 3 s
+([specification](controller-spec.md#faults-on-the-24-vac-side)), and if the module hangs, its watchdog restart opens the
+relay. Around it: F1's body 2 mm away, the terminal block 2.8 mm, D1 6 mm, the nearest reservoir capacitor more
+than 15 mm. F1 carries 0.16 A typically and turns 5 mW into heat.
+
+**F2's leads.** The RXEF075 comes with leads of at least 7.6 mm below the kink its body sits on (p. 5). As fetched, its 3D model ended
+6.2 mm below the board, and the collision check found the leads in the floor of the box, which allows 4 mm. JLCPCB cuts
+leads in its through-hole process; the length is not stated, so the order asks for at most 2.5 mm
+([Ordering](#ordering), step 5). The model in `lib/` is cut there, as the other through-hole parts are, and the box
+does not change.
+
+**Turns.** Both footprints are JLCPCB's own (fetched from EasyEDA); F1's pads moved inwards by 0.025 mm each, around the
+same centre. Both are symmetric about their centre, so a turn by 180° looks the same: no correction in
+`lib/jlcpcb-parts.csv`. Neither fuse has a polarity.
+
 ## Silkscreen
 
 Function labels instead of reference designators, as on the valve node: LEDs, buttons, test pads, fuses
@@ -183,10 +212,10 @@ polarised part shows its orientation ([list](#ordering), step 4).
 | KiCad DRC, all severities, with the rules above | 0 violations, 0 unconnected pads |
 | Each of these can fail (`make selftest`): a ground track 2.3 mm from 24 VAC, a track of the reservoir's minus on the copper of its plus, a track in the isolation gap, a track under a screw head | reported |
 | Board STEP, plugs and cables against the box | no overlap ([enclosure](controller-enclosure.md#checks)) |
-| Height: 15.8 mm above the board, 2.5 mm below | limits 18 and 4 mm |
-| Every populated part has an LCSC number (`make fab`) | 40 BOM lines, 75 placements |
+| Height: 15.8 mm above the board, 2.5 mm below | limits 18 and 4 mm. F2 15.5 mm, its leads 2.5 mm if cut as asked |
+| Every populated part has an LCSC number (`make fab`) | 41 BOM lines, 75 placements |
 | JLCPCB's own footprints laid onto ours, pad by pad, for 23 parts | four needed a turn, see [below](#fabrication-data) |
-| Stock at JLCPCB, 2026-12-17 | all in stock. Fewest: the converter module U1 with 294, the capacitors C1 to C4 with 1,956 |
+| Stock at JLCPCB, 2026-12-17; F1 and F2 on 2026-12-18 | all in stock. Fewest: the converter module U1 with 294, F1 with 1,611, the capacitors C1 to C4 with 1,956 |
 
 ## What the review changed
 
@@ -222,8 +251,9 @@ board and found no defect that stands against the order; what it left open is in
 | 4 | Footprint of the reservoir capacitor as fetched | Silkscreen outline drawn in by 0.1 mm, a stray circle removed, 3D model set upright | The outline touched pads. The model lay on its side; the collision check had passed with it |
 | 5 | Module footprint as fetched | Silkscreen around the antenna removed | It was drawn over the notch, outside the board |
 | 6 | USB socket, KiCad's footprint | Silkscreen ends inside the board edge; the socket stands 0.45 mm over it | DRC; the maker's drawing puts the edge 5.79 mm from the pegs |
-| 7 | F1, F2, BR1, L1, U1, J1: land patterns differ from the maker's ([schematic](controller-schematic.md#handed-to-the-layout)) | Kept | Differences of 0.1 to 0.3 mm. KiCad's are the IPC patterns for reflow; the fetched ones are the patterns JLCPCB's library uses for the same part. The holes of U1 and J1 are larger than the pins need, not smaller |
+| 7 | BR1, L1, U1, J1: land patterns differ from the maker's ([schematic](controller-schematic.md#handed-to-the-layout)); F1 and F2 did too until they were replaced on 2026-12-18 | Kept | Differences of 0.1 to 0.3 mm. KiCad's are the IPC patterns for reflow; the fetched ones are the patterns JLCPCB's library uses for the same part. The holes of U1 and J1 are larger than the pins need, not smaller |
 | 8 | Footprint of the rectifier as fetched | 3D model turned by 180° (rotation 270° instead of 90°) | The model showed + and − at the lower edge, away from pins 1 and 2 and the silkscreen dot (MDD MB1S thru MB10S, Rev. 2024A2, p. 1). Pads, silkscreen and the placement file were right and did not change |
+| 9 | 3D model of F2 as fetched, leads 6.2 mm below the board | Leads cut 2.5 mm below the board | The length JLCPCB is asked for ([above](#f1-and-f2-rated-for-ac)) |
 
 ## Fabrication data
 
@@ -232,7 +262,7 @@ board and found no defect that stands against the order; what it left open is in
 | File | Content |
 |---|---|
 | `controller-gerbers.zip` | Copper, mask, paste, silkscreen, outline, drill files for plated and unplated holes |
-| `controller-bom-jlcpcb.csv` | 40 lines with LCSC numbers |
+| `controller-bom-jlcpcb.csv` | 41 lines with LCSC numbers |
 | `controller-cpl-jlcpcb.csv` | 75 placements, all on the top side |
 | `controller.step` | The populated board, used by the collision check |
 
@@ -251,7 +281,7 @@ At jlcpcb.com, by the owner:
    empty.
 2. Switch on PCB Assembly: Economic, top side, the number of boards to assemble ([cost](#cost-estimate)),
    and "Confirm Parts Placement".
-3. Upload `controller-bom-jlcpcb.csv` and `controller-cpl-jlcpcb.csv`. All 40 lines have to be matched.
+3. Upload `controller-bom-jlcpcb.csv` and `controller-cpl-jlcpcb.csv`. All 41 lines have to be matched.
    JLCPCB lists as not placed: H1 to H4, JP1, JP2, TP1 to TP12. That is correct.
 4. In the placement preview look at every polarised part:
 
@@ -271,28 +301,30 @@ At jlcpcb.com, by the owner:
 
    A part that shows turned is rotated in the preview; the correction goes into
    `lib/jlcpcb-parts.csv` afterwards. D1, D2 and the fuses have no polarity.
-5. Through-hole parts (U1, K1, J1, J2): JLCPCB solders them; accept the fee. In the remark field: "U3's antenna
+5. Through-hole parts (U1, K1, J1, J2, F2): JLCPCB solders them; accept the fee. In the remark field: "U3's antenna
    overhangs the notch in the upper left corner. Keep process rails, tabs and neighbouring boards out of
-   the notch."
+   the notch. F2 (RXEF075): cut its leads to at most 2.5 mm below the board."
 6. Check the quote against the estimate below, then pay.
 
 ## Cost estimate
 
 One controller is needed; a second is the spare. JLCPCB makes at least five bare boards. Fees as for the
 valve node ([source](valve-node-layout.md#sources)), part prices from JLCPCB's catalogue on 2026-12-17.
-US dollars, without shipping and import VAT.
+US dollars, without shipping and import VAT. F1 and F2 at their prices of 2026-12-18.
 
 | Item | 2 of 5 assembled | 5 assembled |
 |---|---|---|
 | Bare boards, five, 100 × 70 mm, 2 layers; lead-free HASL assumed at $3 | 5 | 5 |
 | Set-up 8.18, stencil 1.53, placement confirmation 0.45 | 10.16 | 10.16 |
-| Extended parts: 19 types × 3.07 | 58.33 | 58.33 |
+| Extended parts: 20 types × 3.07 | 61.40 | 61.40 |
 | Surface-mount joints: about 240 per board × 0.0016 | 0.77 | 1.92 |
-| Parts, about $20 per board | 40 | 100 |
-| Through-hole soldering: 3.58 per order, 27 joints per board × 0.0164 | 4.47 | 5.79 |
-| **Sum** | **about 119** | **about 181** |
+| Parts, about $21 per board | 42 | 105 |
+| Through-hole soldering: 3.58 per order, 29 joints per board × 0.0164 | 4.53 | 5.96 |
+| **Sum** | **about 124** | **about 189** |
 
-With shipping ($15 to $25 assumed) and 19 % import VAT: about $160 to $170 for two, $235 to $245 for five.
+With shipping ($15 to $25 assumed) and 19 % import VAT: about $165 to $180 for two, $245 to $255 for five. The
+replaced fuses add about $5 for two and $8 for five: $1.02 more parts per board, one more extended type and two
+more through-hole joints.
 Whether JLCPCB offers two assembled boards out of five is shown in its order form; it was not looked up.
 
 The converter module ($6.10), the Wi-Fi module ($3.11) and the relay ($2.84) are 60 % of the parts. Not in
@@ -302,13 +334,15 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 1. **No board of this design exists.** Footprints, rectifier polarity and converter are checked on paper.
 2. **The corrections of four turns are calculated**, not seen. The preview is the check.
-3. **Stock of U1 is thin.** With fewer than the boards need, the order waits; a second source has another
+3. **F2's lead pattern across the body (1.2 mm) is JLCPCB's**, not the maker's, which gives none. Whether its leads are
+   cut to 2.5 mm is asked in the order, not confirmed.
+4. **Stock of U1 is thin.** With fewer than the boards need, the order waits; a second source has another
    pinout to be compared first ([specification](controller-spec.md#part-selection)).
-4. **Bottom ground is not whole.** The four lanes cut it between module and transceiver. Both ends are
+5. **Bottom ground is not whole.** The four lanes cut it between module and transceiver. Both ends are
    tied to the top zone by vias.
-5. **Wi-Fi range, heat in the closed box and noise of the converter module on the bus** show only at the
+6. **Wi-Fi range, heat in the closed box and noise of the converter module on the bus** show only at the
    bring-up.
-6. **No reference designators on the board.** Fault finding needs the assembly drawing.
+7. **No reference designators on the board.** Fault finding needs the assembly drawing.
 
 ![Assembly drawing](images/controller-layout-assembly.png)
 
@@ -316,8 +350,8 @@ the sum: transformer, RJ45 plug, screws, inserts, filament.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Replacement of F1 and F2, then schematic and layout again ([decided](controller-schematic.md#replacement)) | Order | Before the order |
-| Two +3V3 tracks beside the module 0.06 to 0.15 mm apart ([found](#routed-anew-with-the-current-router)): join or separate them | Tidiness, not function | With the new layout for F1 and F2 |
+| Sign-off of layout, box and fabrication data with the replaced F1 and F2 | Order | Owner |
+| Two +3V3 tracks beside the module 0.06 to 0.15 mm apart ([found](#routed-anew-with-the-current-router)): join or separate them | Tidiness, not function | Not done with F1 and F2: it changes what the grid router draws on the logic side, which then has to be compared and reviewed again. Before a next revision |
 | Test fit with a printed box ([steps](controller-enclosure.md#test-fit)) | Order | Owner |
 | How many boards to assemble | Order | Owner |
 | Turns in JLCPCB's preview | Order | Owner, while ordering |

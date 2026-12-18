@@ -142,6 +142,17 @@
 		(layer "F.CrtYd")
 		(uuid "66b938f4-5ee4-4d0a-858c-7659a6793313")
 	)
+	(fp_rect
+		(start -5.04 -1.525)
+		(end 5.04 1.525)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "9c9763b8-f133-465d-bf57-b9bb55af96f0")
+	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 0)
 		(layer "F.Fab")

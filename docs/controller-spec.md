@@ -10,8 +10,8 @@ added in [`controller-layout.md`](controller-layout.md) and
 the 120 Ω terminator the first version had; see [RS485](#rs485). On 2026-12-16 Codex reviewed the
 page at the owner's request. The supply is isolated since then, and the checks before a valve opens
 are stricter; see [What the review changed](#what-the-review-changed). On 2026-12-18 fuses F1 and F2
-were replaced by types rated for AC, as the owner decided on 2026-12-17; the page needs the owner's
-sign-off again for that change.
+were replaced by types rated for AC, as the owner decided on 2026-12-17; the owner signed that change off
+on 2026-12-18.
 
 The controller sits in a dry shed at the near end of the buried cable. It replaces the D1 Mini, the
 USB supply, the step-up converter and the RS485 module described in

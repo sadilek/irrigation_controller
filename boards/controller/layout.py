@@ -123,7 +123,7 @@ put("R_DRAIN_4", X_GAP - 2.35, 48.4, 180)
 put("R_DRAIN_3", X_GAP + 2.35, 48.4, 180)
 
 # --- Placement: 24 VAC side ---------------------------------------------------------------------
-put("F2", 78, 51, 180)  # both fuses at the terminal block
+put("F2", 78, 51.5, 180)  # both fuses at the terminal block; F2 stands 15.2 mm high
 put("F1", 81.4, 43, 90)
 put("D1", 88.9, 42.8, 270)
 put("BR1", 93.2, 35.7, 270)
@@ -213,7 +213,7 @@ L.text("USB", 14.0, 54.2, 0.8)
 for i, (line, size) in enumerate((("< BUS JACK", 1.0), ("24VAC INSIDE!", 0.8), ("NO ETHERNET", 0.8))):
     L.text(line, 66.2, 62.5 + 1.8 * i, size, align="left")
 L.text("24VAC IN, MAX 30V", 88.5, 54.4, 0.8)
-L.text("F1 0.75A", 81.4, 37.2, 0.8)
+L.text("F1 1A", 81.4, 35.5, 0.8)
 L.text("F2 0.75A", 69.3, 51.0, 0.8)
 L.text("F3 0.2A", 33.0, 68.6, 0.8)
 L.text("SPARE", 56.0, 50.6, 0.8)
@@ -270,7 +270,7 @@ j1a, j1b = (81.96, 57.60), (87.04, 57.60)
 for net, (x, y) in (("AC_IN_A", j1a), ("AC_IN_B", j1b)):
     L.track(net, F, [(x, y), (x, y + PIN_ROWS)], 1.5)
 f2_in, f2_out, f1_in, f1_out = pad("F2", 1), pad("F2", 2), pad("F1", 1), pad("F1", 2)
-L.track("AC_IN_A", F, [j1a, (f2_in[0], j1a[1] - 0.57), f2_in, f1_in], 1.5)
+L.track("AC_IN_A", F, [j1a, (f2_in[0], j1a[1] - 0.57), f2_in, (f2_in[0], f1_in[1] + abs(f1_in[0] - f2_in[0])), f1_in], 1.5)
 d1_a, d1_b = pad("D1", 1), pad("D1", 2)
 br_a, br_b = pad("BR1", 3), pad("BR1", 4)
 L.track("AC_F1", F, [f1_out, (d1_a[0] - abs(d1_a[1] - f1_out[1]), f1_out[1]), d1_a], 1.2)

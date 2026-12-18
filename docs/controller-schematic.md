@@ -8,7 +8,7 @@ specification off. After the sign-off the transceiver changed its package ([devi
 14](#deviations-from-the-specification)); nothing else in the circuit changed. The layout is in
 [`controller-layout.md`](controller-layout.md). On 2026-12-18 fuses F1 and F2 were replaced by
 types rated for AC, as the owner decided on 2026-12-17 ([F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
-**That change waits for the owner's sign-off**; the layout follows it afterwards.
+The owner signed the change off on 2026-12-18; the layout followed the same day.
 
 The circuit and the reason for every part are in [`controller-spec.md`](controller-spec.md). This
 page says what the schematic adds to it, where it deviates, what was checked and what is handed to
@@ -238,6 +238,18 @@ What stays open:
 - **The jack's and the relay's contacts have no pulse rating** for a short close to the controller
   ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with the former BSMD2920; the bring-up measures it.
 
+#### Tests at the bring-up
+
+What the replaced fuses have to show on the first board, before the controller feeds the cable for good.
+A short on the 24 VAC pair draws up to 13 A from the transformer: use wire of at least 1.5 mm², a switch or a
+plug to make the short, and look away from the relay while it switches.
+
+| Test | How | Passes when |
+|---|---|---|
+| A shorted 12 V pair must not blow F1 | Short the 12 V wire (green/white, contact 3) against ground (contact 6), once at the controller's jack and once at the far end of the cable. Hold each short for 100 s; measure the RMS current in the 24 VAC input wire with a clamp meter meanwhile | F3 trips, the 12 V come back once the short is removed, F1 is whole. The input current stays below 0.7 A apart from moments; more than that for seconds is a reason to look again at F1's rating |
+| F2 trips on a short of the 24 VAC pair and resets | Open a valve, so that the relay is closed. Short the 24 VAC pair (contacts 1 and 2) near the controller, then at the far end of the cable. Record the current with an oscilloscope and a clamp probe, or at least the time until U5 reports the loss | Near: F2 trips within about a second, U5 reports no voltage, the relay opens within about 3 s. Far: the cable limits the current; F2 may not trip, and the monitors report the short. After the short is removed and a minute has passed, a valve opens again |
+| Relay and jack survive the pulse | After the near shorts: switch a valve on and off a few times; look at the jack's contacts 1 and 2 and the plug | The relay opens every time (U5 reports no voltage while it is open, so it has not welded). No marks of burning on the contacts |
+
 What it changes:
 
 - **Specification and schematic:** two other parts, no new net; done on 2026-12-18. F1 has KiCad's
@@ -245,13 +257,14 @@ What it changes:
   the owner's sign-off again.
 - **Layout:** F1 gets the land pattern of the 443 series (body 10.1 × 3.1 mm) at its place. F2 is 10.2 × 3.0 mm and
   15.2 mm high (RXEF, p. 5); it goes to the place of the former F2. The tracks there
-  are drawn again, fabrication data and the turn check are redone. This has not been tried. For F1 Littelfuse
+  are drawn again, fabrication data and the turn check are redone; done on 2026-12-18
+  ([`controller-layout.md`](controller-layout.md#f1-and-f2-rated-for-ac)). For F1 Littelfuse
   recommends copper of 100 µm and tracks of 10 mm, or a body below 80 °C at 25 °C in normal operation (443 series,
   p. 3). That is written for the rated current: at 1 A the fuse drops 234 mV (p. 1) and turns about 0.23 W into heat.
   Here it carries 0.16 A typically and 0.6 A at most, 5 and 65 mW with 0.18 Ω, so the tracks of the AC class are
   enough.
 - **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
-  check has to confirm it with the new parts. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
+  check confirmed it with the new parts on 2026-12-18, with F2's leads cut to 2.5 mm below the board. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
 - **Cost:** $1.02 more parts per board, one more extended type ($3.07), two more through-hole joints: about
   $5 for two assembled boards, $8 for five.
 
@@ -335,8 +348,7 @@ handed over.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Sign-off of the replaced F1 and F2 ([replacement](#replacement)) on this page and in the specification | Layout, order | Owner, before the layout |
 | Stock of the converter module U1, 272 pieces | Order | Before the order. The second source needs a pin comparison first ([specification](controller-spec.md#part-selection)) |
 | Do the two capacitors across the barrier keep the noise on the bus cable low enough? The maker's circuit also has a choke, which the board does not | RS485, Wi-Fi reception | Bring-up, with an oscilloscope |
-| Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? | 24 VAC side | Bring-up, with the replaced fuses |
+| Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? Do relay and jack survive the pulse? | 24 VAC side | Bring-up, [tests](#tests-at-the-bring-up) |
 | The points listed in the specification's "Open points" | | unchanged |

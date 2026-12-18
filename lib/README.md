@@ -25,8 +25,8 @@ Eight fetched footprints are changed by hand, each against the manufacturer's dr
 | `CONN-TH_2P-P5.08_KF2EDGR-5.08-2P` | Silkscreen reduced to the outline behind the board edge, clear of the pads. Not used by a board since the valve node's terminals changed |
 | `CAP-SMD_BD12.5-L13.0-W13.0-FD` | 3D model set upright (fetched: lying on its side); silkscreen outline drawn in by 0.1 mm, clear of the pads; a stray circle removed |
 | `WIFIM-SMD_ESP32-C3-MINI-1` | Silkscreen around the antenna removed: that part of the module stands out over the board edge |
-| `FUSE-SMD_L10.1-W3.1` | Pads 0.025 mm further in, for Littelfuse's land pattern (gap 6.10 mm, 12.6 mm over all; fetched: 6.15 and 12.65); courtyard around the pads (fetched: the body only, smaller than the pads); a stray dot on the silkscreen removed |
-| `FUSE-TH_L10.2-W3.0-P5.10-D0.8-S1.20` | Courtyard 0.25 mm around the body (fetched: the largest body itself) |
+| `FUSE-SMD_L10.1-W3.1` | Pads 0.025 mm further in, for Littelfuse's land pattern (gap 6.10 mm, 12.6 mm over all; fetched: 6.15 and 12.65); courtyard around the pads (fetched: the body only, smaller than the pads); a stray dot on the silkscreen removed; body outline on the fabrication layer for the assembly drawing |
+| `FUSE-TH_L10.2-W3.0-P5.10-D0.8-S1.20` | Courtyard 0.25 mm around the body (fetched: the largest body itself); body outline on the fabrication layer; 3D model with the leads cut 2.5 mm below the board, as JLCPCB is asked to deliver them (fetched: 6.2 mm) |
 
 A board keeps the footprint it was created with: after changing a footprint file, delete the
 board file as described in `CLAUDE.md`, "Lessons learned".
