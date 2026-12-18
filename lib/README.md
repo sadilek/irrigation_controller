@@ -12,7 +12,7 @@ pin headers, mounting holes, test points, …) behind its generics, e.g. `@stdli
 Anything else is copied from the KiCad installation into a library directory here and referenced with
 `Symbol(library=…)` and `footprint=File(…)`; Zener does not read KiCad's global library tables.
 
-Seven fetched footprints are changed by hand, each against the manufacturer's drawing
+Eight fetched footprints are changed by hand, each against the manufacturer's drawing
 ([`docs/valve-node-layout.md`](../docs/valve-node-layout.md) and
 [`docs/controller-layout.md`](../docs/controller-layout.md), "Deviations"). Fetching any part with
 `scripts/fetch-lcsc.sh` overwrites that; `git checkout -- lib/lcsc` brings it back.
@@ -26,6 +26,7 @@ Seven fetched footprints are changed by hand, each against the manufacturer's dr
 | `CAP-SMD_BD12.5-L13.0-W13.0-FD` | 3D model set upright (fetched: lying on its side); silkscreen outline drawn in by 0.1 mm, clear of the pads; a stray circle removed |
 | `WIFIM-SMD_ESP32-C3-MINI-1` | Silkscreen around the antenna removed: that part of the module stands out over the board edge |
 | `FUSE-SMD_L10.1-W3.1` | Pads 0.025 mm further in, for Littelfuse's land pattern (gap 6.10 mm, 12.6 mm over all; fetched: 6.15 and 12.65); courtyard around the pads (fetched: the body only, smaller than the pads); a stray dot on the silkscreen removed |
+| `FUSE-TH_L10.2-W3.0-P5.10-D0.8-S1.20` | Courtyard 0.25 mm around the body (fetched: the largest body itself) |
 
 A board keeps the footprint it was created with: after changing a footprint file, delete the
 board file as described in `CLAUDE.md`, "Lessons learned".

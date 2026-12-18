@@ -138,7 +138,7 @@ Pin assignment of each part, read from the maker's document.
 | VZH101M2ATR-1313 | Footprint pad 1, at the chamfered corners, is + | Lelon VZH series |
 | KF142R-5.08-2P | Pin pattern, outline, side of the wire openings | Cixi Kefa KF142R-5.08 rev A |
 | 0443001.DR (F1) | Land pattern: two pads 3.25 × 3.43 mm, gap 6.10 mm, 12.6 mm over all. The fetched footprint had a gap of 6.15 mm and a courtyard smaller than its pads; both are corrected ([`lib/README.md`](../lib/README.md)). The fuse has no polarity | Littelfuse 443 series, p. 3 |
-| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body and 1.2 mm across it, against 4.3 to 5.8 mm and 1.17 mm typical (figure 5). Body at most 10.2 × 3.0 mm, the silkscreen outline. No polarity | Littelfuse RXEF series, p. 4 and 5 |
+| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body, against 4.3 to 5.8 mm (dimension C). The datasheet gives no value for the leads' offset across the body (F, figure 2); the footprint has 1.2 mm, from JLCPCB's own library, and a hole leaves each lead 0.25 mm of play besides what the bent leads give. Body at most 10.2 × 3.0 mm, the silkscreen outline; courtyard 0.25 mm around it. No polarity | Littelfuse RXEF series, p. 4 and 5 |
 
 Two faults were found this way:
 
@@ -187,7 +187,7 @@ specification allows (33 V RMS). 77.4 V at 7.8 A is the diode's clamp level for 
 |---|---|---|
 | F1 or F2 tripped, no surge | 47 V peak; on F2 only while the relay is closed | Below, but AC is not specified |
 | F1 tripped by a short behind it, surge from the transformer | 47 V plus the surge. **Nothing limits it:** F1 has cut off D1, and without its supply the relay opens, so D2 is cut off too | Exceeded from 13 V of surge on |
-| F2 tripped by a short on the cable, surge from the transformer | D1 through F1: 77.4 V + 7.8 A × 1 Ω = 85 V. 1 Ω is the highest resistance of F1 an hour after a trip | Exceeded |
+| F2 tripped by a short on the cable, surge from the transformer | D1 through F1: 77.4 V + 7.8 A × 1 Ω = 85 V. 1 Ω was the highest resistance of the resettable F1 an hour after a trip; with the 0443001.DR (0.18 Ω cold, nominal; 443 series, p. 1) it is 79 V | Exceeded |
 | F2 tripped, short far away or gone, surge on the cable against the polarity of the transformer | D2 plus the transformer's peak: 77.4 + 47 = 124 V | Exceeded |
 | The same with opposite surges on both sides | D1 and D2 add up: about 160 V | Exceeded |
 | F2 tripped, relay still closed, F1 or D1 open | As F1: nothing limits a surge from the transformer | Exceeded |
@@ -215,10 +215,10 @@ was found at JLCPCB.
 | Part | Littelfuse 0443001.DR, slow-blow fuse, 1 A, surface-mount, C95352 | Littelfuse RXEF075, resettable, through-hole, C469015 |
 | Rating | 250 V AC, interrupts 50 A at 250 V AC (443 series, 2016, p. 1) | 72 V AC RMS, 40 A AC RMS (RXEF series, p. 2) |
 | Against this circuit | 33 V RMS; by estimate at most 20 A into a short (33 V into 1.5 Ω + 0.18 Ω) | 33 V RMS; by estimate at most 19 A (1.5 Ω + 0.25 Ω), 13 A with the checked transformer |
-| Kind | One-time. A short behind F1 means a broken part on the board, which needs repair anyway | Has to reset after a short on the cable (requirement C8). Holds 0.75 A and trips at 1.5 A at 20 °C; today's part has the same values at 25 °C |
-| Surge while open or tripped | Still without a clamp. The rating covers more than seven times the circuit's RMS voltage; a figure for impulses is not in the datasheet | As in the table above, 85 to 160 V in the examples. 72 V AC bring a peak of 102 V in every half-wave; beyond that the datasheet says nothing. Accepted, see below |
-| Load | 0.16 A RMS typically, 0.55 A with U1 at full load and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
-| Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of the 10.2 A²s that melt it (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). Today's part: 0.3 s at 8 A in the table, less on its average curve (p. 1 and 4) |
+| Kind | One-time. A short behind F1 means a broken part on the board, which needs repair anyway | Has to reset after a short on the cable (requirement C8). Holds 0.75 A and trips at 1.5 A at 20 °C; the former BSMD2920 had the same values at 25 °C |
+| Surge while open or tripped | Still without a clamp. The rating covers more than seven times the circuit's RMS voltage; a figure for impulses is not in the datasheet | As in the table above, 79 to 160 V in the examples. 72 V AC bring a peak of 102 V in every half-wave; beyond that the datasheet says nothing. Accepted, see below |
+| Load | 0.16 A RMS typically, 0.55 to 0.6 A with U1 at its full 6 W output (about 7 W input) and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
+| Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of its nominal melting I²t of 10.2 A²s (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). The former BSMD2920: 0.3 s at 8 A in its table, less on its average curve (p. 1 and 4) |
 | Stock, price (2026-12-17) | 1,611, $0.96 | 3,037, $0.30 |
 | Stock, price (2026-12-18) | 1,611, $0.96 | 3,027, $0.30 |
 
@@ -236,7 +236,7 @@ What stays open:
   considered and dropped: it limits the surge, but if the surge destroys it, it bridges F2, and the short that tripped F2
   draws its full current again.
 - **The jack's and the relay's contacts have no pulse rating** for a short close to the controller
-  ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with today's part; the bring-up measures it.
+  ([specification](controller-spec.md#faults-on-the-24-vac-side)). With the RXEF075 the pulse can last longer than with the former BSMD2920; the bring-up measures it.
 
 What it changes:
 
@@ -244,10 +244,12 @@ What it changes:
   fuse symbol now, F2 keeps the symbol of a resettable fuse. Both pages were signed off, so both need
   the owner's sign-off again.
 - **Layout:** F1 gets the land pattern of the 443 series (body 10.1 × 3.1 mm) at its place. F2 is 10.2 × 3.0 mm and
-  15.2 mm high (RXEF, p. 5); it goes to the place of today's F2. The tracks there
+  15.2 mm high (RXEF, p. 5); it goes to the place of the former F2. The tracks there
   are drawn again, fabrication data and the turn check are redone. This has not been tried. For F1 Littelfuse
-  recommends tracks of 10 mm or a body below 80 °C at 25 °C in normal operation (443 series, p. 3); at 0.16 A it
-  turns about 5 mW into heat (0.18 Ω), so the tracks of the AC class are enough.
+  recommends copper of 100 µm and tracks of 10 mm, or a body below 80 °C at 25 °C in normal operation (443 series,
+  p. 3). That is written for the rated current: at 1 A the fuse drops 234 mV (p. 1) and turns about 0.23 W into heat.
+  Here it carries 0.16 A typically and 0.6 A at most, 5 and 65 mW with 0.18 Ω, so the tracks of the AC class are
+  enough.
 - **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
   check has to confirm it with the new parts. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
 - **Cost:** $1.02 more parts per board, one more extended type ($3.07), two more through-hole joints: about
@@ -276,7 +278,25 @@ topology, the case of opposite surges and that the order has to wait.
 | A short on the 12 V pair may blow the one-time F1 | Open, a test at the bring-up. By estimate F3 trips first |
 | Second round: trip times read from the wrong curve; the diode across F2 can let an existing short flow again | Right, corrected; the diode was dropped afterwards. Codex called the version with the diode a reasonable basis for the decision |
 | 3 s hold only for faults the controller detects | Right, corrected |
-| The fuse of the node and F2 do not trip in a guaranteed order; a short far away with the spare pair in parallel draws 2 A, not 0.9 A | Right, and true of the signed-off design too. With the RXEF075 both concerns stay. Its hold and trip currents are today's, its trip times are not, so the order can change |
+| The fuse of the node and F2 do not trip in a guaranteed order; a short far away with the spare pair in parallel draws 2 A, not 0.9 A | Right, and true of the signed-off design too. With the RXEF075 both concerns stay. Its hold and trip currents are those of the former BSMD2920, its trip times are not, so the order can change |
+
+#### Review of the replacement
+
+Codex checked the change in source, footprints, parts list and both pages against the two datasheets on
+2026-12-18. It confirmed the nets, symbols, part numbers, the land pattern of F1, every rating and trip time cited,
+the short-circuit currents, the part counts and the cost. It found no reason to reopen the decision against an
+extra diode.
+
+| Finding | Result |
+|---|---|
+| The leads' offset across F2's body was compared with dimension H, which is the body's thickness; the datasheet gives none | Right. The footprint keeps JLCPCB's 1.2 mm; the page says that it is not from the maker |
+| F2's courtyard was the largest body itself, without clearance | Right, now 0.25 mm around it |
+| The surge example of 85 V used the 1 Ω of the resettable F1 | Right. 79 V with the new F1; the range is 79 to 160 V |
+| F1's thermal recommendation left out the copper thickness, and the full load was not considered | Right, both added. The recommendation is written for the rated current; at most 65 mW here |
+| F1's full load: 0.59 to 0.61 A by Codex's model at U1's full 6 W, not 0.55 A | Taken as 0.55 to 0.6 A; below the 0.7 A allowed at 60 °C either way |
+| "Today's part" still meant the BSMD2920 in five places | Right, corrected |
+| Nominal, maximum and typical values were not marked as such | Right, marked |
+| `controller-layout.md` still has the old parts list and order | Right; that page follows with the layout |
 
 ## Handed to the layout
 

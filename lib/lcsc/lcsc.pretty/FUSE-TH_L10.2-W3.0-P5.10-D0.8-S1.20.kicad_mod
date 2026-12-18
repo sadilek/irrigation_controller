@@ -132,8 +132,8 @@
 		(uuid "7000ef71-d3dd-4b41-8576-c56407dc42fe")
 	)
 	(fp_line
-		(start -5.1 -1.5)
-		(end 5.1 -1.5)
+		(start -5.35 -1.75)
+		(end 5.35 -1.75)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -142,8 +142,8 @@
 		(uuid "776d0c0d-caac-4537-9392-b3411da97eee")
 	)
 	(fp_line
-		(start -5.1 1.5)
-		(end -5.1 -1.5)
+		(start -5.35 1.75)
+		(end -5.35 -1.75)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -152,8 +152,8 @@
 		(uuid "d8ab35ed-6bb0-45c9-b7b9-bb2b666c0e08")
 	)
 	(fp_line
-		(start 5.1 -1.5)
-		(end 5.1 1.5)
+		(start 5.35 -1.75)
+		(end 5.35 1.75)
 		(stroke
 			(width 0.05)
 			(type solid)
@@ -162,8 +162,8 @@
 		(uuid "16ea425d-a0ed-4701-9cdb-1456109601b5")
 	)
 	(fp_line
-		(start 5.1 1.5)
-		(end -5.1 1.5)
+		(start 5.35 1.75)
+		(end -5.35 1.75)
 		(stroke
 			(width 0.05)
 			(type solid)
