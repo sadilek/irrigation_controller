@@ -45,10 +45,13 @@ The controller has a specification ([`docs/controller-spec.md`](docs/controller-
 off on 2026-12-16, and a schematic with bill of materials
 ([`docs/controller-schematic.md`](docs/controller-schematic.md)), signed off on 2026-12-17. Layout,
 fabrication data ([`docs/controller-layout.md`](docs/controller-layout.md)) and the printed box
-([`docs/controller-enclosure.md`](docs/controller-enclosure.md)) wait for the owner's sign-off, its
-third hold point. The fuses F1 and F2 are to be replaced before an order (owner, 2026-12-17;
+([`docs/controller-enclosure.md`](docs/controller-enclosure.md)), its third hold point, were signed
+off by the owner on 2026-12-17. The fuses F1 and F2 are to be replaced before an order (owner, 2026-12-17;
 [`docs/controller-schematic.md`](docs/controller-schematic.md), "Replacement"). Nothing of the
-controller has been printed or ordered.
+controller has been printed or ordered. The controller's ESPHome configuration, with a supervisor
+that keeps at most one valve open and checks the outputs before and while watering, is written and
+tested against simulated nodes ([`docs/controller-firmware.md`](docs/controller-firmware.md)); it
+has not run on a chip yet.
 
 ## Rules that are not negotiable
 
@@ -89,7 +92,8 @@ make all BOARD=<board>     # whole chain: source -> KiCad files -> ERC -> layout
 make verify BOARD=<board>  # all checks for one board, no committed file is modified
 make verify-changes        # checks scoped to files changed on the current branch/working tree
 make help                  # every target with its output
-make firmware-test         # valve node firmware: unit tests and bus test against the simulator
+make firmware-test         # valve node firmware: unit tests and bus test; controller supervisor tests
+make controller-firmware   # compile the controller's ESPHome configurations (board and dev board)
 ```
 
 One target per output; the table is in [`docs/toolchain.md`](docs/toolchain.md). `BOARD` defaults
@@ -109,6 +113,7 @@ on the committed files of the valve node and the controller; after changing a la
 | `boards/<board>/classmap.json` | Colours for the copper-by-net-class picture of `make plots`; optional |
 | `boards/<board>/enclosure.py` | Enclosure model (build123d, runs in the project venv via `uv run`) |
 | `firmware/valve-node/` | Valve node firmware: logic in `core/`, chip-specific code in `src/`, simulator in `sim/`, tests |
+| `firmware/controller/` | Controller's ESPHome configuration and its `valve_supervisor` component, host tests in `test/`, browser test bench in `bench/` |
 | `boards/<board>/eda/` | Generated KiCad project, committed so the design opens without the toolchain |
 | `lib/` | Shared parts: copied KiCad symbols and footprints, LCSC footprints, JLCPCB design rules, part-number mapping ([`lib/README.md`](lib/README.md)) |
 | `tools/` | Shared scripts: layout helpers, grid router, fabrication outputs, collision check, self-tests, printable thread, renderer for enclosure pictures |
@@ -132,6 +137,7 @@ on the committed files of the valve node and the controller; after changing a la
 | What does the controller's schematic add to the specification, what was checked, what goes to the layout? | [`docs/controller-schematic.md`](docs/controller-schematic.md) |
 | What does the controller's box look like, how do cables, plugs and lid go in and out, what is printed? | [`docs/controller-enclosure.md`](docs/controller-enclosure.md) |
 | Where do the controller's parts sit and why, how is it ordered, what does it cost? | [`docs/controller-layout.md`](docs/controller-layout.md) |
+| How does the controller keep one valve open at a time, and how is its ESPHome configuration built and tried? | [`docs/controller-firmware.md`](docs/controller-firmware.md) |
 | Why Zener and not KiCad files? | [`docs/toolchain.md`](docs/toolchain.md) "Schematic format" |
 | How do I add a part and map it to an LCSC number? | [`lib/README.md`](lib/README.md) |
 | Which license covers what, and what is left out of the open licenses? | [`docs/license.md`](docs/license.md) |
@@ -159,6 +165,11 @@ on the committed files of the valve node and the controller; after changing a la
 - Firmware logic lives in `firmware/valve-node/core/` and has no hardware access, so it
   runs in the simulator and the tests unchanged. Anything that touches a pin or a peripheral goes
   into `src/main.cpp`. After a firmware change run `make firmware firmware-test`.
+- The controller's supervisor logic lives in
+  `firmware/controller/components/valve_supervisor/supervisor.cpp` (namespace `irrigation`), with
+  no ESPHome or hardware access; the host tests run it against the valve node's `core/` on a
+  simulated cable. ESPHome glue is in `valve_supervisor.cpp`. After a change run
+  `make controller-test controller-firmware`.
 - KiCad ERC runs with two rules disabled (`lib_symbol_issues`, `power_pin_not_driven`), set in each
   board's `.kicad_pro`; the reason is in `docs/toolchain.md`. Do not disable further rules to get a
   clean report; fix the cause or record an explicit, explained exclusion.
@@ -370,3 +381,12 @@ on the committed files of the valve node and the controller; after changing a la
   DRC, `make verify` and `make selftest` all passed (found 2026-12-17). After a change there rebuild both real boards
   and compare the copper (`docs/toolchain.md`, "What does not hold up", 10). The valve node is ordered: if its
   board comes out differently, tell the owner instead of committing it.
+- **A C++ namespace must not share the name of an ESPHome component.** The supervisor's core in a
+  namespace `valve_supervisor` made every use inside `esphome::valve_supervisor` ambiguous, and the
+  build failed. The core's namespace is `irrigation`. ESPHome for the ESP32 (esp-idf) builds
+  natively on Apple silicon; only the ESP8266 toolchain needs Rosetta or Docker (2026-12-18).
+- **A state machine on a bus has to drop the requests queued for the state it leaves.** The
+  controller's supervisor first sent a retry or a queued write after it had changed state, and an
+  answer for the old state could be taken for the new one. Codex found it (2026-12-18). On every
+  change of state, unsent requests are dropped and an answer still on the wire is waited for and
+  ignored; the host tests cover a valve withdrawn or replaced while it opens.
