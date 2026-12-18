@@ -79,7 +79,8 @@ class ValveSupervisorComponent : public Component, public uart::UARTDevice {
     if (supervisor_ != nullptr) supervisor_->request(valve, open);
   }
   bool valve_on(uint8_t valve) const { return supervisor_ != nullptr && supervisor_->valve_on(valve); }
-  // Opens the relay at once and makes safe: for a firmware update, which stops the main loop.
+  // Opens the relay at once and closes every valve, waiting up to 2 s for the nodes: for a
+  // firmware update, which stops the main loop.
   void stop(const char* reason);
   void set_in_service(uint8_t valve, bool in_service) {
     if (supervisor_ != nullptr) supervisor_->set_in_service(valve, in_service);
@@ -102,6 +103,9 @@ class ValveSupervisorComponent : public Component, public uart::UARTDevice {
   };
 
   static void ac_pulse(ValveSupervisorComponent* self);
+  static void watchdog(void* arg);
+  void check_stall();
+  void write_relay();
   void update_inputs(uint32_t now);
   void publish();
 
@@ -124,6 +128,12 @@ class ValveSupervisorComponent : public Component, public uart::UARTDevice {
   uint32_t ac_window_ms_{0};
   bool ac_present_{false};
   bool relay_{false};
+  // Shared with the watchdog timer, which runs in its own task: it opens the relay when the main
+  // loop stops for longer than a second (a blocking call, a firmware update).
+  volatile uint32_t loop_ms_{0};
+  volatile bool relay_on_{false};
+  volatile bool stalled_{false};
+  uint32_t bus_voltage_ms_{0};  // last reading of the bus voltage
   ::irrigation::State state_{::irrigation::State::MAKE_SAFE};
   uint32_t fault_counter_{0};
 };

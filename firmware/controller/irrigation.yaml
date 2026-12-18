@@ -23,11 +23,11 @@ api:
 
 ota:
   - platform: esphome
-    # An update stops the main loop for its whole length: open the relay before it starts.
+    # An update stops the main loop for its whole length: open the relay and close the valves first.
     on_begin:
       then:
         - lambda: |-
-            id(supervisor).stop("Firmware update started: relay opened, every valve closed");
+            id(supervisor).stop("Firmware update started: relay opened, every valve told to close");
 
 wifi:
   ssid: !secret wifi_ssid

@@ -32,7 +32,7 @@ ESPHome has two candidates, and neither does the job.
   what `sprinkler` adds.
 - **`modbus_controller`** polls registers and writes switches, each request on its own. The rules
   need the bus in one hand: read every supervised node once a second while a valve is open, stop
-  asking a silent node for 70 s, close the relay when a round of answers is incomplete, and order
+  asking a silent node for 70 s, open the relay when a round of answers is incomplete, and order
   "close the open valve, check, open the next" without another request in between. Interlocks
   between `modbus_controller` switches would only cover the commands, not the checks.
 
@@ -79,12 +79,14 @@ The rules are the specification's; the numbers are in `Settings` in `supervisor.
 | Before the relay closes | Every supervised node answers with nothing driven, and the controller sees no 24 VAC |
 | Relay closed | 0.5 s later every supervised output reads 0 and 24 VAC is there, within 2 s of closing the relay. Anything else opens the relay |
 | Opening | The node confirms the command; at least 200 ms later the valve's monitor reads 1, with 24 VAC present |
-| Open | All supervised nodes and every other answering node are read once a second. Expected: 1 at the open valve, 0 everywhere else, 24 VAC present. Three seconds after the last complete correct round, counted from the check before opening, the relay opens |
-| Another valve asked for | The open one is closed and confirmed; the relay stays closed, the check round runs again, then the next one opens |
+| Open | All supervised nodes and every other answering node are read once a second. Expected: 1 at the open valve, 0 everywhere else, 24 VAC present. Three seconds after the last complete correct round, counted from the check before opening, the relay opens. These 3 s hold until the relay opens, also while a valve closes or another one is switched to, and they are checked before a late answer can move the sequence on |
+| Another valve asked for | The open one is closed and confirmed; the relay stays closed, 0.5 s later (the node's monitor needs a full window after closing) the check round runs again, then the next one opens. Refused, with the open one closed, if a node fell silent less than 70 s ago |
 | Closing | The relay opens 1 s after the node confirmed, or once three attempts failed |
 | Run-time limit | 100 min, then the valve closes, whatever Home Assistant says. Home Assistant's longest setting is 90 min; the nodes' own limit of 120 min stays behind it |
-| Home Assistant away | A running valve closes after 15 min without Home Assistant ([open point](#open-points)) |
-| Making safe | After a fault, an unconfirmed command, a loss of 24 VAC or 12 V, a restart and before a firmware update: relay open, the request and anything waiting dropped, every answering node told to close both outputs and read back. Nothing opens again by itself |
+| Home Assistant away | A running valve closes after 15 min without Home Assistant ([open point](#open-points)). "Home Assistant" is any API client that subscribes to states; a second one, such as another Home Assistant or a monitoring tool, keeps the valve running to the 100 min limit. A log viewer does not count |
+| Making safe | After a fault, an unconfirmed command, a loss of 24 VAC or 12 V, a restart and before a firmware update: relay open, the request and anything waiting dropped, every answering node told to close both outputs and read back. Nothing opens again by itself. Before a firmware update the controller waits up to 2 s for the nodes to confirm, because the update stops the main loop |
+| Main loop stopped | A timer of its own opens the relay when the main loop has not run for 1 s (a call that blocks, the start of a firmware update before `on_begin`), and the supervisor makes safe when it runs again. Controller board only; the dev board has no relay |
+| Bus voltage | No reading, or none for 5 s, counts as missing (the ADC reads once a second) |
 | Silent node | Three attempts of 200 ms each without a valid answer. Then it is not asked for 70 s, so that its own 60 s timeout closes its valves even if it hears the controller and only its answers get lost. Then it is looked for once a minute, only while the relay is open |
 | Bus | 200 ms for an answer, at least 20 ms between the end of one frame and the next request, two retries; one request at a time |
 
@@ -94,14 +96,21 @@ of nodes 1 and 3) are not checked for their monitor, only for being driven.
 What a request does while a sequence runs. A valve withdrawn before the command to open went out
 leaves nothing open; the relay opens. A command to open that may have reached the node (it was sent,
 or sent and not answered) is followed at once by a command to close. A valve asked for instead of
-another before it opened takes its place in the sequence.
+another before it opened takes its place in the sequence. A valve taken back into service after
+the check and before the command to open went out has the check run again; one taken back while
+watering joins the round that runs.
+
+Without a relay (the dev board) the supervisor waits 0.5 s before every check as well: a node
+reports a shorted triac only a monitor window (100 ms) after its output closed, and the check right
+after a close would read the output as fine.
 
 ### Out of service
 
 A valve out of service is neither checked nor opened. The specification asks that the switch asks
 for a confirmation that the valve cannot water: its wire is disconnected, or it was seen not to
 water with the relay closed. A shorted triac at a valve out of service waters with every other
-valve. ESPHome cannot ask for a confirmation; the switch does what it is told. In Home Assistant a
+valve. The switch's state is written to flash at once, so that a power cut does not bring back the
+state from before. ESPHome cannot ask for a confirmation; the switch does what it is told. In Home Assistant a
 dashboard card can ask (a tile or button card with `tap_action: {action: toggle, confirmation:
 {text: ...}}`). The controller's own web page switches it without asking.
 
@@ -154,15 +163,21 @@ dead triac or an open wire.
 | Welded relay, unconfirmed close, run-time limit, Home Assistant away, 12 V missing, firmware update | As in the table above |
 | Damaged answers, bus timing, the clock's wrap after 49.7 days | Retries carry them; pauses and timeouts; timers across the wrap |
 | Dev board without relay, one node present | The same rules with 24 VAC always on the cable |
+| Fault while switching: a triac shorts, then the open valve is closed or replaced at every moment up to the deadline, 100 ms apart | Relay open within 3.3 s of the short; the next valve never commanded open |
+| Back in service while opening and while watering | No command to open goes out; the running round covers it |
+| Dev board, switching from a valve whose triac shorted while it was open | The next valve never opens |
+| Silent node out of service while watering, then another valve asked for | Refused; the relay opens |
+| Main loop stalls while the node confirms a close | The relay opens at once when it runs again; the late answer does not hold it closed |
 
 `make selftest` builds the supervisor without its check of the other valves and expects the tests to
 fail. While writing them, three more changes were tried by hand, each undone afterwards, and each
 was caught: requests that went out after their state ended, no wait for nodes that fell silent, and
 an opening sequence that ignored a withdrawn request.
 
-What the simulation does not cover: the ESPHome part (UART, pins, interrupt, entities), the
-transceiver's direction switching, Wi-Fi, the watchdog and real timing of the main loop. The first
-four are tried on the dev board and at the bring-up.
+What the simulation does not cover: the ESPHome part (UART, pins, interrupt, entities, the timer
+that opens the relay when the main loop stops, the wait for the nodes before an update), the
+transceiver's direction switching, Wi-Fi, the module's watchdog and real timing of the main loop.
+The ESPHome part and the transceiver are tried on the dev board and at the bring-up.
 
 ## Review
 
@@ -190,6 +205,28 @@ of high, 7 of medium and 4 of low severity, plus weak tests. Each was checked ag
 | A silent node's waiting time could go wrong after 24.9 days | Right. Latched once reached |
 | The tests counted watering outputs, not commanded ones; no node that only loses its answers; no change of request during opening; no wrap | Right. All added (table above) |
 
+Codex (GPT-6.3 Astra) reviewed the changes again on 2026-12-18, at the owner's request: 4 findings of
+high, 6 of medium and 4 of low severity. It confirmed most fixes above and found where they fell
+short.
+
+| Finding | Result |
+|---|---|
+| Closing or switching near the 3 s deadline postponed it: closing, release, the wait and the check had only their own timers | Right. The 3 s from the last correct check hold in every state until the relay opens |
+| A valve taken back into service during opening, after the check, was not checked | Right. The check runs again if the command to open has not gone out; while watering the running round takes the node in |
+| The start of a firmware update blocks the main loop before `on_begin` (ESPHome reads the update's header first, up to 105 s) | Right. A timer of its own opens the relay when the main loop stops for 1 s |
+| Without a relay, the check after closing a valve read its monitor within the node's first window, which reports no fault yet | Right. The supervisor waits 0.5 s before every check, also without a relay |
+| The update's `stop()` opened the relay but did not wait for the nodes to close, and said they had | Right. It waits up to 2 s for them; the message says "told to close" |
+| A replaced valve during opening restarted the 2 s of the check | Right. They count from the relay closing; the 3 s above bound the rest |
+| The 70 s after a node fell silent blocked opening only from idle, not switching | Right. Switching is refused as well |
+| A late answer was taken before the deadlines were checked | Right. Deadlines first |
+| Sending a frame could block without end (UART flush without a timeout) with the relay closed | Right. The relay is set before sending, the flush gives up after 100 ms, and the timer above covers the rest |
+| The out-of-service state reached flash only at the next periodic sync (60 s) | Right. Written at once |
+| A bus voltage reading that stopped coming stayed valid | Right. Older than 5 s counts as missing |
+| Any API client that subscribes to states counts as Home Assistant | Right; documented (table above) |
+| "Close the relay" where open was meant | Right. Corrected |
+| The dev-board trial cannot switch between two real valves, and a fault there cannot stop a shorted triac | Right. Said in [Trial on a dev board](#trial-on-a-dev-board) |
+| Tests: deadline only without a change of request, back in service only during the check, the update test let the supervisor run on, the dev-board switch with a working valve, a stall | Right. Tests added (table above); the update now waits for the nodes inside `stop()` itself |
+
 ## Build and flash
 
 ESPHome 2026.11.2, pinned in `firmware/controller/Makefile` and fetched by `uvx`. The ESP32
@@ -212,8 +249,9 @@ takes its first firmware through its USB-C socket.
 Before the board exists, `devboard.yaml` runs the same rules on an ESP32 dev board (ESP32-DevKitC
 or similar, pins in the file) in place of the D1 Mini, on the old RS485 adapter. It has no relay
 and no 24 VAC sense: 24 VAC stays on the cable as today, so the monitors mean something all the
-time and the checks run against them. A fault then closes the valves, and the controller cannot
-take 24 VAC off the cable.
+time and the checks run against them. A fault then tells the nodes to close, and the controller
+cannot take 24 VAC off the cable: a shorted triac keeps watering until someone switches the
+transformer off.
 
 1. Flash the dev board over USB with `make controller-upload CONFIG=devboard DEVICE=<port>`.
 2. Switch off the D1 Mini, so that only one controller is on the bus and on the network address.
@@ -222,8 +260,10 @@ take 24 VAC off the cable.
 5. Set the valves of nodes 2 to 4 out of service: those nodes are not built. Their valves cannot
    water, because their nodes are not there.
 6. Wait 70 s after the start: nodes that did not answer at the start block opening that long.
-7. Open and close "Garten Relais 1" from Home Assistant and from the script; open it and then
-   another valve; watch "Irrigation fault", the monitor sensors and the node's LED.
+7. Open and close "Garten Relais 1" from Home Assistant and from the script; watch "Irrigation
+   fault", the monitor sensors and the node's LED. Asking for another valve shows that it is
+   refused (out of service). Switching between two real valves needs a second node; the tests and
+   the bench show it.
 
 What the trial shows: the ESPHome part, the bus timing with the real node and adapter, the entity
 names in Home Assistant. What it cannot show: the relay, the 24 VAC sense and the bus voltage; those
@@ -247,7 +287,8 @@ The old controller's configuration is not part of this repository; it stays as i
 | Point | Needed for | Who, when |
 |---|---|---|
 | A running valve without Home Assistant: close after 15 min (configured), or run to the 100 min limit | Configuration | Owner, before the trial |
-| The ESPHome part on a chip: UART timing, entities, restore of the out-of-service switches | Trial | Dev board at the real bus |
+| The ESPHome part on a chip: UART timing, entities, restore of the out-of-service switches, the wait for the nodes before an update | Trial | Dev board at the real bus |
+| The timer that opens the relay when the main loop stops | Relay | Bring-up: block the loop for 2 s on purpose and watch the relay |
 | Direction switching of the controller's transceiver (GPIO5) | Bring-up | Board |
 | 24 VAC sense: three or more pulses in 100 ms count as present | Bring-up: count the pulses with and without 24 VAC | Board |
 | Bus voltage: the reading against a multimeter; 9 V as the lower limit | Bring-up | Board |

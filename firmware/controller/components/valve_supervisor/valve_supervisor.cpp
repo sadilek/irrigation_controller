@@ -3,7 +3,14 @@
 #include <cmath>
 #include <cstring>
 
+#include "esphome/core/application.h"
+#include "esphome/core/hal.h"
 #include "esphome/core/log.h"
+#include "esphome/core/preferences.h"
+
+#ifdef USE_ESP32
+#include <esp_timer.h>
+#endif
 
 #ifdef USE_API
 #include "esphome/components/api/api_server.h"
@@ -18,6 +25,15 @@ static const char* const TAG = "valve_supervisor";
 // about ten pulses in a window of 100 ms at 50 Hz.
 static const uint32_t AC_WINDOW_MS = 100;
 static const uint32_t AC_MIN_PULSES = 3;
+// The main loop runs every few milliseconds. Stopped for longer, nothing supervises the open valve.
+static const int32_t STALL_MS = 1000;
+static const uint32_t WATCHDOG_PERIOD_US = 100000;
+// The ADC reads once a second; a reading older than this counts as missing.
+static const uint32_t BUS_VOLTAGE_MAX_AGE_MS = 5000;
+// A frame takes at most 16 ms at 9600 baud.
+static const uint32_t FLUSH_TIMEOUT_MS = 100;
+// How long stop() waits for the nodes to confirm that they closed.
+static const uint32_t STOP_WAIT_MS = 2000;
 
 static const char* state_name(::irrigation::State state) {
   using ::irrigation::State;
@@ -44,6 +60,9 @@ void ValveSwitch::write_state(bool state) {
 void ServiceSwitch::write_state(bool state) {
   parent_->set_in_service(index_, !state);
   publish_state(state);
+  // Written to flash at once, not at the next periodic sync: a power cut must not bring back the
+  // state from before.
+  global_preferences->sync();
 }
 
 void ValveSupervisorComponent::add_node(uint8_t address, binary_sensor::BinarySensor* offline) {
@@ -67,6 +86,30 @@ void ValveSupervisorComponent::add_valve(const char* name, uint8_t address, uint
 }
 
 void ValveSupervisorComponent::ac_pulse(ValveSupervisorComponent* self) { self->ac_pulses_ = self->ac_pulses_ + 1; }
+
+void ValveSupervisorComponent::watchdog(void* arg) {
+  auto* self = static_cast<ValveSupervisorComponent*>(arg);
+  uint32_t last = self->loop_ms_;
+  // Signed: the main loop may have taken its time after this task read the clock.
+  if (self->relay_on_ && (int32_t)(millis() - last) > STALL_MS) {
+    self->relay_pin_->digital_write(false);
+    self->relay_on_ = false;
+    self->stalled_ = true;
+  }
+}
+
+void ValveSupervisorComponent::check_stall() {
+  if (!stalled_) return;
+  stalled_ = false;
+  supervisor_->stop("The controller's main loop stopped for more than 1 s: relay opened, every valve told to close");
+}
+
+void ValveSupervisorComponent::write_relay() {
+  if (relay_pin_ == nullptr) return;
+  bool on = supervisor_->relay() && !stalled_;
+  relay_pin_->digital_write(on);
+  relay_on_ = on;
+}
 
 void ValveSupervisorComponent::setup() {
   if (relay_pin_ != nullptr) {
@@ -102,15 +145,41 @@ void ValveSupervisorComponent::setup() {
       valve.service->publish_state(out_of_service);
     }
   }
+  if (bus_voltage_ != nullptr) bus_voltage_->add_on_state_callback([this](float) { bus_voltage_ms_ = millis(); });
+  parent_->set_flush_timeout(FLUSH_TIMEOUT_MS);
   ac_window_ms_ = millis();
+  loop_ms_ = millis();
   supervisor_->begin(millis());
+#ifdef USE_ESP32
+  if (relay_pin_ != nullptr) {
+    esp_timer_create_args_t args{};
+    args.callback = &ValveSupervisorComponent::watchdog;
+    args.arg = this;
+    args.name = "valve_watchdog";
+    esp_timer_handle_t timer;
+    if (esp_timer_create(&args, &timer) != ESP_OK || esp_timer_start_periodic(timer, WATCHDOG_PERIOD_US) != ESP_OK) {
+      ESP_LOGE(TAG, "No watchdog timer: no valve opens");
+      mark_failed();
+      return;
+    }
+  }
+#endif
 }
 
 void ValveSupervisorComponent::stop(const char* reason) {
   if (supervisor_ == nullptr) return;
   supervisor_->stop(reason);
-  if (relay_pin_ != nullptr) relay_pin_->digital_write(false);
+  write_relay();
   publish();
+  // The main loop stops for the update: close the valves now instead of leaving them to the
+  // nodes' own bus-loss timeout, which also matters where no relay cuts the 24 VAC.
+  uint32_t start = millis();
+  while (supervisor_->state() == ::irrigation::State::MAKE_SAFE && millis() - start < STOP_WAIT_MS) {
+    loop();
+    delay(1);
+    App.feed_wdt();
+  }
+  if (supervisor_->state() == ::irrigation::State::MAKE_SAFE) ESP_LOGW(TAG, "Not every node confirmed that it closed");
 }
 
 void ValveSupervisorComponent::update_inputs(uint32_t now) {
@@ -123,9 +192,11 @@ void ValveSupervisorComponent::update_inputs(uint32_t now) {
     supervisor_->set_ac(ac_present_ ? Ac::PRESENT : Ac::ABSENT);
   }
   if (bus_voltage_ != nullptr) {
-    // No reading yet, or none at all, counts as missing: no valve opens without a measured 12 V.
+    // No reading yet, none for 5 s, or none at all, counts as missing: no valve opens without a
+    // measured 12 V.
     float volts = bus_voltage_->state;
-    supervisor_->set_bus_voltage_ok(bus_voltage_->has_state() && !std::isnan(volts) && volts >= bus_voltage_min_);
+    bool fresh = bus_voltage_->has_state() && now - bus_voltage_ms_ < BUS_VOLTAGE_MAX_AGE_MS;
+    supervisor_->set_bus_voltage_ok(fresh && !std::isnan(volts) && volts >= bus_voltage_min_);
   }
 #ifdef USE_API
   // Home Assistant subscribes to states; a log viewer does not, and does not count.
@@ -135,6 +206,8 @@ void ValveSupervisorComponent::update_inputs(uint32_t now) {
 
 void ValveSupervisorComponent::loop() {
   if (supervisor_ == nullptr) return;
+  loop_ms_ = millis();
+  check_stall();
   uint32_t now = millis();
   update_inputs(now);
 
@@ -142,19 +215,28 @@ void ValveSupervisorComponent::loop() {
   while (available() && read_byte(&byte)) supervisor_->receive(byte);
 
   uint8_t length = supervisor_->tick(now);
+  // The relay follows before anything that may block.
+  write_relay();
   if (length) {
     if (flow_control_pin_ != nullptr) flow_control_pin_->digital_write(true);
     write_array(supervisor_->frame(), length);
-    flush();
+    uart::UARTFlushResult flushed = flush();
     if (flow_control_pin_ != nullptr) flow_control_pin_->digital_write(false);
+    if (flushed == uart::UARTFlushResult::UART_FLUSH_RESULT_TIMEOUT ||
+        flushed == uart::UARTFlushResult::UART_FLUSH_RESULT_FAILED) {
+      ESP_LOGW(TAG, "Sending a request to the bus failed");
+    }
     // Whatever came in while sending is not an answer: an adapter that hears itself.
     while (available() && read_byte(&byte)) {
     }
     supervisor_->sent(millis());
+    loop_ms_ = millis();
+    check_stall();
   }
 
-  if (relay_pin_ != nullptr) relay_pin_->digital_write(supervisor_->relay());
+  write_relay();
   publish();
+  loop_ms_ = millis();
 }
 
 void ValveSupervisorComponent::publish() {
