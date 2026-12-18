@@ -87,6 +87,7 @@ controller has been printed or ordered.
 make setup                 # once per checkout: pinned tools into .tools/, Python env into .venv/
 make all BOARD=<board>     # whole chain: source -> KiCad files -> ERC -> layout -> DRC -> fab -> enclosure -> collision
 make verify BOARD=<board>  # all checks for one board, no committed file is modified
+make reproduce BOARD=<board>  # rebuild in a copy, compare with the committed board (valve node, controller)
 make verify-changes        # checks scoped to files changed on the current branch/working tree
 make help                  # every target with its output
 make firmware-test         # valve node firmware: unit tests and bus test against the simulator
@@ -367,6 +368,7 @@ on the committed files of the valve node and the controller; after changing a la
   adding one.
 - **A change to the router can change the boards.** Commit ac05d56 sped up `tools/gridroute.py` without changing a cost or a
   rule. It took another path among equals, so `make all` no longer gave the committed controller board, and
-  DRC, `make verify` and `make selftest` all passed (found 2026-12-17). After a change there rebuild both real boards
-  and compare the copper (`docs/toolchain.md`, "What does not hold up", 10). The valve node is ordered: if its
-  board comes out differently, tell the owner instead of committing it.
+  DRC, `make verify` and `make selftest` all passed (found 2026-12-17). `make reproduce BOARD=<board>` now
+  rebuilds a board in a copy and compares the copper (`docs/toolchain.md`, "Rebuild check"); `make verify-changes`
+  runs it for both real boards after such a change. The valve node is ordered: if its board comes out
+  differently, tell the owner instead of committing it.

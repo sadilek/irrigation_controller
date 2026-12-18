@@ -15,7 +15,7 @@ KICAD ?= /Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
 QUIET := 2>/dev/null
 KIPY := tools/kipython
 # KiCad's Python prints harmless SWIG and wxWidgets chatter; drop it, keep the exit status.
-FILTER := 2>&1 | grep -v -e 'memory leak' -e 'create wxApp' ; exit $${PIPESTATUS[0]}
+FILTER := 2>&1 | grep -v -e 'memory leak' -e 'create wxApp' -e 'Adding duplicate image handler' ; exit $${PIPESTATUS[0]}
 
 # Firmware: rules are in firmware/valve-node/Makefile; avr-gcc and avrdude come from Homebrew.
 FW := firmware/valve-node
@@ -26,7 +26,7 @@ SPEED ?= 1
 
 SHELL := /bin/bash
 .SHELLFLAGS := -o pipefail -c
-.PHONY: help setup check apply arrange bom erc schematic layout drc render plots fab enclosure collide all verify verify-changes selftest clean firmware firmware-test firmware-sim firmware-bench firmware-upload
+.PHONY: help setup check apply arrange bom erc schematic layout drc render plots fab enclosure collide all verify reproduce verify-changes selftest clean firmware firmware-test firmware-sim firmware-bench firmware-upload
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 12
@@ -120,6 +120,9 @@ verify: ## All checks without modifying committed files (zones as last filled by
 	($(KIPY) tools/fab.py $(BOARD) $(FILTER)) & p4=$$!; \
 	wait $$p1 && wait $$p2 && wait $$p3 && wait $$p4
 	@$(MAKE) --no-print-directory enclosure collide BOARD=$(BOARD) ENCLOSURE_FLAGS=--no-views
+
+reproduce: ## Rebuild the board from its sources in a copy, compare it with the committed one through pcbnew (not throwaway: Freerouting differs every run)
+	@$(KIPY) tools/reproduce.py $(BOARD) $(FILTER)
 
 verify-changes: ## Run only the checks affected by changes on the current branch and working tree (plus private-data check)
 	@python3 tools/verify-changes.py

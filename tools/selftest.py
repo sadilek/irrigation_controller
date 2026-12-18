@@ -6,10 +6,12 @@ Every check proves that a real check can fail when a defect is introduced:
   * throwaway:  lowered lid collides with header
   * valve-node: lowered lid, shifted UPDI plug, board support without pin pockets,
                 coarse thread loft (8 steps/turn), changed schematic net label,
-                3 DRC rules (24 VAC to logic, no copper under optocouplers, screw heads)
+                3 DRC rules (24 VAC to logic, no copper under optocouplers, screw heads),
+                a moved via that the rebuild check must report
   * controller: lowered lid, board support without pin pockets, missing stand-in,
                 lid hooks too long to tip open,
-                4 DRC rules (24 VAC to logic, inside 24 VAC side, isolation gap, screw heads)
+                4 DRC rules (24 VAC to logic, inside 24 VAC side, isolation gap, screw heads),
+                a moved via that the rebuild check must report
   * firmware:   simulator with wrong bus-loss timeout fails bustest
 
 Each enclosure/collision test writes into its own temporary directory under build/<board>/selftest/
@@ -124,6 +126,12 @@ def test_drc(board, net, layer, x1, y1, x2, y2, expected):
     return rc == 0, msg
 
 
+def test_reproduce(board, net):
+    rc, out = run_cmd([KIPY, "tools/selftest-reproduce.py", board, net])
+    lines = [l for l in out.splitlines() if "memory leak" not in l and "create wxApp" not in l and "Debug:" not in l]
+    return rc == 0, "\n".join(lines).strip()
+
+
 def test_schematic(board, pcb_cmd):
     rc, out = run_cmd(["tools/selftest-schematic.sh", board, *pcb_cmd.split()])
     return rc == 0, out.strip()
@@ -176,6 +184,7 @@ def main():
             ("vn:drc-ac", lambda: test_drc("valve-node", "GND", "F.Cu", "60.0", "31.0", "60.0", "33.0", "24 VAC to logic")),
             ("vn:drc-opto", lambda: test_drc("valve-node", "GND", "B.Cu", "62.0", "10.0", "66.0", "10.0", "no copper under the optocouplers")),
             ("vn:drc-screw", lambda: test_drc("valve-node", "GND", "F.Cu", "6.5", "2.0", "6.5", "6.0", "screw heads and standoffs")),
+            ("vn:reproduce", lambda: test_reproduce("valve-node", "GND")),
         ])
 
     if "controller" in scopes:
@@ -188,6 +197,7 @@ def main():
             ("ctrl:drc-res", lambda: test_drc("controller", "RES_N", "F.Cu", "63.8", "24.0", "65.0", "24.0", "inside the 24 VAC side")),
             ("ctrl:drc-iso", lambda: test_drc("controller", "GND", "B.Cu", "48.0", "26.0", "50.0", "26.0", "no copper in the isolation gap")),
             ("ctrl:drc-screw", lambda: test_drc("controller", "GND", "F.Cu", "1.5", "24.0", "1.5", "28.0", "screw heads and standoffs")),
+            ("ctrl:reproduce", lambda: test_reproduce("controller", "GND")),
         ])
 
     if "firmware" in scopes:

@@ -49,8 +49,9 @@ Run from the repository root. `BOARD` defaults to `throwaway`.
 | `make collide` | Overlap volume of the populated board against each enclosure part; fails on overlap. Without a board STEP it uses `envelope.step`: the outline and connectors from `mech.json` as blocks. If the enclosure script wrote `plugs.step` (mated plugs as blocks), those are checked as well. `stand-ins.step` has blocks for populated parts without a 3D model; parts in neither are named, and fail the check if the board has stand-ins |
 | `make all` | All of the above in order |
 | `make verify` | The checks for one board without touching committed files (runs `check`, `erc`, `drc`, `fab` in parallel, then `enclosure --no-views` and `collide`) |
-| `make verify-changes` | Runs the private-data check and only the board/firmware checks affected by files changed on the current branch and working tree; runs the full suite when shared files (`tools/`, `lib/`, `scripts/`, `Makefile`) change (what Obeya runs before landing) |
-| `make selftest` | Runs all negative checks in parallel in isolated directories (`tools/selftest.py`): lowers the lid into the pin header (throwaway board) and into the parts (valve node, controller), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node and controller), and expects `collide` to fail each time; leaves a populated part out of the controller's collision check and expects it to be missed; makes the hooks of the controller's lid too long and expects the enclosure script to refuse a lid that does not come off; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, into the isolation gap and under a screw head on a copy of both boards and expects DRC to name the rule each time; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
+| `make reproduce` | Rebuilds the board from its sources in a copy of the working tree outside the repository and compares it with the committed `.kicad_pcb` through pcbnew; fails on any difference and names the nets ("Rebuild check" below). Valve node and controller only |
+| `make verify-changes` | Runs the private-data check and only the board/firmware checks affected by files changed on the current branch and working tree; runs the full suite when shared files (`tools/`, `lib/`, `scripts/`, `Makefile`) change (what Obeya runs before landing). Runs `make reproduce` for valve node and controller when the router, `tools/kilayout.py`, `lib/` or the `Makefile` changed, and for one of them when its `layout.py`, Zener source, `mech.json` or committed board changed |
+| `make selftest` | Runs all negative checks in parallel in isolated directories (`tools/selftest.py`): lowers the lid into the pin header (throwaway board) and into the parts (valve node, controller), moves the programming plug off its pins and fills the pin pockets of the board supports (valve node and controller), and expects `collide` to fail each time; leaves a populated part out of the controller's collision check and expects it to be missed; makes the hooks of the controller's lid too long and expects the enclosure script to refuse a lid that does not come off; renames a net label in the valve node schematic and expects the comparison with the source to fail; draws a ground track near 24 VAC copper, into the isolation gap and under a screw head on a copy of both boards and expects DRC to name the rule each time; moves a ground via by 0.5 mm on a copy of both boards and expects `make reproduce`, compared with that copy, to report it at both positions; builds the firmware simulator with a wrong bus-loss timeout and expects the bus test to fail |
 | `make firmware`, `firmware-test`, `firmware-sim`, `firmware-bench`, `firmware-upload` | Valve node firmware: hex file, tests on the computer, simulated bus, test bench in the browser, programming. Not part of `make all`; see [`valve-node-firmware.md`](valve-node-firmware.md#build-test-program) |
 
 ## Schematic format: Zener
@@ -135,6 +136,38 @@ held to the 3 mm. Write patterns that match nothing else.
 The grid router knows one clearance and no custom rules. A board keeps it away from copper with a
 larger clearance through the region it hands over. It stops the build when a net finds no way
 and prints the obstacle map around the pads it could not reach.
+
+## Rebuild check
+
+DRC, `make verify` and `make selftest` check the committed board. None of them notices when the
+sources no longer give that board: after commit ac05d56 sped up the grid router, the controller
+came out with other tracks in three nets and every check passed
+([`controller-layout.md`](controller-layout.md#routed-anew-with-the-current-router)).
+`make reproduce BOARD=<board>` ([`tools/reproduce.py`](../tools/reproduce.py)) closes that gap:
+
+1. It copies every file of the working tree that git tracks or would track into
+   a directory outside the repository (`$TMPDIR/reproduce-<id>/<board>/src/`), so uncommitted
+   changes count, and links `.tools/` and `.venv/`. Not under `build/`: Zener reads every
+   `pcb.toml` below the repository root, and the copied one made `make verify` fail.
+2. In the copy it deletes the board file and runs `make apply layout drc`, as on a fresh clone. The
+   board file in `boards/` is only read. The ordered valve node must never be overwritten by a
+   rebuild: the script fails if a file git tracks in `boards/<board>/eda/` changed while it ran.
+3. It loads both boards with pcbnew and compares, exactly in board units: footprints (reference,
+   footprint, value, position, rotation, side), pads (position, net, shape, size, drill, layers),
+   tracks and arcs, vias, zones and rule areas (net, layers, outline, priority), the filled area
+   of each zone per layer (to 0.001 mm²) and the board outline. UUIDs and the order in the file
+   do not count; Gerber files are not used, their aperture numbers change on every run.
+4. It prints each difference under its net, with the region it lies in and coordinates in
+   millimetres from the board origin as in `layout.py`, and fails.
+
+`tools/kipython tools/reproduce.py --compare A.kicad_pcb B.kicad_pcb` compares two files without a
+rebuild. A rebuild takes 10 to 30 seconds per board. With the router from before ac05d56
+(`git show ac05d56^:tools/gridroute.py`) the check fails on the controller with 51 differences in
+`+3V3`, `BUS_A`, `LED` and the ground fill; on main both real boards pass (2026-12-18).
+
+The throwaway board is not checked. Freerouting gave three different boards in three rebuilds
+(2026-12-18), so its committed board can never match; `make reproduce BOARD=throwaway` says so
+and fails.
 
 ## What is installed
 
@@ -221,10 +254,10 @@ Found while running the chain. Ordered by how much they matter for the real boar
     What has to stay the same is the content: the grid router gives the same copper on every run.
     A change to `tools/gridroute.py` can still change it, even one meant for speed only: since
     ac05d56 it drew three nets of the controller differently, and no check noticed
-    ([`controller-layout.md`](controller-layout.md#routed-anew-with-the-current-router)). After such
-    a change delete each real board's `.kicad_pcb`, run `make all BOARD=<board>` and compare pads,
-    tracks, vias and zone areas through `pcbnew`. Gerber files do not serve for that: their
-    aperture numbers change with every rebuild.
+    ([`controller-layout.md`](controller-layout.md#routed-anew-with-the-current-router)).
+    `make reproduce` now rebuilds a real board in a copy and compares the content ("Rebuild check"
+    above); `make verify-changes` runs it after such a change. Freerouting is not repeatable, so
+    the throwaway board stays unchecked.
 11. **The collision check finds overlap, not clearance.** A part 0.05 mm from a wall passes. It
     also reports solids by position, not by reference designator. Minimum-distance checking and
     names are small additions for the enclosure work. It is also blind where two thread solids
