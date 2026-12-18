@@ -6,8 +6,9 @@ signed this page off, together with the schematic PDF and the bill of materials.
 Status: signed off by the owner on 2026-12-17. Written on 2026-12-16, the day the owner signed the
 specification off. After the sign-off the transceiver changed its package ([deviation
 14](#deviations-from-the-specification)); nothing else in the circuit changed. The layout is in
-[`controller-layout.md`](controller-layout.md). **F1 and F2 are to be replaced before an order**
-(owner, 2026-12-17; [F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
+[`controller-layout.md`](controller-layout.md). On 2026-12-18 fuses F1 and F2 were replaced by
+types rated for AC, as the owner decided on 2026-12-17 ([F1 and F2 at 24 VAC](#f1-and-f2-at-24-vac)).
+**That change waits for the owner's sign-off**; the layout follows it afterwards.
 
 The circuit and the reason for every part are in [`controller-spec.md`](controller-spec.md). This
 page says what the schematic adds to it, where it deviates, what was checked and what is handed to
@@ -33,12 +34,12 @@ The PDF carries values, not part numbers. Review it next to the bill of material
 | Zener compile: connectivity, typed nets, capacitor voltages against rail voltages | passes |
 | KiCad ERC, with the two rules disabled that [`toolchain.md`](toolchain.md) explains | 0 violations |
 | Drawing against source: after arranging, Zener compares the schematic's netlist with the source and any difference stops the build | no difference |
-| Every populated part has a row in `lib/jlcpcb-parts.csv` | 40 lines, 75 parts, no footprint without a part |
+| Every populated part has a row in `lib/jlcpcb-parts.csv` | 41 lines, 75 parts, no footprint without a part |
 | Run twice, `make apply` writes the same schematic byte for byte | yes |
 | Nets that touch both sides of the isolation barrier, read from the netlist | none; only U1, K1, U5, the drain resistors and the two capacitors have a pin on each side |
 | Pin assignment of every part with more than two pins against its datasheet | all confirmed, see [below](#checked-against-datasheets) |
 | Review by Codex against the datasheets, 2026-12-16 | every pin confirmed; its findings are [below](#what-the-review-changed) |
-| Stock and class of every part at JLCPCB, 2026-12-16 | all in stock; lowest the converter module U1 with 272 |
+| Stock and class of every part at JLCPCB, 2026-12-16; F1 and F2 on 2026-12-18 | all in stock; lowest the converter module U1 with 272 |
 
 ## Population options
 
@@ -106,12 +107,13 @@ Datasheet*, version 2.5, tables 2-1 (p. 16 and 17) and 2-2 (p. 18):
 
 ## Bill of materials in short
 
-40 lines, 75 parts, all on the top side. 21 lines are JLCPCB basic parts, 19 are extended parts with
-a set-up fee per type. Four parts are through-hole: converter module U1, relay K1, terminal block J1
-and bus jack J2. The parts for one board cost about $19 at the lowest quantity tier
-(2026-12-16), without board, assembly and set-up fees.
+41 lines, 75 parts, all on the top side. 21 lines are JLCPCB basic parts, 20 are extended parts with
+a set-up fee per type. Five parts are through-hole: converter module U1, relay K1, terminal block J1,
+bus jack J2 and fuse F2. The parts for one board cost about $20 at the lowest quantity tier
+(2026-12-16, F1 and F2 on 2026-12-18), without board, assembly and set-up fees. Until 2026-12-18 F1
+and F2 were one type; now they are two, which makes one more extended type.
 
-The specification counted 16 extended types. The inductor, the 1 µF 100 V capacitor and the 1 nF
+The specification counts 17 extended types. The inductor, the 1 µF 100 V capacitor and the 1 nF
 2 kV capacitor come on top; JLCPCB has no basic part for them.
 
 The turns of the parts in JLCPCB's placement were determined at the layout stage
@@ -135,6 +137,8 @@ Pin assignment of each part, read from the maker's document.
 | TS-1187A-B-A-B | Pads 1-1 and 2-2 joined inside, the button connects 1 with 2 | XKB drawing |
 | VZH101M2ATR-1313 | Footprint pad 1, at the chamfered corners, is + | Lelon VZH series |
 | KF142R-5.08-2P | Pin pattern, outline, side of the wire openings | Cixi Kefa KF142R-5.08 rev A |
+| 0443001.DR (F1) | Land pattern: two pads 3.25 × 3.43 mm, gap 6.10 mm, 12.6 mm over all. The fetched footprint had a gap of 6.15 mm and a courtyard smaller than its pads; both are corrected ([`lib/README.md`](../lib/README.md)). The fuse has no polarity | Littelfuse 443 series, p. 3 |
+| RXEF075 (F2) | Two leads of 0.51 mm in holes of 1.0 mm, 5.0 mm apart along the body and 1.2 mm across it, against 4.3 to 5.8 mm and 1.17 mm typical (figure 5). Body at most 10.2 × 3.0 mm, the silkscreen outline. No polarity | Littelfuse RXEF series, p. 4 and 5 |
 
 Two faults were found this way:
 
@@ -159,13 +163,14 @@ one by one.
 | The inductor should be 6.8 to 10 µH, as specified | Not adopted, see deviation 1 |
 | +12 V on a bus wire: up to 12.1 V on a TVS rated for 12.0 V stand-off | No change. The TVS breaks down at 13.3 V at least at 25 °C (ProTek, p. 2), by estimate 12.7 V at −20 °C; the supply has at most 12.36 V. The current stays below 1 mA. On wire A about 9 mA flow through R1 into the 3.3 V, less than the module draws |
 | On USB alone, 4.35 V at the socket leave no margin at the diode's largest drop | No change. 0.55 V is the drop at 1 A. At the 0.3 A the board draws it is about 0.5 V, which leaves 3.85 V, above the 3.8 V at which U2 starts at the latest; it then runs down to 3.5 V. USB is for the desk, and most ports deliver 4.75 V or more |
-| F1 and F2 are rated for DC, not for AC | Was left unchanged; a second check on 2026-12-17 showed that they have to be replaced, see [below](#f1-and-f2-at-24-vac) |
+| F1 and F2 are rated for DC, not for AC | Was left unchanged; a second check on 2026-12-17 showed that they have to be replaced. Replaced on 2026-12-18, see [below](#f1-and-f2-at-24-vac) |
 
 ### F1 and F2 at 24 VAC
 
-Checked again on 2026-12-17, before the order. The two fuses are not shown to be suitable for AC, and
-credible surges on a tripped one exceed their 60 V. **The owner decided the same day to replace both
-([replacement](#replacement)).** The circuit in `controller.zen` is unchanged until then. An earlier version of this section took
+Checked again on 2026-12-17, before the order. The two fuses then on the board, BSMD2920-075-60V, were not
+shown to be suitable for AC, and credible surges on a tripped one exceed their 60 V. **The owner decided the same
+day to replace both ([replacement](#replacement)).** The circuit in `controller.zen` has the new parts since
+2026-12-18. An earlier version of this section took
 the DC rating as a safe limit for the peak of an AC voltage, because other series carry one number for both.
 That does not hold; see "What the makers say".
 
@@ -215,6 +220,7 @@ was found at JLCPCB.
 | Load | 0.16 A RMS typically, 0.55 A with U1 at full load and low mains, against 0.7 A continuously at 60 °C (1 A less 25 % and about 5 %, p. 2) | 0.22 A with one valve open, 0.37 A at switch-on, against 0.47 A held at 60 °C (p. 3) |
 | Speed | Typically 0.1 to 0.2 s at 10 A (p. 2). Charging the empty reservoir takes 0.3 A²s, 3 % of the 10.2 A²s that melt it (p. 1) | At most 6.3 s at 3.75 A; typically about 0.4 s at 8 A and 0.1 s at 14 A (p. 2, curve J). Today's part: 0.3 s at 8 A in the table, less on its average curve (p. 1 and 4) |
 | Stock, price (2026-12-17) | 1,611, $0.96 | 3,037, $0.30 |
+| Stock, price (2026-12-18) | 1,611, $0.96 | 3,027, $0.30 |
 
 JLCPCB assembles both in its Economic service, the RXEF075 by wave soldering like the relay.
 
@@ -234,11 +240,14 @@ What stays open:
 
 What it changes:
 
-- **Specification and schematic:** two other parts, no new net. Both are signed off, so both need
+- **Specification and schematic:** two other parts, no new net; done on 2026-12-18. F1 has KiCad's
+  fuse symbol now, F2 keeps the symbol of a resettable fuse. Both pages were signed off, so both need
   the owner's sign-off again.
 - **Layout:** F1 gets the land pattern of the 443 series (body 10.1 × 3.1 mm) at its place. F2 is 10.2 × 3.0 mm and
   15.2 mm high (RXEF, p. 5); it goes to the place of today's F2. The tracks there
-  are drawn again, fabrication data and the turn check are redone. This has not been tried.
+  are drawn again, fabrication data and the turn check are redone. This has not been tried. For F1 Littelfuse
+  recommends tracks of 10 mm or a body below 80 °C at 25 °C in normal operation (443 series, p. 3); at 0.16 A it
+  turns about 5 mW into heat (0.18 Ω), so the tracks of the AC class are enough.
 - **Enclosure:** no change expected. The board may be 18 mm high, and the relay has 15.8 mm already. The collision
   check has to confirm it with the new parts. F2 is hot while tripped (typically 0.92 W) and needs distance to the lid and the capacitors.
 - **Cost:** $1.02 more parts per board, one more extended type ($3.07), two more through-hole joints: about
@@ -288,7 +297,7 @@ handed over.
 
   | Part | Footprint | Maker |
   |---|---|---|
-  | F1, F2 | Gap 4.85 mm, pads 1.93 × 5.45 mm | Gap 4.60 mm, pads 2.0 × 5.3 mm (BHFUSE, p. 7) |
+  | F1, F2 | Gap 4.85 mm, pads 1.93 × 5.45 mm | Gap 4.60 mm, pads 2.0 × 5.3 mm (BHFUSE, p. 7). Settled on 2026-12-18: both parts are replaced, F1 has the maker's land pattern, F2 is through-hole |
   | BR1 | Pads 2.0 × 1.1 mm, rows 6.2 mm apart | Pads 1.84 × 1.2 mm, rows 6.0 mm apart (MDD, p. 3) |
   | L1 | Gap 3.6 mm, pads 3.2 mm high | Gap 3.7 mm, pads 3.5 mm high (cjiang) |
   | U1 | Holes 1.2 mm | Holes 1.0 mm (YLPTEC, p. 5) |
@@ -306,7 +315,7 @@ handed over.
 
 | Point | Needed for | Who, when |
 |---|---|---|
-| Replacement of F1 and F2 ([decided](#replacement)), then this page's sign-off again | Order | Schematic, before the order |
+| Sign-off of the replaced F1 and F2 ([replacement](#replacement)) on this page and in the specification | Layout, order | Owner, before the layout |
 | Stock of the converter module U1, 272 pieces | Order | Before the order. The second source needs a pin comparison first ([specification](controller-spec.md#part-selection)) |
 | Do the two capacitors across the barrier keep the noise on the bus cable low enough? The maker's circuit also has a choke, which the board does not | RS485, Wi-Fi reception | Bring-up, with an oscilloscope |
 | Does F2 trip and reset with a short on 24 VAC? Does F1 survive a short on the 12 V pair? | 24 VAC side | Bring-up, with the replaced fuses |

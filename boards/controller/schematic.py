@@ -36,7 +36,7 @@ def supply(x, y):
     S.wire("J1.1", "F1.1")
     S.label((x + 17.78, a), (0, -1), net="AC_IN_A")
     S.wire("F1.2", (x + 72.39, a), "BR1.3")
-    S.label((x + 43.18, a), (0, -1), net="AC_F1")
+    S.label((x + 45.72, a), (0, -1), net="AC_F1")
     S.wire("J1.2", (x + 17.78, a + G), (x + 17.78, b), (x + 72.39, b), "BR1.4")
     S.label((x + 25.4, b), (0, -1), net="AC_IN_B")
     S.wire("D1.1", (x + 50.8, a))

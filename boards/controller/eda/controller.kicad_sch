@@ -2058,6 +2058,130 @@
 				)
 			)
 		)
+		(symbol "Fuse"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "F"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "Value" "Fuse"
+				(at -1.905 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "Description" "Fuse"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "ki_keywords" "fuse"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(property "ki_fp_filters" "*Fuse*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font (size 1.27 1.27))
+				)
+			)
+			(symbol "Fuse_0_1"
+				(rectangle
+					(start -0.762 -2.54)
+					(end 0.762 2.54)
+					(stroke (width 0.254) (type default))
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54) (xy 0 -2.54)
+					)
+					(stroke (width 0) (type default))
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Fuse_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font (size 1.27 1.27))
+						)
+					)
+					(number "1"
+						(effects
+							(font (size 1.27 1.27))
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font (size 1.27 1.27))
+						)
+					)
+					(number "2"
+						(effects
+							(font (size 1.27 1.27))
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "GND"
 			(power global)
 			(pin_numbers
@@ -10911,7 +11035,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Polyfuse")
+		(lib_id "Fuse")
 		(at 48.26 35.56 90)
 		(unit 1)
 		(body_style 1)
@@ -10925,20 +11049,20 @@
 		(property "Reference" "F1"
 			(show_name no)
 			(do_not_autoplace no)
-			(at 48.26 31.436 90)
+			(at 48.26 31.96 90)
 			(effects
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Value" "0.75A 60V"
+		(property "Value" "1A 250VAC"
 			(show_name no)
 			(do_not_autoplace no)
-			(at 48.26 33.236 90)
+			(at 48.26 33.76 90)
 			(effects
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:Fuse_2920_7451Metric"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:FUSE-SMD_L10.1-W3.1"
 			(at 48.26 35.56 0)
 			(hide yes)
 			(show_name no)
@@ -10956,7 +11080,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Description" "Resettable fuse, polymeric positive temperature coefficient"
+		(property "Description" "Fuse"
 			(at 48.26 35.56 0)
 			(hide yes)
 			(show_name no)
@@ -12437,7 +12561,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Value" "0.75A 60V"
+		(property "Value" "0.75A 72VAC"
 			(show_name no)
 			(do_not_autoplace no)
 			(at 45.72 113.246 90)
@@ -12445,7 +12569,7 @@
 				(font (size 1.27 1.27))
 			)
 		)
-		(property "Footprint" "sadilek_irrigation_controller_lib_kicad_footprints:Fuse_2920_7451Metric"
+		(property "Footprint" "sadilek_irrigation_controller_lib_lcsc_lcsc:FUSE-TH_L10.2-W3.0-P5.10-D0.8-S1.20"
 			(at 45.72 115.57 0)
 			(hide yes)
 			(show_name no)
@@ -13964,7 +14088,7 @@
 		(uuid "bb55c77e-e15b-5ea4-a182-27b4e95722e9")
 	)
 	(label "AC_F1"
-		(at 55.88 35.56 90)
+		(at 58.42 35.56 90)
 		(effects
 			(font (size 1.27 1.27))
 			(justify left bottom)
